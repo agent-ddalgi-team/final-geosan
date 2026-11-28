@@ -68,6 +68,8 @@ export const opinionNudge = {
 export const ok = {
   text: '#1F7A43',
   bg: '#E6F5EC',
+  /** 확인 바탕 칸의 얇은 테두리(#985 "부재로 저장했습니다" · "메모를 저장했습니다" 상자). 글자를 올리지 않는다. */
+  border: '#BFE3CC',
 } as const;
 
 /** 중립 꼬리표(#972): 그 밖의 꼬리표. 글자는 보조 글자색(약 6.3:1). */
@@ -465,6 +467,38 @@ export const detailTheme = {
   ringCurrent: accent.bg,
 } as const;
 
+/**
+ * 기업 상세 새 구성(#996, PM 결정 2026-11-29).
+ * 둘째 줄(영업 단계 | 담당자 연락처)과 셋째 줄(한눈에 + 왜 이 회사인가 | 기록)은 같은 비율 1.25 : 1을 쓴다.
+ * 늘어나는 비율(grow)과 처음 폭(basis)의 비가 같아 두 줄의 칸 경계가 같은 자리에 선다.
+ * 본문이 두 처음 폭과 틈을 합친 것보다 좁으면 한 칸씩 아래로 쌓인다.
+ */
+export const detailLayout = {
+  mainGrow: 1.25,
+  sideGrow: 1,
+  mainBasis: 380,
+  sideBasis: 304,
+  /** 회사 이름(h1). */
+  nameSize: 30,
+  /** 카드 안쪽 여백과 카드 제목 크기(반 폭 칸에 맞춰 조금 줄였다). */
+  cardPadding: '18px 20px',
+  cardTitleSize: 17,
+  /** 한 블록 안 큰 제목("한눈에" · "왜 이 회사인가")과 그 앞 세로 강조 막대. */
+  blockTitleSize: 18,
+  blockBar: accent.bg,
+  /** 요약 줄: 연보라 바탕 칸과 칩 사이 세로선. */
+  summaryBg: accent.soft,
+  summaryBorder: accent.border,
+  /** 한 블록 안 "한눈에"와 "왜 이 회사인가" 사이 구분 띠. */
+  bandBg: colors.bgLayout,
+  bandHeight: 8,
+  /** 고른 의견 단추: 진한 보라 바탕 + 흰 글자. */
+  opinionPicked: { bg: accent.bg, fg: accent.onBg },
+  /** 한눈에 핵심 줄 이름표 폭과 작은 글자 크기. */
+  keyLabelWidth: 74,
+  smallFont: 12.5,
+} as const;
+
 /** Ant Design ConfigProvider에 넘기는 테마(#972 보라 톤). */
 export const antdTheme: ThemeConfig = {
   token: {
@@ -699,4 +733,34 @@ export const progressTheme = {
   dotDone: accent.bright,
   /** 아직인 세부 단계 점(#972). */
   dotTodo: stepTodo.dot,
+} as const;
+
+/**
+ * 영업 분석 "상대 반응 — 거산의 강점 · 약점" 파이 그래프 색(#985, PM이 승인한 시안 2026-11-29).
+ * 반응 세 가지: 긍정 = 강조 보라, 보통 = 중립 회색(흰 바탕 대비 3:1 이상), 부정 = 주의 점색.
+ * 좋게 본 부분(강점) = 보라 6단계, 걸린 부분(약점) = 주황 6단계. 둘 다 진한 것부터 쓰고 건수가 많은 조각이 진한 색이다.
+ * 조각 위에는 글자를 올리지 않는다. 색만으로 가르지 않게 파이 옆 줄에 이름 · 건수 · 비율이 늘 함께 있다.
+ * 조각 사이 틈(gap)은 카드 바탕색 선이다.
+ */
+export const reactionPalette = {
+  positive: accent.bg,
+  neutral: '#8A8A9E',
+  negative: warn.dot,
+  good: [accent.textHover, accent.text, '#7A61F2', '#9C89F5', '#BEB1F8', '#DCD5FB'],
+  bad: ['#8A4A0C', '#B0661C', warn.dot, '#DC9A57', '#ECBD8E', '#F6DCC1'],
+  gap: colors.bgContainer,
+  gapWidth: 2,
+  /** 파이 한 변(px). 시안은 148이지만 실제 화면은 세 칸이 더 좁아 범례 이름이 한 줄에 들어가게 줄였다. */
+  pieSize: 124,
+  /** 범례 줄 앞 색 네모. */
+  swatch: 12,
+  swatchRadius: 3,
+  /** 고른 범례 줄: 강조 연한 바탕 + 강조 테두리(글자는 본문색 굵게). */
+  picked: { bg: accent.soft, border: accent.border },
+  /** 조각을 눌렀을 때 펼치는 상세 칸: 걸린 부분 = 주의, 좋게 본 부분 = 강조, 반응 = 중립. */
+  detail: {
+    bad: { bg: warn.bg, border: warn.border, title: warn.text },
+    good: { bg: accent.soft, border: accent.border, title: accent.text },
+    reaction: { bg: colors.bgLayout, border: colors.borderSecondary, title: colors.text },
+  },
 } as const;
