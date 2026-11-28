@@ -175,12 +175,10 @@ export const listTheme = {
   checkFg: warn.text,
   /** 지난 일정(굵게). */
   overdueFg: warn.text,
-  /** 회사 이름 글자 크기: 표 줄 / 관심 기업 줄. #981: 회사 이름이 잘 보이게 표 줄도 18로 키웠다(품목은 그 아래 작은 글). */
+  /** 회사 이름 글자 크기(거래처 후보 줄 · 관심 기업 줄 같다, #1003). #981: 회사 이름이 잘 보이게 18로 키웠다(품목은 그 아래 작은 글). */
   titleSize: 18,
-  titleSizeLarge: 18,
-  /** 점수 숫자 크기: 표 줄 / 관심 기업 줄의 큰 숫자. */
+  /** 점수 숫자 크기(거래처 후보 줄 · 관심 기업 줄 같다, #1003). */
   scoreSize: 18,
-  scoreSizeLarge: 30,
   /** 별 단추(한 변 36). 꺼짐 = 흰 바탕 + 흐린 별, 켜짐 = 강조 밝은 쪽 바탕 + 흰 별. */
   starSize: 36,
   starRadius: radius.controlSm,
