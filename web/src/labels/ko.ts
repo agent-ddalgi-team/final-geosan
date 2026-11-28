@@ -1158,7 +1158,7 @@ export const listTable = {
   },
   /** (#987) 줄 안의 이름표: "추천 근거"와 "고른 이유"를 이 한 말로 통일했다(거래처 후보 · 관심 기업 줄). */
   reasonLabel: '추천 이유',
-  /** (#987) 거래처 후보 줄 첫 칸, 회사 이름 아래 줄들의 이름표. */
+  /** (#987) 거래처 후보 줄 첫 칸, 회사 이름 아래 줄들의 이름표. #1003부터 관심 기업 줄도 같은 이름표를 쓴다. */
   facts: { item: '품목', industry: '산업', region: '지역' },
   /** 좁은 화면과 화면 낭독기용 칸 이름. */
   scoreLabel: '점수',
@@ -3941,4 +3941,42 @@ export const reactionAnalysisTexts = {
     more: (hidden: number) => `더 보기 (${hidden}건)`,
     empty: '이 조각에 해당하는 접촉 줄이 없습니다.',
   },
+} as const;
+
+/**
+ * #1002(PM 결정 2026-11-29) 클레임이 있었던 거래처 모아 보기.
+ * 접촉 기록에서 상대 반응 "부정적" → "어느 부분이 걸렸나요?" → 클레임 보기를 고른 접촉을 말한다.
+ * 보기 글("클레임(불량·납기)")은 여기 적지 않고 꼬리 질문 묶음의 보기 이름을 쓴다.
+ */
+/** 클레임 답의 질문 · 보기 id(examples/sales-questions.yaml, id는 바꾸지 않는다). */
+export const CLAIM_ANSWER = { questionId: 'REACTION_BAD', answerId: 'CLAIM' } as const;
+export const claimTexts = {
+  /** [영업 분석 › 상대 반응 카드 바로 아래] 구역 제목. */
+  listTitle: '클레임이 있었던 거래처',
+  /** 제목 옆: "기간 안 클레임 3건 · 2곳" */
+  summary: (count: number, companies: number) => `기간 안 클레임 ${count}건 · ${companies}곳`,
+  /** 제목 아래 작은 글: "걸린 부분 › 클레임(불량·납기)로 남긴 접촉을 회사별로 모았습니다 · 최근 클레임부터" */
+  hint: (pieName: string, answerLabel: string) =>
+    `${pieName} › ${answerLabel}로 남긴 접촉을 회사별로 모았습니다 · 최근 클레임부터`,
+  tableLabel: '클레임이 있었던 거래처 표',
+  columnCompany: '회사',
+  columnCount: '클레임',
+  columnDays: '언제',
+  columnParts: '산업 · 공정',
+  /** 줄의 꼬리표: "클레임 2건" */
+  count: (count: number) => `클레임 ${count}건`,
+  /** 가장 최근 클레임: "최근 11/26 메일" */
+  latest: (dayAndMethod: string) => `최근 ${dayAndMethod}`,
+  /** 2건 이상일 때 나머지 날짜(작은 글): "그 전 11/12 통화 · 11/3 대면" */
+  earlier: (days: string) => `그 전 ${days}`,
+  noParts: '—',
+  more: (hidden: number) => `더 보기 (${hidden}곳)`,
+  /**
+   * [기업 상세 › 머리 › 이름 옆 꼬리표]. 상세는 질문마다 가장 최근 답 하나만 받아 건수를 셀 수 없다.
+   * 그래서 "n건"이 아니라 가장 최근 걸린 부분이 클레임일 때 "클레임 · 11/26"으로 보인다.
+   */
+  tag: (day: string | null) => (day ? `클레임 · ${day}` : '클레임'),
+  /** 꼬리표에 손을 올렸을 때 · 읽어 주는 말: "가장 최근 걸린 부분이 클레임(불량·납기)입니다(11/26 접촉). 누르면 기록으로 갑니다." */
+  tagTitle: (answerLabel: string, day: string | null) =>
+    `가장 최근 걸린 부분이 ${answerLabel}입니다${day ? `(${day} 접촉)` : ''}. 누르면 기록으로 갑니다.`,
 } as const;

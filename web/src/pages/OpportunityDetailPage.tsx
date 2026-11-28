@@ -36,6 +36,7 @@ import FiveStates from '../components/common/FiveStates';
 import { useBookmark } from '../components/common/useBookmark';
 import HandoffBox from '../components/records/HandoffBox';
 import CallChecklist from '../components/detail/CallChecklist';
+import { latestClaim } from '../components/detail/ClaimTag';
 import CoachNextSchedule from '../components/detail/CoachNextSchedule';
 import ContactCard from '../components/detail/ContactCard';
 import ContactPersons from '../components/detail/ContactPersons';
@@ -458,6 +459,8 @@ export default function OpportunityDetailPage() {
               ownerName={ownerName}
               classificationOverrides={config?.classificationLabels}
               reportLink={<ReportLink oppId={oppId} />}
+              // #1002: 가장 최근 걸린 부분이 클레임이면 이름 옆에 꼬리표(들은 답은 접촉을 저장하면 다시 받는다).
+              claim={latestClaim(salesStep?.known)}
               summary={
                 <DetailSummaryRow
                   oppId={oppId}

@@ -7,6 +7,8 @@
 // 보기 이름은 질문 파일(GET /sales-questions)에서 읽고, 못 읽었거나 없는 보기면 id 그대로 보인다(숫자는 그대로).
 // 이 카드를 못 읽어도 영업 분석의 다른 표는 그대로 보이게, 안내와 [다시 시도]를 이 카드 안에만 둔다.
 // 영업 기록에서 나온 내부 참고라 엑셀 · AI로 내보내는 단추를 두지 않는다.
+// #1002: 카드 바로 아래에 "클레임이 있었던 거래처"(ClaimList.tsx)를 같은 응답으로 그린다. 요청을 더 보내지 않으려고
+// 읽는 자리를 옮기지 않고 이 부품이 카드와 그 구역을 함께 돌려준다(읽는 중 · 못 읽음 · 반응 0건이면 구역은 없다).
 import { useEffect, useMemo, useState } from 'react';
 import type { ReactNode } from 'react';
 import { Link } from 'react-router-dom';
@@ -36,6 +38,7 @@ import {
 } from '../../theme/tokens';
 import { formatMonthDay } from '../../utils/time';
 import { chartSecondary } from '../common/ChartFrame';
+import ClaimList from './ClaimList';
 import { analysisCell, analysisHead } from './ProcessAnalysisTable';
 import ReactionPie from './ReactionPie';
 import type { PiePart } from './ReactionPie';
@@ -50,7 +53,7 @@ import {
 } from './reactionMath';
 import type { PartGroup, PieKind, ReactionScope } from './reactionMath';
 
-/** 조각을 눌렀을 때 회사 목록에 먼저 보이는 줄 수. 넘으면 [더 보기]. */
+/** 조각을 눌렀을 때 회사 목록에 먼저 보이는 줄 수. 넘으면 [더 보기]. 클레임 거래처 줄(#1002)도 같은 수를 쓴다. */
 const DETAIL_ROWS = 8;
 const QUESTION_IDS = { reaction: 'REACTION', good: 'REACTION_GOOD', bad: 'REACTION_BAD' } as const;
 
@@ -742,5 +745,11 @@ export default function ReactionAnalysis({ period, reloadKey }: ReactionAnalysis
     );
   }
   // 기간이 바뀌거나 다시 읽으면 골라 보던 묶음·펼친 조각은 처음으로 돌린다.
-  return <ReactionBody key={key} data={data} questions={questions} />;
+  return (
+    <>
+      <ReactionBody key={key} data={data} questions={questions} />
+      {/* #1002: 같은 응답의 접촉 줄에서 클레임만 모은다(0건이면 그리지 않는다). 기간이 바뀌면 [더 보기]도 접는다. */}
+      <ClaimList key={`claims|${key}`} data={data} questions={questions} maxRows={DETAIL_ROWS} />
+    </>
+  );
 }

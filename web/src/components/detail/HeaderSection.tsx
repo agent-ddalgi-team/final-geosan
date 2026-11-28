@@ -13,13 +13,14 @@
 import type { ReactNode } from 'react';
 import { Button } from 'antd';
 import { useNavigate } from 'react-router-dom';
-import type { BookmarkRecord, DetailHeader } from '../../api/types';
+import type { BookmarkRecord, DetailHeader, KnownSalesAnswer } from '../../api/types';
 import BookmarkButton from '../common/BookmarkButton';
 import MonthSpendLine from '../common/MonthSpendLine';
 import { useFrame } from '../frame/FrameContext';
 import StatusTag from '../common/StatusTag';
 import ScoreLine from '../common/ScoreLine';
 import { splitTitle } from '../list/OpportunityCard';
+import ClaimTag from './ClaimTag';
 import HomepageControls from './HomepageControls';
 import {
   candidateSearch,
@@ -60,6 +61,8 @@ export interface HeaderSectionProps {
   summary?: ReactNode;
   /** #996: 요약 줄 아래 오른쪽 끝의 "담당자 의견" 칸. */
   opinion?: ReactNode;
+  /** #1002: 가장 최근 "걸린 부분" 답이 클레임이면 그 답(이름 옆 꼬리표 "클레임 · 11/26"). 없으면 꼬리표도 없다. */
+  claim?: KnownSalesAnswer | null;
 }
 
 /** 머리에 꼬리표로 보이지 않는 분류(#659 카드와 같다). 무엇을 확인할지는 "한눈에"의 "확인할 점"이 말한다. */
@@ -77,6 +80,7 @@ export default function HeaderSection({
   reportLink = null,
   summary = null,
   opinion = null,
+  claim = null,
 }: HeaderSectionProps) {
   const navigate = useNavigate();
   const { canRecord } = useFrame();
@@ -201,6 +205,7 @@ export default function HeaderSection({
                 {ownPlatingLine.tag}
               </StatusTag>
             ) : null}
+            {claim ? <ClaimTag claim={claim} /> : null}
             {/* 대응·담당은 중립 꼬리표로(#972). 읽는 글은 "대응 · 영업"처럼 이름표와 값이 함께다. */}
             <dl data-testid="detail-meta" style={{ display: 'contents' }}>
               {[
