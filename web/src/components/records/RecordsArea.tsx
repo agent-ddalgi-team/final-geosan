@@ -883,6 +883,10 @@ export default function RecordsArea({
     const action = nextActionPick(questions, questions.questions, single);
     const planned =
       action && !closingNow && selection.nextDate >= todayKst() ? selection.nextDate : '';
+    // (#1004) 일정 내용: 확인 화면의 글(고쳐 쓴 글 > 영업 코치가 메모에서 뽑은 문장), 없으면 할 일 보기 이름.
+    const plannedNote = selection.nextNote || action?.label || '';
+    // 확인 화면이 먼저 알리고 막는다. 그래도 넘어오면 서버 400을 기다리지 않고 보내지 않는다.
+    if (planned !== '' && (plannedNote.length > noteMax || findContact(plannedNote))) return;
     const ok = await saveOutcome('contact', {
       status,
       method: coachMethod,
@@ -891,7 +895,7 @@ export default function RecordsArea({
       ...(answers.length > 0 ? { answers } : {}),
       ...(memo ? { memo } : {}),
       ...(action && planned !== ''
-        ? { nextScheduleAt: planned, nextScheduleNote: action.label }
+        ? { nextScheduleAt: planned, nextScheduleNote: plannedNote }
         : endsSale(status) || pastSchedule(contactedOn)
           ? {}
           : keepSchedule()),
@@ -1380,6 +1384,7 @@ export default function RecordsArea({
           method={coachMethod}
           memo={coachMemo}
           memoMax={MEMO_LINE_MAX_LENGTH}
+          scheduleNoteMax={noteMax}
           asKind={memoAs ? recordKindLabel(memoAs) : null}
           disabled={disabled}
           saving={busy === 'contact'}

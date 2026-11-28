@@ -39,8 +39,12 @@ export interface CoachLookup {
 
 export interface CoachResult {
   answers: CoachAnswer[];
-  /** 다음 일정(할 일은 "다음 할 일은?"의 보기 id). 날짜를 못 읽었으면 date가 null. */
-  nextSchedule: { actionId: string; date: string | null } | null;
+  /**
+   * 다음 일정(할 일은 "다음 할 일은?"의 보기 id). 날짜를 못 읽었으면 date가 null.
+   * (#1004) note = 이 일정의 내용으로 쓸 짧은 한 문장("샘플 결과 설명하러 방문"). 메모에 없으면 null이고,
+   * 옛 서버 응답에는 칸이 없을 수 있다(없으면 null처럼 다룬다). 날짜가 null이어도 올 수 있다.
+   */
+  nextSchedule: { actionId: string; date: string | null; note?: string | null } | null;
   /** 지난 기록을 짚는 피드백 0~3줄. */
   feedback: string[];
   /** (#750) 같은 호출에서 받은 다음 통화에 물어볼 것 0~3줄. [이대로 저장] 때 CALL_PREP로 남긴다. */

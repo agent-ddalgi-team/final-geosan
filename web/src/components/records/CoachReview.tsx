@@ -3,6 +3,9 @@
 // 부모(기록 칸)가 기존 저장 창구(/outcomes)를 부른다. 모달 · 서랍 없이 그 자리에서 편다.
 //   사실 줄: 요약 / 방향(발신 · 수신, [수신으로 바꾸기] — 비용 없음) / 날짜("11/29 (오늘)" [바꾸기], 오늘까지만)
 //           / 반응(영업 코치가 메모에서 읽었을 때만, [바꾸기]) / 다음("12/4 (금) 다시 연락 (메모에서 읽음)" [바꾸기])
+//   다음 일정의 내용(#1004, PM 결정 2026-11-29): 영업 코치가 메모에서 뽑은 짧은 문장(nextSchedule.note)이 있으면
+//           "12/4 (금) 샘플 결과 설명하러 방문 · 방문 (메모에서 읽음)"처럼 일정 내용 자리에 보이고(할 일 이름은 작은 글),
+//           [바꾸기]로 연 "내용" 칸에서 고쳐 쓴다. 저장 때 일정 내용 = 고쳐 쓴 글 > 그 문장 > 할 일 이름(비워 두면).
 //   AI가 채운 답(위 사실 줄에 올린 것은 뺀 나머지) · AI 제안([이대로 고르기], 미리 고르지 않음)
 //   끝난 결과 제안 상자: "제안: 이 회사를 거절로 끝낼까요? [이대로 고르기] [아니요, 계속 진행]" — AI가 혼자 끝내지 않는다.
 //   빠진 것: 질문마다 보기 단추 + [×](건너뛰기) → "건너뜀 [되돌리기]". 건너뛴 질문의 답은 싣지 않는다.
@@ -34,6 +37,9 @@ import { closingPick, closingRouteOf, contactQuestionsOf, nextActionPick } from 
 export const REACTION_QUESTION_ID = 'REACTION';
 /** 상대 반응 꼬리 질문의 "기타" 보기 id. 고르면 한 줄 입력 칸이 열린다. */
 export const OTHER_ANSWER_ID = 'OTHER';
+
+/** 서버가 사람 이름 · 연락처를 지운 자리에 남기는 표시(#1004: 일정 내용에 남아 있으면 다듬으라고 알린다). */
+const SCRUB_MARK = /\[(?:이름|연락처 제거)\]/;
 
 const secondary = { color: colors.textSecondary, fontSize: typography.fontSizeSecondary } as const;
 const small = { color: colors.textDimmed, fontSize: typography.fontSizeSecondary - 1.5 } as const;
@@ -82,6 +88,8 @@ export interface CoachSelection {
   aiFilled: Record<string, string[]>;
   /** 다음 일정 날짜(YYYY-MM-DD). 없으면 빈 값. */
   nextDate: string;
+  /** (#1004) 다음 일정의 내용(고쳐 쓴 글 > 영업 코치가 준 문장). 빈 글이면 부모가 할 일 보기 이름을 쓴다. */
+  nextNote: string;
   /** 저장 때 남길 피드백 줄(#750부터 코치가 준 줄 모두). */
   advice: string[];
   /** (#750) 저장 때 다음 통화 준비로 남길 줄. */
@@ -109,6 +117,8 @@ export interface CoachReviewProps {
   /** 저장할 메모(다듬은 글). 기타 글을 덧붙였을 때 상한을 넘는지 본다. */
   memo: string;
   memoMax: number;
+  /** (#1004) 일정 내용 글자 상한. 다른 일정 내용 칸과 같은 값(설정 records.noteMaxLength)을 부모가 넘긴다. */
+  scheduleNoteMax: number;
   /** 종류 [메모]에서 보냈을 때 제목에 붙는 종류 이름("대면"). */
   asKind?: string | null;
   /** 오늘(YYYY-MM-DD, 한국). 안 주면 지금 시각으로 센다. */
@@ -125,6 +135,7 @@ export function CoachReview({
   method,
   memo,
   memoMax,
+  scheduleNoteMax,
   asKind = null,
   today: todayProp,
   disabled = false,
@@ -181,6 +192,8 @@ export function CoachReview({
   // null이면 영업 코치가 메모에서 읽은 날짜를 그대로 쓴다. 한 번 손대면 그 값(빈 글 = 날짜 없음).
   const [nextDateEdit, setNextDateEdit] = useState<string | null>(null);
   const [nextNone, setNextNone] = useState(false);
+  // (#1004) null이면 영업 코치가 준 일정 내용 문장을 그대로 쓴다. 한 번 손대면 그 글(빈 글 = 할 일 이름으로).
+  const [nextNoteEdit, setNextNoteEdit] = useState<string | null>(null);
   const [otherText, setOtherText] = useState<Record<string, string>>({});
 
   const aiFilled: Record<string, string[]> = {};
@@ -260,6 +273,18 @@ export function CoachReview({
   );
   const coachDate = scheduleMatches && schedule?.date ? schedule.date : '';
   const nextDate = nextAction && !closing ? (nextDateEdit ?? coachDate) : '';
+  // (#1004) 일정 내용: 담당자가 고쳐 쓴 글 > 영업 코치가 메모에서 뽑은 문장 > (빈 글이면) 할 일 보기 이름.
+  // 할 일 보기를 바꿔도 고쳐 쓴 글과 코치 문장은 그대로 남고, 보기 이름만 쓰던 상태면 새 보기 이름을 따른다.
+  const nextShown = Boolean(nextAction && !closing);
+  const coachNote = (schedule?.note ?? '').trim();
+  const nextNoteInput = nextNoteEdit ?? coachNote;
+  const nextNote = nextShown ? nextNoteInput.trim() : '';
+  // 할 일 이름과 같은 글이면 따로 보이지 않는다("방문 · 방문"이 되지 않게).
+  const nextNoteShown = nextNote !== '' && nextNote !== nextAction?.label;
+  const nextNoteFromCoach = nextNoteShown && nextNoteEdit === null;
+  const nextNoteOver = nextNote.length > scheduleNoteMax;
+  const nextNoteHasContact = nextNote !== '' && findContact(nextNote) !== null;
+  const nextNoteMarked = SCRUB_MARK.test(nextNote);
 
   // 빠진 것: 서버가 규칙으로 계산한 것 + 지금 답으로 새로 열린 "접촉마다" 필수 질문 + [바꾸기]로 편 상대 반응
   // + "계속 진행"을 골라 다시 묻는 "다음 할 일". 질문 파일 순서(상대 반응을 고르면 그 꼬리가 바로 아래 열린다).
@@ -324,6 +349,7 @@ export function CoachReview({
     many,
     aiFilled,
     nextDate,
+    nextNote,
     advice: result.feedback,
     nextCall: result.nextCall ?? [],
     attemptedAt: date,
@@ -375,7 +401,13 @@ export function CoachReview({
     (id) => !chosen[id] || sameIds(chosen[id], aiFilled[id]),
   );
   const saveBlocked =
-    disabled || closingNeedsReason || dateError !== null || memoOver || otherHasContact;
+    disabled ||
+    closingNeedsReason ||
+    dateError !== null ||
+    memoOver ||
+    otherHasContact ||
+    nextNoteOver ||
+    nextNoteHasContact;
   // "제안: 이 회사를 거절로 끝낼까요?" — 끝난 결과의 쉬운 말(성사 · 거절 · 보류).
   const closeAskText =
     route && closingItem
@@ -518,10 +550,21 @@ export function CoachReview({
               'next',
               quick.factNext,
               <>
-                {nextDate
-                  ? `${dayLabel(nextDate)} ${nextAction.label}`
-                  : `${nextAction.label} · ${quick.nextNoDate}`}{' '}
-                {nextDate !== '' && nextDateEdit === null ? (
+                {nextDate ? `${dayLabel(nextDate)} ` : ''}
+                {nextNoteShown ? (
+                  <>
+                    <span data-testid="coach-next-note">{nextNote}</span>
+                    {/* 어떤 할 일로 분류됐는지는 작은 글로 남긴다. */}
+                    <span data-testid="coach-next-kind" style={small}>
+                      {' · '}
+                      {nextAction.label}
+                    </span>
+                  </>
+                ) : (
+                  nextAction.label
+                )}
+                {nextDate ? '' : ` · ${quick.nextNoDate}`}{' '}
+                {(nextDate !== '' && nextDateEdit === null) || nextNoteFromCoach ? (
                   <span style={small}>{quick.fromMemo}</span>
                 ) : null}
               </>,
@@ -537,6 +580,13 @@ export function CoachReview({
               </button>,
             )
           : null}
+        {nextShown && nextNoteMarked ? (
+          <span data-testid="coach-next-note-marked" style={small}>
+            {quick.nextNotePlaceholder(
+              nextOpen ? null : nextDate ? quick.change : quick.nextSetDate,
+            )}
+          </span>
+        ) : null}
         {nextAction && !closing && nextOpen ? (
           <div data-testid="coach-next-editor" style={{ display: 'grid', gap: 8 }}>
             {/* 다음 할 일이 "빠진 것"에 나와 있으면 거기서 고르고, 여기서는 날짜만 고른다. */}
@@ -565,6 +615,36 @@ export function CoachReview({
               label={quick.nextDateLabel}
               testId="coach-next-quick"
             />
+            {/* (#1004) 일정 내용 한 줄: 영업 코치가 준 문장이 채워져 있고 고쳐 쓸 수 있다. 비우면 할 일 이름. */}
+            <div style={{ ...small, display: 'grid', gap: 3 }}>
+              <label style={{ display: 'grid', gap: 3 }}>
+                {quick.nextNoteLabel}
+                <input
+                  type="text"
+                  value={nextNoteInput}
+                  maxLength={scheduleNoteMax}
+                  placeholder={nextAction.label}
+                  disabled={disabled}
+                  aria-invalid={nextNoteOver || nextNoteHasContact ? 'true' : undefined}
+                  onChange={(event) => setNextNoteEdit(event.target.value)}
+                  data-testid="coach-next-note-input"
+                  style={{
+                    boxSizing: 'border-box',
+                    width: '100%',
+                    padding: '7px 10px',
+                    border: `1px solid ${
+                      nextNoteOver ? colors.error : nextNoteHasContact ? warn.text : colors.border
+                    }`,
+                    borderRadius: radius.controlSm,
+                    background: colors.bgContainer,
+                    color: colors.text,
+                    font: 'inherit',
+                    fontSize: typography.fontSizeSecondary,
+                  }}
+                />
+              </label>
+              <span data-testid="coach-next-note-hint">{quick.nextNoteHint(nextAction.label)}</span>
+            </div>
           </div>
         ) : null}
       </div>
@@ -964,6 +1044,26 @@ export function CoachReview({
         >
           <strong>{quick.contactAlertTitle}</strong> {quick.contactAlertBody}
         </div>
+      ) : null}
+      {nextNoteHasContact ? (
+        <div
+          role="alert"
+          data-testid="coach-next-note-contact"
+          style={{
+            padding: '8px 10px',
+            border: `1px solid ${warn.border}`,
+            borderRadius: radius.controlSm,
+            background: warn.bg,
+            color: warn.text,
+          }}
+        >
+          <strong>{quick.contactAlertTitle}</strong> {quick.nextNoteContactBody}
+        </div>
+      ) : null}
+      {nextNoteOver ? (
+        <span role="alert" data-testid="coach-next-note-over" style={{ color: colors.error }}>
+          {quick.nextNoteOver(scheduleNoteMax, nextNote.length)}
+        </span>
       ) : null}
       {memoOver ? (
         <span role="alert" data-testid="coach-memo-over" style={{ color: colors.error }}>
