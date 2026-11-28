@@ -894,7 +894,7 @@ export const companyFieldFixTexts = {
   phoneLabel: '대표번호',
   representativeLabel: '대표명',
   phoneHint:
-    '회사 대표번호(지역번호로 시작)만 적습니다. 담당자 휴대폰은 아래 [상대 담당자 연락처]에 적어 주세요.',
+    '회사 대표번호(지역번호로 시작)만 적습니다. 담당자 휴대폰은 아래 "상대 담당자" 줄에 적어 주세요.',
   representativeHint: '회사 대표자 이름. 숫자·이메일은 적지 않습니다.',
   clearHint: '빈 칸으로 저장하면 지웁니다. 지운 값은 자동으로 다시 채우지 않습니다.',
   save: '저장',
@@ -925,9 +925,63 @@ export const revealTexts = {
   failed: '열지 못했습니다.',
 } as const;
 
+/**
+ * #996(PM 결정 2026-11-29) 기업 상세 새 구성: 머리(이름 크게 + 품목 줄) · 요약 줄 · 담당자 의견 칸 · 한눈에 핵심 줄.
+ * 한눈에 핵심 줄은 저장된 값에서 프로그램이 골라 붙인다(AI 호출 없음, 새 응답 칸 없음).
+ */
+export const detailCompose = {
+  /** 머리: 이름 아래 작은 줄 "품목 탄소강·합금강 육각볼트·스터드 전기아연도금". */
+  itemLabel: '품목',
+  summary: {
+    aria: '회사 요약',
+    industry: '산업',
+    process: '공정',
+    material: '소재',
+    location: '위치',
+    homepage: '홈페이지',
+    fixOpen: '정보 고치기',
+    fixClose: '정보 고치기 닫기',
+    fixPanel: '회사 정보 고치기',
+    /** 고치기 칸의 홈페이지 줄 끝: 홈페이지는 여기서 직접 고치지 않고 머리의 [다시 조사]로 다시 찾는다. */
+    homepageHow: '홈페이지를 다시 찾으려면 위의 [다시 조사]를 누릅니다.',
+  },
+  opinion: {
+    title: '담당자 의견',
+    /** 아직 안 골랐을 때 주황 칸 안의 글. 끝의 화살표는 꾸밈으로 따로 그린다. */
+    nudge: '아직 안 골랐습니다 · 골라 주세요',
+    /** 고른 사람 · 날짜: "영업 담당 · 11/29" */
+    by: (name: string, date: string | null) => (date ? `${name} · ${date}` : name),
+  },
+  glance: {
+    hint: '핵심만 · 아래 "왜 이 회사인가"의 근거에서 뽑은 줄',
+    fit: '맞는 점',
+    feature: '특징',
+    check: '확인할 점',
+    location: '위치',
+    /** 근거 줄에 맞는 점이 없을 때 "거산과 맞는 점"의 확인된 값으로 만든다: "공정 아연도금 확인됨 · 소재 철 통과" */
+    fitProcess: (name: string) => `공정 ${name} 확인됨`,
+    fitMaterial: (name: string) => `소재 ${name} 통과`,
+    /** 확인할 점: 아직 확인 전인 것 낱말 앞에. "확인 전: 공정 · 소재 · 근거 부족" */
+    checkWords: (words: string) => `확인 전: ${words}`,
+    /** 줄 끝 링크: "소재 근거" (뒤에 ↓). 누르면 아래 "왜 이 회사인가"의 그 줄로 간다. */
+    evidenceLink: (label: string) => `${label} 근거`,
+    /** 갈래마다 앞 3줄까지 보이고 나머지는 이 단추로 편다: "더 보기 2줄" / "접기" */
+    more: (hidden: number) => `더 보기 ${hidden}줄`,
+    less: '접기',
+    evidenceState: '근거 상태',
+  },
+  why: {
+    hint: '위 핵심의 근거 · 줄마다 출처',
+  },
+} as const;
+
 /** #980 상세 [상대 담당자 연락처]. 담당자가 직접 적은 상대 회사 담당자 번호. */
 export const contactPersonsTexts = {
-  title: '상대 담당자 연락처',
+  /** #996(PM 결정 2026-11-29): 칸 제목을 "상대 담당자 연락처" → "담당자 연락처"로. 칸 안의 줄 이름은 personsRow. */
+  title: '담당자 연락처',
+  /** #996: 담당자 연락처 칸 안의 줄 이름. 회사 대표번호 · 대표명 다음에 온다. */
+  mainPhoneRow: '회사 대표번호',
+  personsRow: '상대 담당자',
   hint: '거산 담당자가 직접 적은 번호만 둡니다. 가려서 보이고, 확인 문구에 체크해야 열립니다. 외부 AI·엑셀·보고서로 나가지 않습니다.',
   viewerHidden: '보기 전용 계정은 상대 담당자 연락처를 볼 수 없습니다.',
   pickStaffFirst: '담당자를 고르면 볼 수 있습니다.',
@@ -1104,7 +1158,7 @@ export const listTable = {
   },
   /** (#987) 줄 안의 이름표: "추천 근거"와 "고른 이유"를 이 한 말로 통일했다(거래처 후보 · 관심 기업 줄). */
   reasonLabel: '추천 이유',
-  /** (#987) 거래처 후보 줄 첫 칸, 회사 이름 아래 줄들의 이름표. */
+  /** (#987) 거래처 후보 줄 첫 칸, 회사 이름 아래 줄들의 이름표. #1003부터 관심 기업 줄도 같은 이름표를 쓴다. */
   facts: { item: '품목', industry: '산업', region: '지역' },
   /** 좁은 화면과 화면 낭독기용 칸 이름. */
   scoreLabel: '점수',
@@ -3290,7 +3344,7 @@ export const quickRecordTexts = {
   /** 메모에 전화번호 · 이메일이 있으면 누르기 전에 먼저 알린다(AI 비용이 먼저 나가지 않게). */
   contactAlertTitle: '전화번호 · 이메일은 빼고 적어 주세요.',
   contactAlertBody:
-    '기록 메모에는 연락처를 저장하지 않습니다. 연락처는 영업 단계 카드의 "상대 담당자 연락처"에 적어 주세요.',
+    '기록 메모에는 연락처를 저장하지 않습니다. 연락처는 "담당자 연락처" 칸의 상대 담당자 줄에 적어 주세요.',
   /** 종류 [메모]: 메모로만 저장은 되지만 영업 코치에게 보낼 수는 없을 때. */
   memoContactBlocked:
     '전화번호 · 이메일이 있는 메모는 영업 코치에게 보낼 수 없습니다. 메모로만 저장은 됩니다.',
@@ -3376,6 +3430,8 @@ export const quickRecordTexts = {
 /** #771 전달 사항(PM 결정 2026-11-15·16): 다른 직원이 회사 건으로 남기는 말, 받는 사람이 확인한다. */
 export const handoffTexts = {
   title: '전달 사항',
+  /** #998 프로그램이 남긴 전달 사항(공장주소가 같은 후보 쌍)의 보낸 쪽 이름. */
+  programSender: '시스템',
   open: '전달 사항 남기기',
   textLabel: '전할 말',
   textPlaceholder: '예: 기술팀 확인 — 도금 두께 요구는 우리 설비로 가능',
@@ -3784,4 +3840,42 @@ export const reactionAnalysisTexts = {
     more: (hidden: number) => `더 보기 (${hidden}건)`,
     empty: '이 조각에 해당하는 접촉 줄이 없습니다.',
   },
+} as const;
+
+/**
+ * #1002(PM 결정 2026-11-29) 클레임이 있었던 거래처 모아 보기.
+ * 접촉 기록에서 상대 반응 "부정적" → "어느 부분이 걸렸나요?" → 클레임 보기를 고른 접촉을 말한다.
+ * 보기 글("클레임(불량·납기)")은 여기 적지 않고 꼬리 질문 묶음의 보기 이름을 쓴다.
+ */
+/** 클레임 답의 질문 · 보기 id(examples/sales-questions.yaml, id는 바꾸지 않는다). */
+export const CLAIM_ANSWER = { questionId: 'REACTION_BAD', answerId: 'CLAIM' } as const;
+export const claimTexts = {
+  /** [영업 분석 › 상대 반응 카드 바로 아래] 구역 제목. */
+  listTitle: '클레임이 있었던 거래처',
+  /** 제목 옆: "기간 안 클레임 3건 · 2곳" */
+  summary: (count: number, companies: number) => `기간 안 클레임 ${count}건 · ${companies}곳`,
+  /** 제목 아래 작은 글: "걸린 부분 › 클레임(불량·납기)로 남긴 접촉을 회사별로 모았습니다 · 최근 클레임부터" */
+  hint: (pieName: string, answerLabel: string) =>
+    `${pieName} › ${answerLabel}로 남긴 접촉을 회사별로 모았습니다 · 최근 클레임부터`,
+  tableLabel: '클레임이 있었던 거래처 표',
+  columnCompany: '회사',
+  columnCount: '클레임',
+  columnDays: '언제',
+  columnParts: '산업 · 공정',
+  /** 줄의 꼬리표: "클레임 2건" */
+  count: (count: number) => `클레임 ${count}건`,
+  /** 가장 최근 클레임: "최근 11/26 메일" */
+  latest: (dayAndMethod: string) => `최근 ${dayAndMethod}`,
+  /** 2건 이상일 때 나머지 날짜(작은 글): "그 전 11/12 통화 · 11/3 대면" */
+  earlier: (days: string) => `그 전 ${days}`,
+  noParts: '—',
+  more: (hidden: number) => `더 보기 (${hidden}곳)`,
+  /**
+   * [기업 상세 › 머리 › 이름 옆 꼬리표]. 상세는 질문마다 가장 최근 답 하나만 받아 건수를 셀 수 없다.
+   * 그래서 "n건"이 아니라 가장 최근 걸린 부분이 클레임일 때 "클레임 · 11/26"으로 보인다.
+   */
+  tag: (day: string | null) => (day ? `클레임 · ${day}` : '클레임'),
+  /** 꼬리표에 손을 올렸을 때 · 읽어 주는 말: "가장 최근 걸린 부분이 클레임(불량·납기)입니다(11/26 접촉). 누르면 기록으로 갑니다." */
+  tagTitle: (answerLabel: string, day: string | null) =>
+    `가장 최근 걸린 부분이 ${answerLabel}입니다${day ? `(${day} 접촉)` : ''}. 누르면 기록으로 갑니다.`,
 } as const;

@@ -5,10 +5,13 @@
 // 추천 근거 + 검토사항 + 꼬리표 | 점수(숫자만) · 적합도 · 관심 별, 그 아래 의견 고르기. [자세히 보기]는 없고 회사 이름을 누른다.
 // #987(PM 결정 2026-11-28 시안 "2-수정안" 최종): 첫 칸은 회사 이름 아래 "품목 · 산업 · 지역"을 이름표와 함께 한 줄씩.
 // 거리 · 들어온 날짜 · "거래 확인 전" 꼬리표는 거래처 후보 줄에서 뺀다. "추천 근거"·"고른 이유"는 "추천 이유" 한 말로,
-// 꼬리표와 의견 고르기는 줄 맨 아래에 맞춘다. 관심 기업 줄은 말("추천 이유")만 같이 바뀐다.
+// 꼬리표와 의견 고르기는 줄 맨 아래에 맞춘다.
+// #1003(PM 결정 2026-11-29): 관심 기업 줄도 거래처 후보 줄과 같은 모양이다(같은 칸 · 같은 이름표 줄 · 같은 자리).
+// 관심 기업 줄에만 있는 것(점수의 "· 4/8" · "거래 확인 전" · 접촉 요약과 다음 일정 · 거리 · 들어온 날짜 · [자세히 보기])은
+// 같은 원칙의 자리에 둔다: 꼬리표는 가운데 칸 맨 아래, 숫자와 영업 진행은 오른쪽 칸, 의견은 오른쪽 칸 맨 아래.
 // [관심](#357)은 영업 단계가 아니라 켜고 끄는 표시다. 카드에서 검토 의견을 저장하면 서버가 관심을 켜므로 그 뒤 관심 값을 다시 읽는다.
 import { Fragment } from 'react';
-import type { CSSProperties } from 'react';
+import type { CSSProperties, ReactNode } from 'react';
 import { Button, Typography } from 'antd';
 import { useNavigate } from 'react-router-dom';
 import type { OpportunityCard as CardData } from '../../api/types';
@@ -73,9 +76,10 @@ export interface OpportunityCardProps {
   /** 이 줄에서 검토 의견을 저장했을 때 알린다(#981). 관심 기업 화면이 "의견 전" 띠의 곳 수를 다시 읽는 데 쓴다. */
   onOpinionSaved?: () => void;
   /**
-   * 줄 모양(#972 → #981). "table"(기본, 거래처 후보)은 열 머리가 있는 세 칸 표 줄, "bookmark"(관심 기업)는 세 칸 줄이다:
-   * 회사·품목·꼬리표 | 추천 근거 / 검토사항 | 큰 점수 · 다음 일정 · 의견 고르기 · [자세히 보기].
-   * 관심 기업 줄은 지역 줄이 없어 거리를 꼬리표로 보이고, 거래처 후보 줄(#987)은 거리·들어온 날짜를 보이지 않는다.
+   * 줄 모양(#972 → #981 → #1003). "table"(기본, 거래처 후보)과 "bookmark"(관심 기업)는 같은 세 칸 줄이다:
+   * 회사 이름 + 품목 · 산업 · 지역 | 추천 이유 · 검토사항 + 꼬리표 | 적합도 · 점수 · 관심 별 + 의견 고르기.
+   * "bookmark"는 여기에 관심 기업에서만 쓰는 것을 더한다: 점수의 "· 4/8"과 "거래 확인 전" 꼬리표, 접촉 요약과
+   * 다음 일정 칸, 거리 · 들어온 날짜 꼬리표(방문 계획에 쓴다), [자세히 보기]. 거래처 후보 줄(#987)은 이것들을 보이지 않는다.
    */
   layout?: 'table' | 'bookmark';
 }
@@ -225,7 +229,7 @@ export default function OpportunityCard({
       {card.rank}
     </span>
   ) : null;
-  const threeColumns = layout === 'bookmark';
+  const bookmarkRow = layout === 'bookmark';
   // 제목(#981): 회사 이름만 굵게 한 줄, 품목은 그 아래 작은 글. 사이의 " · "는 눈에는 숨기고 화면 낭독기에는 읽힌다.
   const { name: companyName, item: itemName } = splitTitle(card.title);
   const titleEl = (
@@ -234,7 +238,7 @@ export default function OpportunityCard({
       data-testid="card-title"
       style={{
         margin: 0,
-        fontSize: threeColumns ? listTheme.titleSizeLarge : listTheme.titleSize,
+        fontSize: listTheme.titleSize,
         fontWeight: 700,
         lineHeight: 1.35,
       }}
@@ -257,12 +261,12 @@ export default function OpportunityCard({
           <span className="cand-row__sep"> · </span>
           <span
             data-testid="card-title-item"
-            // 거래처 후보 줄(#987): 앞에 이름표 "품목"을 붙인다. 이름표는 CSS가 그려 제목 글자("회사 · 품목")는 서버 값 그대로다.
-            className={threeColumns ? undefined : 'cand-row__fact'}
-            data-label={threeColumns ? undefined : listTable.facts.item}
+            // #987: 앞에 이름표 "품목"을 붙인다. 이름표는 CSS가 그려 제목 글자("회사 · 품목")는 서버 값 그대로다.
+            className="cand-row__fact"
+            data-label={listTable.facts.item}
             style={{
               display: 'block',
-              marginTop: threeColumns ? 2 : 6,
+              marginTop: 6,
               color: listTheme.bodyFg,
               fontSize: typography.fontSizeSecondary,
               fontWeight: 400,
@@ -275,12 +279,7 @@ export default function OpportunityCard({
       ) : null}
     </Typography.Title>
   );
-  const ingestedTag = ingestedOn ? (
-    <StatusTag tone="ask" data-testid="card-ingested-tag">
-      {candidateSearch.ingestedOn(ingestedOn)}
-    </StatusTag>
-  ) : null;
-  // 산업은 회사 이름 아래 작은 글로 잇는다("자동차 부품 · 방위산업").
+  // 산업은 회사 이름 아래 이름표 줄에 잇는다("자동차 부품 · 방위산업").
   // 서버가 산업 칸을 주면 값이 없을 때 "산업 미확정"을 보인다. 칸 자체가 없으면(옛 응답) 아무것도 안 보인다.
   const industryNames =
     card.industries === undefined
@@ -288,18 +287,8 @@ export default function OpportunityCard({
       : card.industries.length > 0
         ? card.industries
         : [listFilters.industryUnknown];
-  const industriesEl = industryNames ? (
-    <div style={labelStyle}>
-      {industryNames.map((industry, index) => (
-        <Fragment key={industry}>
-          {index > 0 ? ' · ' : null}
-          <span data-testid="card-industry-tag">{industry}</span>
-        </Fragment>
-      ))}
-    </div>
-  ) : null;
-  // 거래처 후보 줄(#987): 품목 아래에 "산업 ○○", "지역 ○○"을 이름표와 함께 한 줄씩 둔다. 거리는 이 줄에 보이지 않는다
-  // (정렬 [가까운 순]과 거리 고르기는 그대로다). 주소가 없는 회사는 "지역 미확인", 칸 자체가 없으면(옛 응답) 줄을 그리지 않는다.
+  // #987 · #1003: 품목 아래에 "산업 ○○", "지역 ○○"을 이름표와 함께 한 줄씩 둔다(두 줄 모양 모두). 거리는 이 줄에 보이지 않는다
+  // (관심 기업 줄은 꼬리표로 보인다). 주소가 없는 회사는 "지역 미확인", 칸 자체가 없으면(옛 응답) 줄을 그리지 않는다.
   const factStyle: CSSProperties = {
     color: listTheme.bodyFg,
     fontSize: typography.fontSizeSecondary,
@@ -332,7 +321,7 @@ export default function OpportunityCard({
     ) : null;
   // 검토사항 줄: 확인할 것이 있거나 승인을 막으면 주의 글자로 띄운다. "없음 — …"은 보통 글자에 이름표를 붙인다.
   const blockerNeedsCheck = checkLine !== null || card.blocker.blocksApproval;
-  // "추천 이유" 이름표는 두 줄 모양 모두 글 위에 늘 보인다. "검토사항" 이름표는 관심 기업 줄에서만 글 위에 보인다.
+  // "추천 이유" 이름표는 글 위에 늘 보인다. "검토사항" 이름표는 글 앞에 붙고, "확인할 것: …"으로 시작하는 줄에서는 눈에 숨긴다.
   const blockLabel: CSSProperties = { ...labelStyle, display: 'block' };
   const reasonLines = (
     <>
@@ -352,19 +341,15 @@ export default function OpportunityCard({
         ) : null}
       </div>
       <div
-        style={
-          threeColumns
-            ? lineStyle
-            : {
-                color: blockerNeedsCheck ? listTheme.checkFg : listTheme.bodyFg,
-                fontSize: typography.fontSizeSecondary,
-              }
-        }
+        style={{
+          color: blockerNeedsCheck ? listTheme.checkFg : listTheme.bodyFg,
+          fontSize: typography.fontSizeSecondary,
+        }}
         title={blockerLine}
       >
         <span
-          className={!threeColumns && checkLine !== null ? 'cand-row__label' : undefined}
-          style={threeColumns ? blockLabel : { ...labelStyle, marginRight: 8 }}
+          className={checkLine !== null ? 'cand-row__label' : undefined}
+          style={{ ...labelStyle, marginRight: 8 }}
         >
           {cardRows.blocker}
         </span>
@@ -415,12 +400,7 @@ export default function OpportunityCard({
         {closedBasis}
       </StatusTag>
     ) : null,
-    // 적합도 꼬리표: 관심 기업 줄에서는 여기, 거래처 후보 줄에서는 점수 옆(#981)에 보인다.
-    fitTag && threeColumns ? (
-      <StatusTag key="fit" tone="neutral" data-testid="card-fit-level">
-        {fitTag}
-      </StatusTag>
-    ) : null,
+    // 적합도 꼬리표는 이 묶음이 아니라 점수 옆(#981, 오른쪽 칸)에 보인다.
     ...confirmedProcessCodes.map((code) =>
       processNames?.[code] ? (
         <StatusTag key={`process-${code}`} tone="neutral" data-testid="card-process-tag">
@@ -467,6 +447,18 @@ export default function OpportunityCard({
         <StatusTag tone="ask">{supplyTierLabels.tag[card.supplyTier]}</StatusTag>
       </span>
     ) : null,
+    // 들어온 날짜 · 거리 꼬리표는 관심 기업 줄에만 붙는다(#987에서 거래처 후보 줄은 뺐다, #1003에서 관심 기업 줄은 남겼다).
+    bookmarkRow && ingestedOn ? (
+      <StatusTag key="ingested" tone="ask" data-testid="card-ingested-tag">
+        {candidateSearch.ingestedOn(ingestedOn)}
+      </StatusTag>
+    ) : null,
+    // 거리(#666)는 방문 계획에 쓴다. 좌표를 못 찾은 회사는 붙이지 않는다.
+    bookmarkRow && typeof card.distanceKm === 'number' ? (
+      <StatusTag key="distance" tone="neutral" data-testid="card-distance-tag">
+        {listFilters.cardDistance(card.distanceKm)}
+      </StatusTag>
+    ) : null,
   ].filter((tag) => tag !== null);
   const tagsEl =
     tags.length > 0 ? (
@@ -479,39 +471,39 @@ export default function OpportunityCard({
       </div>
     ) : null;
   // 점수 칸: 점수 전이면 "점수 전 · 조사 중", 근거 있음 묶음이면 서버 점수 글자(숫자만 크게), 그 밖에는 비운다.
-  const scoreEl = (numberSize: number) =>
-    beforeScore ? (
-      <span
-        data-testid="card-score"
-        data-score-state={card.scoreState}
-        style={{ color: colors.textDimmed, fontSize: typography.fontSizeSecondary }}
-      >
-        {candidateSearch.beforeScore}
-        {card.researchState ? (
-          <span data-testid="card-research-state" data-research-state={card.researchState}>
-            {' · '}
-            {card.researchState === 'RUNNING'
-              ? candidateSearch.researchRunning
-              : card.researchState === 'NOT_TRIED'
-                ? candidateSearch.researchNotYet
-                : candidateSearch.researchStopped}
-          </span>
-        ) : null}
-      </span>
-    ) : evidenceReady ? (
-      <ScoreLine
-        scoreDisplay={card.scoreDisplay}
-        scoreState={card.scoreState}
-        relationStatus={card.relationStatus}
-        classificationCode={card.classificationCode}
-        numberSize={numberSize}
-        // #981: 거래처 후보 줄은 점수만 보인다("· 4/8"은 상세에서 본다).
-        scoreOnly={!threeColumns}
-        // #987: 거래처 후보 줄에는 "거래 확인 전" 꼬리표를 붙이지 않는다(점수 글자의 흐림은 그대로다).
-        hidePendingTag={!threeColumns}
-        testId="card-score"
-      />
-    ) : null;
+  // 관심 기업 줄은 서버 점수 글자를 그대로("· 4/8"까지) 보이고 "거래 확인 전" 꼬리표도 붙인다. 숫자 크기는 두 줄 모양이 같다.
+  const score: ReactNode = beforeScore ? (
+    <span
+      data-testid="card-score"
+      data-score-state={card.scoreState}
+      style={{ color: colors.textDimmed, fontSize: typography.fontSizeSecondary }}
+    >
+      {candidateSearch.beforeScore}
+      {card.researchState ? (
+        <span data-testid="card-research-state" data-research-state={card.researchState}>
+          {' · '}
+          {card.researchState === 'RUNNING'
+            ? candidateSearch.researchRunning
+            : card.researchState === 'NOT_TRIED'
+              ? candidateSearch.researchNotYet
+              : candidateSearch.researchStopped}
+        </span>
+      ) : null}
+    </span>
+  ) : evidenceReady ? (
+    <ScoreLine
+      scoreDisplay={card.scoreDisplay}
+      scoreState={card.scoreState}
+      relationStatus={card.relationStatus}
+      classificationCode={card.classificationCode}
+      numberSize={listTheme.scoreSize}
+      // #981: 거래처 후보 줄은 점수만 보인다("· 4/8"은 상세에서 본다).
+      scoreOnly={!bookmarkRow}
+      // #987: 거래처 후보 줄에는 "거래 확인 전" 꼬리표를 붙이지 않는다(점수 글자의 흐림은 그대로다).
+      hidePendingTag={!bookmarkRow}
+      testId="card-score"
+    />
+  ) : null;
   const opinionEl = (
     <OpinionArea
       key={`${card.oppId}:${card.evalId}`}
@@ -545,10 +537,11 @@ export default function OpportunityCard({
       hideStaffHint
     />
   );
-  const detailEl = (
+  // [자세히 보기]는 관심 기업 줄에만 있다(#981: 거래처 후보 줄은 회사 이름을 누른다). 의견 고르기 옆, 줄 맨 아래에 놓인다.
+  const detailEl = bookmarkRow ? (
     <Button
       size="small"
-      type={threeColumns ? 'primary' : 'default'}
+      type="primary"
       href={detailPath}
       onClick={(event) => {
         event.preventDefault();
@@ -560,21 +553,10 @@ export default function OpportunityCard({
     >
       {frame.viewDetail} <span aria-hidden="true">→</span>
     </Button>
-  );
-  const rowStyle: CSSProperties = {
-    padding: '14px 0',
-    borderBottom: `1px solid ${listTheme.rowLine}`,
-  };
-  const cellStack: CSSProperties = { display: 'grid', gap: 4, alignContent: 'start' };
-  const titleWrap: CSSProperties = {
-    display: 'flex',
-    flexWrap: 'wrap',
-    alignItems: 'baseline',
-    gap: '2px 8px',
-    minWidth: 0,
-  };
-
-  if (threeColumns) {
+  ) : null;
+  // 접촉 요약과 다음 일정(#976)은 관심 기업 줄에만 있다. 영업 진행을 말하는 숫자·날짜라 오른쪽 칸, 점수 줄 아래에 둔다.
+  let contactBoxEl: ReactNode = null;
+  if (bookmarkRow) {
     // 다음 일정(영업 단계 기록의 nextScheduleAt): 응답에 있을 때만 보인다. 오늘(한국 날짜)보다 앞이면 "지난 일정"으로
     // 주의색 굵게. 값이 없으면 줄을 그리지 않는다(지어내지 않는다).
     const outcome = card.records.outcome ?? null;
@@ -613,104 +595,61 @@ export default function OpportunityCard({
       : methods
         ? listTable.nextScheduleNone
         : null;
-    const bigScore = scoreEl(listTheme.scoreSizeLarge);
-    // 관심 기업 줄(#972 시안 Bookmarks): 회사·품목·꼬리표 | 추천 근거 / 검토사항 | 큰 점수 · 다음 일정 · 의견 · [자세히 보기].
-    return (
-      <article
-        className="cand-row cand-row--three"
-        data-testid="opportunity-card"
-        data-layout="bookmark"
-        style={{ ...rowStyle, padding: '20px 0' }}
-      >
-        <div className="cand-row__cell" style={{ ...cellStack, gap: 8 }}>
-          <div style={{ display: 'flex', alignItems: 'baseline', gap: 8 }}>
-            {rankEl}
-            <div style={titleWrap}>{titleEl}</div>
-          </div>
-          {industriesEl}
-          {tags.length > 0 || ingestedTag || typeof card.distanceKm === 'number' ? (
+    contactBoxEl =
+      contactLine || scheduleLine ? (
+        // 연보라 칸(#976 시안): 접촉 요약 한 줄 + 다음 일정 한 줄. 색만으로 알리지 않게 글자가 늘 함께 있다.
+        <div
+          role="group"
+          aria-label={listTable.contactBoxLabel}
+          data-testid="card-contact-box"
+          className="cand-row__contact"
+          style={{
+            display: 'grid',
+            gap: 2,
+            padding: '8px 10px',
+            borderRadius: radius.control,
+            background: accent.soft,
+          }}
+        >
+          {contactLine ? (
+            <div data-testid="card-contact-summary" style={contactLineStyle}>
+              {contactLine}
+            </div>
+          ) : null}
+          {scheduleLine ? (
             <div
-              role="group"
-              aria-label={listTable.tagsLabel}
-              style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}
+              data-testid="card-next-schedule"
+              data-overdue={overdue ? 'true' : undefined}
+              style={
+                overdue
+                  ? {
+                      color: listTheme.overdueFg,
+                      fontSize: typography.fontSizeSecondary,
+                      fontWeight: 600,
+                    }
+                  : contactLineStyle
+              }
             >
-              {tags}
-              {ingestedTag}
-              {/* 지역 칸이 없는 줄이라 거리는 꼬리표로 보인다(#666). 좌표를 못 찾은 회사는 붙이지 않는다. */}
-              {typeof card.distanceKm === 'number' ? (
-                <StatusTag tone="neutral" data-testid="card-distance-tag">
-                  {listFilters.cardDistance(card.distanceKm)}
-                </StatusTag>
-              ) : null}
+              {scheduleLine}
             </div>
           ) : null}
         </div>
-        <div className="cand-row__cell" style={{ ...cellStack, gap: 8 }}>
-          {reasonLines}
-        </div>
-        <div className="cand-row__cell cand-row__side">
-          {bigScore ? (
-            <div data-testid="card-score-big" className="cand-row__side-score">
-              {bigScore}
-            </div>
-          ) : null}
-          {contactLine || scheduleLine ? (
-            // 연보라 칸(#976 시안): 접촉 요약 한 줄 + 다음 일정 한 줄. 색만으로 알리지 않게 글자가 늘 함께 있다.
-            <div
-              role="group"
-              aria-label={listTable.contactBoxLabel}
-              data-testid="card-contact-box"
-              style={{
-                display: 'grid',
-                gap: 2,
-                padding: '8px 10px',
-                borderRadius: radius.control,
-                background: accent.soft,
-              }}
-            >
-              {contactLine ? (
-                <div data-testid="card-contact-summary" style={contactLineStyle}>
-                  {contactLine}
-                </div>
-              ) : null}
-              {scheduleLine ? (
-                <div
-                  data-testid="card-next-schedule"
-                  data-overdue={overdue ? 'true' : undefined}
-                  style={
-                    overdue
-                      ? {
-                          color: listTheme.overdueFg,
-                          fontSize: typography.fontSizeSecondary,
-                          fontWeight: 600,
-                        }
-                      : contactLineStyle
-                  }
-                >
-                  {scheduleLine}
-                </div>
-              ) : null}
-            </div>
-          ) : null}
-          <div className="cand-row__actions-main">
-            {opinionEl}
-            {bookmarkEl}
-          </div>
-          {detailEl}
-        </div>
-      </article>
-    );
+      ) : null;
   }
+  const rowStyle: CSSProperties = {
+    padding: '14px 0',
+    borderBottom: `1px solid ${listTheme.rowLine}`,
+  };
+  const cellStack: CSSProperties = { display: 'grid', gap: 4, alignContent: 'start' };
 
-  const score = scoreEl(listTheme.scoreSize);
-  // 거래처 후보 줄(#981 시안 "2-수정안"): 회사 이름 · 품목 · 산업 · 지역·거리 | 추천 근거 + 검토사항 + 꼬리표 |
-  // 점수 · 적합도 · 관심 별 + 의견 고르기. 열 너비는 styles.css의 .cand-row가 줄마다 똑같이 잡는다.
-  // 좁으면 칸이 세로로 쌓이고 칸 이름표가 보인다.
+  // 줄 하나(#981 시안 "2-수정안", #1003부터 관심 기업 줄도 같다): 회사 이름 · 품목 · 산업 · 지역 | 추천 이유 + 검토사항 + 꼬리표 |
+  // 적합도 · 점수 · 관심 별 + 의견 고르기. 열 너비는 styles.css의 .cand-row가 줄마다 똑같이 잡는다
+  // (관심 기업 줄은 오른쪽 칸만 조금 넓다). 좁으면 칸이 세로로 쌓이고 칸 이름표가 보인다.
   return (
     <article
-      className="cand-row"
+      className={bookmarkRow ? 'cand-row cand-row--three' : 'cand-row'}
       data-testid="opportunity-card"
-      data-layout="table"
+      data-layout={layout}
       // 이름표("품목"·"산업"·"지역") 글자색은 CSS 변수로 넘긴다(색 값은 tokens).
       style={{ ...rowStyle, ['--cand-fact-label' as string]: listTheme.headFg }}
     >
@@ -732,7 +671,11 @@ export default function OpportunityCard({
       <div className="cand-row__cell cand-row__actions">
         <div className="cand-row__score-line">
           {/* 적합도는 점수 앞에 둔다(#981 PM 결정): 적합도가 없는 줄도 점수가 같은 자리(별 바로 왼쪽)에 온다. */}
-          <div className="cand-row__score">
+          <div
+            className="cand-row__score"
+            // 관심 기업 줄의 점수 묶음 이름(#972 "큰 점수" 때의 이름)은 그대로 둔다. 점수가 없는 줄에는 붙이지 않는다.
+            data-testid={bookmarkRow && score ? 'card-score-big' : undefined}
+          >
             {fitTag ? (
               <StatusTag
                 tone={card.fitLevel === 'HIGH' ? 'ask' : 'neutral'}
@@ -750,7 +693,11 @@ export default function OpportunityCard({
           </div>
           {bookmarkEl}
         </div>
-        <div className="cand-row__actions-main cand-row__bottom">{opinionEl}</div>
+        {contactBoxEl}
+        <div className="cand-row__actions-main cand-row__bottom">
+          {opinionEl}
+          {detailEl}
+        </div>
       </div>
     </article>
   );
