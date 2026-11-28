@@ -163,14 +163,19 @@ class MemoReadRequest(_RequestModel):
 
 
 class MemoProposalView(_ApiModel):
-    kind: Literal["PROCESS", "INDUSTRY", "NEXT_SCHEDULE"]
+    # #997 2단계: FACT = 메모에서 새로 알게 된 사실 한 문장(text). 저장하지 않는다 — 담당자가
+    # [올리기]로 확인한 것만 화면이 /memo-facts 창구로 저장한다.
+    kind: Literal["PROCESS", "INDUSTRY", "NEXT_SCHEDULE", "FACT"]
     # PROCESS = 공정 코드, INDUSTRY = 산업군 이름, NEXT_SCHEDULE = 다음 할 일 보기 id 하나.
+    # FACT는 빈 목록(before·after도 비고 date는 null).
     values: list[str]
     before: list[str]
     after: list[str]
     date: datetime.date | None = None
     # 근거가 된 메모 구절(이름·연락처를 지운 사본에서 그대로 딴 것).
     quote: str
+    # FACT에만 있다(다른 종류는 null): 사실 한 문장. 이름·연락처 지우기를 한 번 더 거친 글.
+    text: str | None = None
 
 
 class MemoReadAnswer(_ApiModel):
@@ -445,6 +450,8 @@ def memo_read(
 
     읽기 전용이다. 제안은 저장하지 않고, 담당자가 화면에서 누르면 기존 저장 창구가 반영한다.
     """
+    # #997 2단계: 메모에서 새로 알게 된 사실(FACT)도 같은 한 번의 호출에서 받는다(저장하지 않는다).
+    # (명세의 이 창구 설명 글이 바뀌지 않게 설명 글이 아니라 주석으로 둔다.)
     with contextmanager(get_session)(request) as session:
         staff = require_staff(session, staff_key)
         settings = _settings(session)
@@ -478,6 +485,7 @@ def memo_read(
                     after=item.after,
                     date=item.date,
                     quote=item.quote,
+                    text=item.text,
                 )
                 for item in proposals
             ],

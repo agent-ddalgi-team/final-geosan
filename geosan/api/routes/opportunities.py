@@ -31,6 +31,7 @@ from geosan.api.preferences import (
 )
 from geosan.api.process_catalog import load_process_catalog
 from geosan.api.routes.learned_facts import learned_facts_for
+from geosan.api.routes.memo_facts import memo_fact_views
 from geosan.api.routes.records import (
     bookmark_view,
     contact_counts,
@@ -578,6 +579,7 @@ def _records(context: DetailContext) -> dict:
             learned_facts=learned_facts_for(
                 context.session, context.opportunity.opp_id, state.known
             ),
+            memo_facts=memo_fact_views(context.session, context.opportunity.opp_id),
         )
     }
 

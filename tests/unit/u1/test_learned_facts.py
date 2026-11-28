@@ -31,7 +31,9 @@ save = questions.save
 
 QUESTIONS_FILE = "examples/sales-questions.yaml"
 BEFORE = "rec_021"
-HEAD = "rec_022"
+HEAD = "rec_023"
+# 이 표(rec_022) 뒤의 이전 파일이 더한 표. 최신으로 올리면 같이 생긴다(#997 2단계 rec_023).
+LATER_TABLES = {"rec_memo_fact"}
 OUTSOURCED = ("PLATING_NOW", "OUTSOURCED")
 IN_HOUSE = ("PLATING_NOW", "IN_HOUSE")
 
@@ -555,7 +557,7 @@ def test_migration_adds_the_table_and_can_be_undone_and_redone(tmp_path: Path) -
     before = _tables(db)
     assert "rec_learned_fact" not in before
     assert upgrade_to_head(db) == [HEAD]
-    assert _tables(db) == before | {"rec_learned_fact"}
+    assert _tables(db) == before | {"rec_learned_fact"} | LATER_TABLES
     assert _columns(db, "rec_learned_fact") == {
         "fact_id",
         "opp_id",
@@ -575,4 +577,4 @@ def test_migration_adds_the_table_and_can_be_undone_and_redone(tmp_path: Path) -
     assert upgrade_to_head(db) == [HEAD]
     assert upgrade_to_head(db) == [HEAD]  # 다시 올려도 그대로
     assert current_revisions(db) == [HEAD]
-    assert _tables(db) == before | {"rec_learned_fact"}
+    assert _tables(db) == before | {"rec_learned_fact"} | LATER_TABLES
