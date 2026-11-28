@@ -22,7 +22,7 @@ export interface BucketedCardsProps {
   truncated?: boolean;
   /**
    * 표 줄의 열 머리(#972). 주면 묶음 제목마다 그 아래에, 묶음 제목이 없는 줄(정렬이 추천 순이 아닐 때 등)은
-   * 맨 위에 한 번 보인다. 안 주면(관심 기업 세 칸 줄) 열 머리가 없다.
+   * 맨 위에 한 번 보인다. 안 주면(관심 기업 화면) 열 머리가 없다.
    */
   columnHead?: ReactNode;
   renderCard: (card: CardData) => ReactNode;

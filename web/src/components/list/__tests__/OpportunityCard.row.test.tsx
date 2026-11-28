@@ -4,6 +4,7 @@
 // #987(PM 결정 2026-11-28): 거래처 후보 줄 첫 칸은 회사 이름 아래 이름표가 붙은 줄 세 개(품목 · 산업 · 지역)다.
 // 거리 · 들어온 날짜 · "거래 확인 전" 꼬리표는 거래처 후보 줄에서 뺐다(관심 기업 줄에는 그대로).
 // "추천 근거"·"고른 이유"는 "추천 이유" 한 말로 보이고, 꼬리표와 의견 고르기는 줄 맨 아래(cand-row__bottom)에 놓인다.
+// #1003(PM 결정 2026-11-29): 관심 기업 줄도 거래처 후보 줄과 같은 자리 · 같은 이름표 줄이다(관심 기업에만 있는 것은 그대로 남는다).
 // 카드 때 보이던 정보가 줄 안에 제 칸에 있는지 본다. 서버 호출 없이 줄만 그린다(가상 값).
 import { render, screen, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
@@ -239,9 +240,17 @@ describe('OpportunityCard 표 줄 (#972, #981 세 칸)', () => {
       expect(within(bookmark.row).getByTestId('card-ingested-tag')).toHaveTextContent(
         /^11\/24 들어옴$/,
       );
-      // 관심 기업 줄에는 이름표 줄이 없다(품목은 이름표 없이 회사 이름 아래).
-      expect(bookmark.row.querySelectorAll('.cand-row__fact')).toHaveLength(0);
-      expect(within(bookmark.row).getByTestId('card-title-item')).not.toHaveAttribute('data-label');
+      // (바뀜 #1003, PM 결정 2026-11-29) 예전 기대: 관심 기업 줄에는 이름표 줄이 없다(품목은 이름표 없이 회사 이름 아래).
+      // 지금: 관심 기업 줄도 거래처 후보 줄과 같은 이름표 줄 세 개(품목 · 산업 · 지역)다.
+      expect(factsOf(bookmark.cells[0])).toEqual([
+        ['품목', '밸브 바디 아노다이징'],
+        ['산업', '자동차 부품 · 방위산업'],
+        ['지역', '아산시'],
+      ]);
+      expect(within(bookmark.row).getByTestId('card-title-item')).toHaveAttribute(
+        'data-label',
+        listTable.facts.item,
+      );
     });
   });
 
@@ -690,14 +699,31 @@ describe('OpportunityCard 관심 기업 줄 (#972)', () => {
     },
   });
 
-  it('줄은 세 칸이다: 회사·품목·꼬리표 | 추천 이유 / 검토사항 | 큰 점수 · 의견 · [자세히 보기]', () => {
+  // (바뀜 #1003, PM 결정 2026-11-29 "관심 기업 줄을 거래처 후보 줄과 같은 모양으로")
+  // 예전 기대: 1칸에 꼬리표 묶음(적합도 · 거리 포함)이 있고 지역 줄은 없다 / 2칸 "검토사항" 이름표가 글 위에 보인다 /
+  //           3칸은 큰 점수(30) · 의견 옆 관심 별 · 그 아래 [자세히 보기].
+  // 지금: 자리가 거래처 후보 줄과 같다 — 1칸 회사 이름 + 이름표 줄(품목 · 산업 · 지역) / 2칸 추천 이유 · 검토사항, 꼬리표는 맨 아래 /
+  //       3칸 첫 줄 적합도 · 점수 · 관심 별, 맨 아래 의견 고르기 · [자세히 보기]. 보이던 정보(점수의 "· 5/8", 거리, 들어온 날짜)는 그대로다.
+  it('줄은 거래처 후보 줄과 같은 세 칸이다: 회사 이름·품목·산업·지역 | 추천 이유·검토사항·꼬리표 | 적합도·점수·관심 + 의견 · [자세히 보기]', () => {
     const { row, cells } = renderRow({ ...full, scoreState: 'CONFIRMED' }, true, 'bookmark');
     expect(row).toHaveAttribute('data-layout', 'bookmark');
     expect(row).toHaveClass('cand-row', 'cand-row--three');
     expect(cells).toHaveLength(3);
-    const [company, reason, side] = cells;
+    const [company, reason, actions] = cells;
+    const tagIds = [
+      'card-classification',
+      'card-process-tag',
+      'card-virtual-tag',
+      'card-brochure-tag',
+      'card-stage-tag',
+      'card-reevaluated-tag',
+      'card-own-plating-tag',
+      'card-supply-tier-tag',
+      'card-ingested-tag',
+      'card-distance-tag',
+    ];
 
-    // 1칸: 회사 이름(상세 링크) · 품목 · 산업 · 꼬리표들(적합도도, 거리도 꼬리표로). 번호는 관심 기업 보기에 없다.
+    // 1칸: 회사 이름(상세 링크) · 품목 · 산업 · 지역. 번호는 관심 기업 보기에 없고, 꼬리표도 이 칸에 없다.
     expect(within(company).queryByTestId('card-rank')).not.toBeInTheDocument();
     expect(within(company).getByTestId('card-title')).toHaveTextContent(apjeong.title);
     expect(within(company).getByTestId('card-title-link').textContent).toBe('A정밀');
@@ -707,54 +733,50 @@ describe('OpportunityCard 관심 기업 줄 (#972)', () => {
         .getAllByTestId('card-industry-tag')
         .map((tag) => tag.textContent),
     ).toEqual(['자동차 부품', '방위산업']);
-    for (const testId of [
-      'card-classification',
-      'card-fit-level',
-      'card-process-tag',
-      'card-virtual-tag',
-      'card-brochure-tag',
-      'card-stage-tag',
-      'card-reevaluated-tag',
-      'card-own-plating-tag',
-      'card-supply-tier-tag',
-      'card-ingested-tag',
-    ]) {
-      expect(within(company).getByTestId(testId)).toBeInTheDocument();
+    expect(within(company).getByTestId('card-region')).toHaveTextContent(/^아산시$/);
+    for (const testId of [...tagIds, 'card-fit-level']) {
+      expect(within(company).queryByTestId(testId)).not.toBeInTheDocument();
     }
-    // 관심 기업 줄은 지역 줄이 없어 거리를 꼬리표로 보인다. 적합도도 점수 옆이 아니라 꼬리표 묶음 안이다.
-    const distance = within(company).getByTestId('card-distance-tag');
-    expect(distance).toHaveTextContent('거산에서 8.2km');
-    expect(distance).toHaveAttribute('data-tone', 'neutral');
-    expect(within(company).queryByTestId('card-region')).not.toBeInTheDocument();
 
-    // 2칸: 이름표가 글 위에 보이고(숨기지 않는다) 추천 이유 · 검토사항 · 그 밖의 줄이 그대로 있다.
-    // #987: 이름표 말이 "추천 근거"에서 "추천 이유"로 바뀌었다.
+    // 2칸: "추천 이유" 이름표는 글 위에 보이고, "검토사항" 이름표는 "확인할 것: …" 줄에서는 눈에 숨긴다(거래처 후보 줄과 같은 규칙).
+    expect(reason).toHaveClass('cand-row__reason');
     expect(within(reason).queryByText('추천 근거')).not.toBeInTheDocument();
-    const reasonLabel = within(reason).getByText('추천 이유');
-    const blockerLabel = within(reason).getByText('검토사항');
-    expect(reasonLabel).not.toHaveClass('cand-row__label');
-    expect(blockerLabel).not.toHaveClass('cand-row__label');
+    expect(within(reason).getByText('추천 이유')).not.toHaveClass('cand-row__label');
+    expect(within(reason).getByText('검토사항')).toHaveClass('cand-row__label');
     expect(within(reason).getByTestId('card-reason')).toHaveTextContent(apjeong.reason);
     expect(within(reason).getByTestId('card-blocker')).toHaveTextContent(/^확인할 것: 소재$/);
     expect(within(reason).getByTestId('card-rank-adjust')).toBeInTheDocument();
     expect(within(reason).getByTestId('card-own-plating-basis')).toBeInTheDocument();
+    // 꼬리표는 모두 이 칸의 꼬리표 묶음 안에 있다. 거리 · 들어온 날짜도 꼬리표다. 적합도는 여기 없다.
+    const tags = within(reason).getByRole('group', { name: listTable.tagsLabel });
+    for (const testId of tagIds) {
+      expect(within(tags).getByTestId(testId)).toBeInTheDocument();
+    }
+    const distance = within(tags).getByTestId('card-distance-tag');
+    expect(distance).toHaveTextContent(/^거산에서 8\.2km$/);
+    expect(distance).toHaveAttribute('data-tone', 'neutral');
+    expect(within(reason).queryByTestId('card-fit-level')).not.toBeInTheDocument();
 
-    // 3칸: "참고 63"의 숫자가 크게, 글자는 서버가 준 그대로("· 5/8"까지 보인다). 의견 고르기 · 관심 별 · [자세히 보기](주 단추).
-    expect(within(side).queryByTestId('card-fit-level')).not.toBeInTheDocument();
-    const score = within(side).getByTestId('card-score');
+    // 3칸 첫 줄: 적합도 · 점수 · 관심 별. 점수 글자는 서버가 준 그대로("· 5/8"까지), 숫자 크기는 거래처 후보 줄과 같다.
+    expect(actions).toHaveClass('cand-row__actions');
+    const scoreLine = actions.querySelector('.cand-row__score-line') as HTMLElement;
+    expect(within(scoreLine).getByTestId('card-fit-level')).toHaveTextContent(/^적합도 상 ↑$/);
+    const score = within(scoreLine).getByTestId('card-score');
     expect(score).toHaveTextContent(/^참고 63점 · 5\/8$/);
     expect(score).toHaveAttribute('aria-label', '참고 점수 63점, 8개 항목 중 5개 조사');
     expect(within(score).getByText('63')).toHaveStyle({
-      fontSize: `${listTheme.scoreSizeLarge}px`,
+      fontSize: `${listTheme.scoreSize}px`,
       fontWeight: 700,
     });
-    expect(within(side).getByTestId('card-score-existing-tag')).toBeInTheDocument();
-    expect(within(side).getByTestId('opinion-select')).toBeInTheDocument();
-    expect(within(side).getByRole('button', { name: '관심', pressed: false })).toHaveAttribute(
+    expect(within(scoreLine).getByTestId('card-score-existing-tag')).toBeInTheDocument();
+    expect(within(scoreLine).getByRole('button', { name: '관심', pressed: false })).toHaveAttribute(
       'data-variant',
       'star',
     );
-    const detail = within(side).getByTestId('card-view-detail-link');
+    // 3칸 맨 아래: 의견 고르기 · [자세히 보기](주 단추).
+    const opinion = within(actions).getByTestId('opinion-select');
+    expect(scoreLine).not.toContainElement(opinion);
+    const detail = within(actions).getByTestId('card-view-detail-link');
     expect(detail).toHaveAttribute('href', `/opportunities/${encodeURIComponent(apjeong.oppId)}`);
     expect(detail).toHaveClass('ant-btn-primary');
   });

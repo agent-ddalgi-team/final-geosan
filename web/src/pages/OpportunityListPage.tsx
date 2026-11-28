@@ -801,7 +801,7 @@ export default function OpportunityListPage({ view = 'all' }: { view?: ListView 
               items={items}
               bucketCounts={shown.bucketCounts}
               showBuckets={sort === 'rank'}
-              // #972: 관심 기업 보기는 열 머리 없는 세 칸 줄, 그 밖에는 열 머리가 있는 세 칸 표 줄(#981).
+              // #972: 관심 기업 보기는 열 머리가 없고, 그 밖에는 열 머리가 있다(#981). 줄 모양은 둘이 같다(#1003).
               columnHead={bookmarked ? undefined : <ListColumnHead />}
               renderCard={(card) => (
                 <OpportunityCard
