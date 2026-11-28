@@ -11,6 +11,9 @@
 // 이름(h1)은 이 화면이 스스로 그린다(전에는 공통 틀이 "회사 이름 · 품목"을 한 줄로 그렸다). 경로 설정에서 틀의 제목을 껐다.
 // 머리의 [기록 남기기 ↓](#691, 이동만)는 기록 칸이 본문 아래에 있는 화면(좁은 기기 · 영업 코치 칸이 없는 화면)에서만 보인다.
 // 머리의 [관심] 단추(#357): 검토 의견·메모·영업 기록을 저장하면 서버가 관심을 켜므로, 그 저장 뒤에 관심 값만 조용히 다시 읽는다.
+// #997(PM 결정 2026-11-29) 알아낸 것을 담당자 확인 뒤 기업 정보에 올리기: 통화 · 메일 · 대면에서 고른 답과 메모에서 AI가 뽑은 사실을
+// 담당자가 "올리기"로 확인한 것만 ⑤의 한눈에("통화로 알아낸 것" 갈래)와 왜 이 회사인가("담당자가 확인한 것" 묶음)에 보인다.
+// 아직 정하지 않은 답은 한눈에 위 주황 줄에서, 접촉 저장 직후에는 기록 남기기 칸에서 묻는다. "기록 보기 →"는 오른쪽 "기록" 칸의 그 줄로 간다.
 import { useCallback, useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Button } from 'antd';
@@ -20,6 +23,8 @@ import type {
   CallPrepNote,
   ContactCount,
   ContactMethod,
+  LearnedFactView,
+  MemoFactView,
   Meta,
   OpinionRecord,
   OpportunityDetail,
@@ -39,16 +44,20 @@ import DetailSection from '../components/detail/DetailSection';
 import DetailSummaryRow from '../components/detail/DetailSummaryRow';
 import HeaderSection from '../components/detail/HeaderSection';
 import IndustryChips from '../components/detail/IndustryChips';
+import PendingFactsAlert from '../components/detail/PendingFactsAlert';
 import ReasonsSection from '../components/detail/ReasonsSection';
 import ScoreChangeLine from '../components/detail/ScoreChangeLine';
 import ScoresCollapse from '../components/detail/ScoresCollapse';
+import StaffFacts from '../components/detail/StaffFacts';
 import StageCard from '../components/detail/StageCard';
 import WhyThisCompany from '../components/detail/WhyThisCompany';
 import { detailMainCell, detailRowStyle, detailSideCell } from '../components/detail/detailGrid';
+import type { RecordTarget } from '../components/detail/factRows';
 import { useFrame } from '../components/frame/FrameContext';
 import OpinionArea from '../components/opinion/OpinionArea';
 import PeersArea from '../components/peers/PeersArea';
 import ActivityTimeline from '../components/records/ActivityTimeline';
+import type { TimelineFocus } from '../components/records/ActivityTimeline';
 import { choiceMarksOf } from '../components/records/ChoiceQuestion';
 import RecordsArea, { recordsEntryInputId } from '../components/records/RecordsArea';
 import ReportLink from '../components/report/ReportLink';
@@ -64,6 +73,13 @@ import {
 } from '../labels/ko';
 import { colors, detailLayout, detailTheme, spacing, typography } from '../theme/tokens';
 import { formatMonthDay } from '../utils/time';
+
+/** 알아낸 것이 없는 응답(옛 서버 포함)에서 쓰는 빈 목록(그릴 때마다 새 배열을 만들지 않는다). */
+const NO_LEARNED: readonly LearnedFactView[] = [];
+const NO_MEMO_FACTS: readonly MemoFactView[] = [];
+
+/** "담당자가 확인한 것" 제목 띠가 카드 좌우 끝까지 닿게 하는 값(카드 안쪽 좌우 여백, 아래 구분 띠와 같다). */
+const STAFF_FACTS_BLEED = 20;
 
 /** "재평가됨" 띠가 보이는 시간(ms, interaction-spec 2.16). */
 export const REEVALUATED_BANNER_MS = 10_000;
@@ -141,19 +157,51 @@ export default function OpportunityDetailPage() {
     callPrep: CallPrepNote | null;
   } | null>(null);
   const salesStep = fresh && fresh.data === data ? fresh.step : (data?.records.salesStep ?? null);
+  // #997 알아낸 것(통화 답 · 메모 글): 처음에는 상세 응답의 값, 올리기 · 고치기 · 내리기를 저장하면 그 응답의 목록,
+  // 접촉 저장 뒤에는 조용히 다시 받은 값을 쓴다(가장 나중에 받은 것이 이긴다). 상세를 새로 불러오면 다시 서버 값이다.
+  const [factsNow, setFactsNow] = useState<{
+    data: OpportunityDetail;
+    learned?: LearnedFactView[];
+    memo?: MemoFactView[];
+  } | null>(null);
+  const factsLive = factsNow && factsNow.data === data ? factsNow : null;
+  const learnedFacts = factsLive?.learned ?? data?.records.learnedFacts ?? NO_LEARNED;
+  const memoFacts = factsLive?.memo ?? data?.records.memoFacts ?? NO_MEMO_FACTS;
+  const onLearnedFactsSaved = (list: LearnedFactView[]) => {
+    if (!data) return;
+    setFactsNow((prev) => ({ ...(prev && prev.data === data ? prev : {}), data, learned: list }));
+  };
+  const onMemoFactsSaved = (list: MemoFactView[]) => {
+    if (!data) return;
+    setFactsNow((prev) => ({ ...(prev && prev.data === data ? prev : {}), data, memo: list }));
+  };
+  // #997 "기록 보기 →" · "기록 ↓" · "메모 보기 →": 오른쪽 "기록" 칸의 그 줄로 간다(같은 줄을 다시 눌러도 다시 간다).
+  // 어느 회사에서 누른 것인지 함께 든다: 다른 회사 상세로 넘어가면 앞 회사에서 누른 것은 따라가지 않는다.
+  const [focusAsked, setFocusAsked] = useState<{ oppId: string; focus: TimelineFocus } | null>(
+    null,
+  );
+  const timelineFocus = focusAsked && focusAsked.oppId === oppId ? focusAsked.focus : null;
+  const goTimelineRecord = (target: RecordTarget) =>
+    setFocusAsked((prev) => ({ oppId, focus: { ...target, seq: (prev?.focus.seq ?? 0) + 1 } }));
   const onSalesStepChanged = () => {
     if (!data) return;
     Promise.resolve()
       .then(() => getOpportunityDetail(oppId))
-      .then((envelope) =>
+      .then((envelope) => {
         setFresh({
           data,
           step: envelope.data.records.salesStep ?? null,
           lastContactAt: envelope.data.records.lastContactAt ?? null,
           opinion: envelope.data.records.opinion ?? null,
           callPrep: envelope.data.records.callPrep ?? null,
-        }),
-      )
+        });
+        // 접촉을 저장하면 알아낸 것이 늘거나 바뀐다(같은 질문에 다른 답 → 다시 확인받는다).
+        setFactsNow({
+          data,
+          learned: envelope.data.records.learnedFacts ?? [],
+          memo: envelope.data.records.memoFacts ?? [],
+        });
+      })
       .catch(() => {
         // 못 받으면 지난 요약을 그대로 둔다. 저장은 이미 끝났고 다음에 상세를 열면 새 값이 보인다.
       });
@@ -189,6 +237,8 @@ export default function OpportunityDetailPage() {
   // 단계 진행 막대의 단계 이름·순서와 "통화에서 확인할 것"의 물을 말은 서버 질문 파일에서 온다.
   // 못 받으면 코드표 순서·화면 문구로 대신한다(기록 구역은 지금처럼 스스로 불러온다).
   const [salesQuestions, setSalesQuestions] = useState<SalesQuestions | null>(null);
+  // #997: 못 받았으면 "담당자가 확인한 것"의 [고치기](보기 다시 고르기)를 누를 수 없고 그 이유를 알린다.
+  const [salesQuestionsFailed, setSalesQuestionsFailed] = useState(false);
   useEffect(() => {
     let alive = true;
     Promise.resolve()
@@ -198,6 +248,7 @@ export default function OpportunityDetailPage() {
       })
       .catch(() => {
         // 질문 파일 없이도 막대와 목록은 그려진다. 기록 구역이 불러오기 실패를 따로 알린다.
+        if (alive) setSalesQuestionsFailed(true);
       });
     return () => {
       alive = false;
@@ -324,6 +375,10 @@ export default function OpportunityDetailPage() {
         // #847: 확정된 것(들은 답 · 단계 고치기 · 다음 일정)은 넓은 화면에서 왼쪽 영업 단계 아래에.
         sideSlot={dockSlot ? stageSlot : null}
         onHandoffSent={reloadQuietly}
+        // #997: 접촉 저장 뒤 "이번에 알아낸 것 — 기업 정보에 올릴까요?"와 [AI가 메모 읽기]의 [올리기].
+        learnedFacts={learnedFacts}
+        onLearnedFactsSaved={onLearnedFactsSaved}
+        onMemoFactsSaved={onMemoFactsSaved}
         onContactRecorded={onContactRecorded}
         onRecorded={() => {
           setTimelineVersion((n) => n + 1);
@@ -492,6 +547,14 @@ export default function OpportunityDetailPage() {
                     minWidth: 0,
                   }}
                 >
+                  {/* #997: 통화로 알아낸 것 가운데 아직 올릴지 정하지 않은 것이 있으면 한눈에 위 주황 줄에서 정한다. */}
+                  <PendingFactsAlert
+                    key={`${oppId}:pending-facts`}
+                    oppId={oppId}
+                    facts={learnedFacts}
+                    onSaved={onLearnedFactsSaved}
+                    onReload={onSalesStepChanged}
+                  />
                   <DetailGlance
                     header={data.header}
                     processLinks={data.processLinks}
@@ -509,6 +572,10 @@ export default function OpportunityDetailPage() {
                     }
                     // #958: 위치 줄의 주소·회사 이름 [고치기].
                     companyInfo={{ oppId, onSaved: reloadAll }}
+                    // #997: 담당자가 올린 답 · 메모 글이 "통화로 알아낸 것" 갈래에 보이고 "기록 ↓"로 그 기록에 간다.
+                    learnedFacts={learnedFacts}
+                    memoFacts={memoFacts}
+                    onGoRecord={goTimelineRecord}
                   />
                   {/* 한 블록 안의 구분 띠: 위는 "한눈에", 아래는 "왜 이 회사인가". 카드 좌우 끝까지 닿는다. */}
                   <div
@@ -527,6 +594,22 @@ export default function OpportunityDetailPage() {
                     reasons={data.reasons}
                     scoreItems={data.scores?.items}
                     evidence={data.evidence}
+                    // #997: 공식 근거 아래 "담당자가 확인한 것"(올린 답 · 메모 글, [고치기] · [내리기]).
+                    staffFacts={
+                      <StaffFacts
+                        key={`${oppId}:staff-facts`}
+                        oppId={oppId}
+                        learnedFacts={learnedFacts}
+                        memoFacts={memoFacts}
+                        questions={salesQuestions}
+                        questionsFailed={salesQuestionsFailed}
+                        onLearnedSaved={onLearnedFactsSaved}
+                        onMemoSaved={onMemoFactsSaved}
+                        onReload={onSalesStepChanged}
+                        onGoRecord={goTimelineRecord}
+                        bleed={STAFF_FACTS_BLEED}
+                      />
+                    }
                   />
                 </div>
               </div>
@@ -549,6 +632,7 @@ export default function OpportunityDetailPage() {
                     key={`${oppId}:timeline`}
                     oppId={oppId}
                     refreshKey={timelineVersion}
+                    focus={timelineFocus}
                     onCancelled={() => {
                       // 취소하면 현재 단계·일정·접촉 횟수·카드 꼬리표가 이전 값으로 돌아가므로 상세를 다시 불러온다(#254).
                       // 활동 이력은 이 부품이 스스로 다시 불러온다.
