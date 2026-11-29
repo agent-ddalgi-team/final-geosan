@@ -482,6 +482,41 @@
         "title": "AnalysisFeedbackView",
         "type": "object"
       },
+      "AnnualRevenue": {
+        "description": "공개 자료에서 확인한 법인의 연매출 한 건.",
+        "properties": {
+          "amountKrw": {
+            "pattern": "^(0|[1-9][0-9]{0,23})$",
+            "title": "Amountkrw",
+            "type": "string"
+          },
+          "fiscalYear": {
+            "maximum": 9999.0,
+            "minimum": 1900.0,
+            "title": "Fiscalyear",
+            "type": "integer"
+          },
+          "sourceName": {
+            "maxLength": 80,
+            "minLength": 1,
+            "title": "Sourcename",
+            "type": "string"
+          },
+          "sourceUrl": {
+            "pattern": "^https://(dart\\.fss\\.or\\.kr/dsaf001/main\\.do\\?rcpNo=[0-9]{14}|www\\.data\\.go\\.kr/data/15043459/openapi\\.do)$",
+            "title": "Sourceurl",
+            "type": "string"
+          }
+        },
+        "required": [
+          "fiscalYear",
+          "sourceName",
+          "sourceUrl",
+          "amountKrw"
+        ],
+        "title": "AnnualRevenue",
+        "type": "object"
+      },
       "ApprovalEligibility": {
         "properties": {
           "allowedPurposes": {
@@ -1716,6 +1751,24 @@
         "title": "CompanyLookup",
         "type": "object"
       },
+      "CompanyRefView": {
+        "properties": {
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "oppId": {
+            "title": "Oppid",
+            "type": "string"
+          }
+        },
+        "required": [
+          "oppId",
+          "name"
+        ],
+        "title": "CompanyRefView",
+        "type": "object"
+      },
       "CompanyRow": {
         "properties": {
           "contactCount": {
@@ -2752,6 +2805,391 @@
         "title": "DayMemoView",
         "type": "object"
       },
+      "DealBasisView": {
+        "properties": {
+          "closedWindowDays": {
+            "title": "Closedwindowdays",
+            "type": "integer"
+          },
+          "minSampleForRatio": {
+            "title": "Minsampleforratio",
+            "type": "integer"
+          },
+          "opportunityStep": {
+            "$ref": "#/components/schemas/SalesStep"
+          },
+          "periodFrom": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Periodfrom"
+          },
+          "periodTo": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Periodto"
+          }
+        },
+        "required": [
+          "opportunityStep",
+          "minSampleForRatio",
+          "closedWindowDays",
+          "periodFrom",
+          "periodTo"
+        ],
+        "title": "DealBasisView",
+        "type": "object"
+      },
+      "DealEstimateRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "basisNote": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Basisnote"
+          },
+          "costManwon": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Costmanwon"
+          },
+          "revenueManwon": {
+            "title": "Revenuemanwon",
+            "type": "integer"
+          },
+          "unitPriceUnit": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/DealPriceUnit"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "unitPriceWon": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Unitpricewon"
+          }
+        },
+        "required": [
+          "revenueManwon"
+        ],
+        "title": "DealEstimateRequest",
+        "type": "object"
+      },
+      "DealEstimateView": {
+        "description": "금액 한 줄. profitManwon·marginPercent는 원가를 적었을 때만 있다.",
+        "properties": {
+          "basisNote": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Basisnote"
+          },
+          "costManwon": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Costmanwon"
+          },
+          "createdAt": {
+            "format": "date-time",
+            "title": "Createdat",
+            "type": "string"
+          },
+          "estimateId": {
+            "title": "Estimateid",
+            "type": "string"
+          },
+          "marginPercent": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Marginpercent"
+          },
+          "profitManwon": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Profitmanwon"
+          },
+          "revenueManwon": {
+            "title": "Revenuemanwon",
+            "type": "integer"
+          },
+          "staffKey": {
+            "title": "Staffkey",
+            "type": "string"
+          },
+          "staffName": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Staffname"
+          },
+          "unitPriceUnit": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/DealPriceUnit"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "unitPriceWon": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Unitpricewon"
+          }
+        },
+        "required": [
+          "estimateId",
+          "revenueManwon",
+          "costManwon",
+          "profitManwon",
+          "marginPercent",
+          "unitPriceWon",
+          "unitPriceUnit",
+          "basisNote",
+          "staffKey",
+          "staffName",
+          "createdAt"
+        ],
+        "title": "DealEstimateView",
+        "type": "object"
+      },
+      "DealEstimatesData": {
+        "properties": {
+          "current": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/DealEstimateView"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "expected": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/DealExpected"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "history": {
+            "items": {
+              "$ref": "#/components/schemas/DealEstimateView"
+            },
+            "title": "History",
+            "type": "array"
+          },
+          "inPipeline": {
+            "title": "Inpipeline",
+            "type": "boolean"
+          },
+          "stage": {
+            "$ref": "#/components/schemas/DealStage"
+          }
+        },
+        "required": [
+          "current",
+          "history",
+          "stage",
+          "expected",
+          "inPipeline"
+        ],
+        "title": "DealEstimatesData",
+        "type": "object"
+      },
+      "DealExpected": {
+        "properties": {
+          "profitManwon": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Profitmanwon"
+          },
+          "revenueManwon": {
+            "title": "Revenuemanwon",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "revenueManwon",
+          "profitManwon"
+        ],
+        "title": "DealExpected",
+        "type": "object"
+      },
+      "DealNumbersData": {
+        "properties": {
+          "asOf": {
+            "format": "date-time",
+            "title": "Asof",
+            "type": "string"
+          },
+          "basis": {
+            "$ref": "#/components/schemas/DealBasisView"
+          },
+          "estimates": {
+            "items": {
+              "$ref": "#/components/schemas/OppAmountView"
+            },
+            "title": "Estimates",
+            "type": "array"
+          },
+          "newOpportunities": {
+            "$ref": "#/components/schemas/NewOpportunitiesView"
+          },
+          "onHold": {
+            "$ref": "#/components/schemas/OnHoldView"
+          },
+          "pipeline": {
+            "$ref": "#/components/schemas/PipelineView"
+          },
+          "won": {
+            "$ref": "#/components/schemas/WonView"
+          }
+        },
+        "required": [
+          "asOf",
+          "basis",
+          "newOpportunities",
+          "pipeline",
+          "onHold",
+          "won",
+          "estimates"
+        ],
+        "title": "DealNumbersData",
+        "type": "object"
+      },
+      "DealPriceUnit": {
+        "description": "#1025: 담당자가 예상 거래 금액에 단가를 적을 때 고르는 단위(계약 C0, PM 결정 2026-11-30).\n\nkg당 / 개당 / ㎡당 / 로트당. 단가를 적지 않으면 값이 없다(None). 점수·분류에는 쓰지 않는다.",
+        "enum": [
+          "KG",
+          "PIECE",
+          "SQM",
+          "LOT"
+        ],
+        "title": "DealPriceUnit",
+        "type": "string"
+      },
+      "DealStage": {
+        "properties": {
+          "salesStep": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SalesStep"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "status": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Status"
+          },
+          "winRate": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/WinRateView"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "status",
+          "salesStep",
+          "winRate"
+        ],
+        "title": "DealStage",
+        "type": "object"
+      },
       "DeleteRequest": {
         "additionalProperties": false,
         "properties": {
@@ -3762,6 +4200,36 @@
           "data"
         ],
         "title": "Envelope[DayMemoView]",
+        "type": "object"
+      },
+      "Envelope_DealEstimatesData_": {
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/DealEstimatesData"
+          },
+          "meta": {
+            "$ref": "#/components/schemas/Meta"
+          }
+        },
+        "required": [
+          "data"
+        ],
+        "title": "Envelope[DealEstimatesData]",
+        "type": "object"
+      },
+      "Envelope_DealNumbersData_": {
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/DealNumbersData"
+          },
+          "meta": {
+            "$ref": "#/components/schemas/Meta"
+          }
+        },
+        "required": [
+          "data"
+        ],
+        "title": "Envelope[DealNumbersData]",
         "type": "object"
       },
       "Envelope_FeedbackHistory_": {
@@ -4962,6 +5430,95 @@
         ],
         "title": "FilterState",
         "type": "string"
+      },
+      "FinancialAmount": {
+        "properties": {
+          "amountKrw": {
+            "pattern": "^(0|-?[1-9][0-9]{0,23})$",
+            "title": "Amountkrw",
+            "type": "string"
+          },
+          "fiscalYear": {
+            "maximum": 9999.0,
+            "minimum": 1900.0,
+            "title": "Fiscalyear",
+            "type": "integer"
+          },
+          "sourceName": {
+            "maxLength": 80,
+            "minLength": 1,
+            "title": "Sourcename",
+            "type": "string"
+          },
+          "sourceUrl": {
+            "pattern": "^https://(dart\\.fss\\.or\\.kr/dsaf001/main\\.do\\?rcpNo=[0-9]{14}|www\\.data\\.go\\.kr/data/15043459/openapi\\.do)$",
+            "title": "Sourceurl",
+            "type": "string"
+          },
+          "statementScope": {
+            "enum": [
+              "OFS",
+              "CFS"
+            ],
+            "title": "Statementscope",
+            "type": "string"
+          }
+        },
+        "required": [
+          "fiscalYear",
+          "sourceName",
+          "sourceUrl",
+          "amountKrw",
+          "statementScope"
+        ],
+        "title": "FinancialAmount",
+        "type": "object"
+      },
+      "FinancialMetrics": {
+        "properties": {
+          "netIncome": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/FinancialAmount"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "operatingProfit": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/FinancialAmount"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "totalAssets": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/FinancialAmount"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "totalLiabilities": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/FinancialAmount"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "title": "FinancialMetrics",
+        "type": "object"
       },
       "FitCounts": {
         "description": "적합도별 맞는 공장 수. 칸 이름은 코드값 그대로(HIGH·MEDIUM·LOW).",
@@ -7040,6 +7597,24 @@
         "title": "Meta",
         "type": "object"
       },
+      "MonthCountView": {
+        "properties": {
+          "count": {
+            "title": "Count",
+            "type": "integer"
+          },
+          "month": {
+            "title": "Month",
+            "type": "string"
+          }
+        },
+        "required": [
+          "month",
+          "count"
+        ],
+        "title": "MonthCountView",
+        "type": "object"
+      },
       "MonthTrendRow": {
         "description": "#802 월별 추세 한 달(YYYY-MM).",
         "properties": {
@@ -7077,6 +7652,56 @@
         ],
         "title": "NeededStage",
         "type": "string"
+      },
+      "NewOpportunitiesView": {
+        "properties": {
+          "inPeriod": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Inperiod"
+          },
+          "lastMonth": {
+            "title": "Lastmonth",
+            "type": "integer"
+          },
+          "monthly": {
+            "items": {
+              "$ref": "#/components/schemas/MonthCountView"
+            },
+            "title": "Monthly",
+            "type": "array"
+          },
+          "previousPeriod": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Previousperiod"
+          },
+          "thisMonth": {
+            "title": "Thismonth",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "thisMonth",
+          "lastMonth",
+          "inPeriod",
+          "previousPeriod",
+          "monthly"
+        ],
+        "title": "NewOpportunitiesView",
+        "type": "object"
       },
       "NoteRequest": {
         "additionalProperties": false,
@@ -7220,6 +7845,29 @@
           "text"
         ],
         "title": "NoteRevealed",
+        "type": "object"
+      },
+      "OnHoldView": {
+        "properties": {
+          "companyCount": {
+            "title": "Companycount",
+            "type": "integer"
+          },
+          "filledCount": {
+            "title": "Filledcount",
+            "type": "integer"
+          },
+          "revenueManwon": {
+            "title": "Revenuemanwon",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "companyCount",
+          "filledCount",
+          "revenueManwon"
+        ],
+        "title": "OnHoldView",
         "type": "object"
       },
       "Operations": {
@@ -7434,6 +8082,24 @@
           "updatedAt"
         ],
         "title": "OpinionResponse",
+        "type": "object"
+      },
+      "OppAmountView": {
+        "properties": {
+          "oppId": {
+            "title": "Oppid",
+            "type": "string"
+          },
+          "revenueManwon": {
+            "title": "Revenuemanwon",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "oppId",
+          "revenueManwon"
+        ],
+        "title": "OppAmountView",
         "type": "object"
       },
       "OpportunityCard": {
@@ -7941,6 +8607,16 @@
       "OpportunityDetail": {
         "description": "근거 상세 S2. 영역별 구성 함수(detail_sections)가 순서대로 조립한다 (BR10.5).",
         "properties": {
+          "annualRevenue": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AnnualRevenue"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "approvalEligibility": {
             "$ref": "#/components/schemas/ApprovalEligibility"
           },
@@ -7961,6 +8637,16 @@
             },
             "title": "Evidence",
             "type": "array"
+          },
+          "financialMetrics": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/FinancialMetrics"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "header": {
             "$ref": "#/components/schemas/DetailHeader"
@@ -9306,6 +9992,75 @@
           "contactReach"
         ],
         "title": "PeersSummary",
+        "type": "object"
+      },
+      "PipelineView": {
+        "properties": {
+          "bySalesStep": {
+            "items": {
+              "$ref": "#/components/schemas/StepPipelineView"
+            },
+            "title": "Bysalesstep",
+            "type": "array"
+          },
+          "companyCount": {
+            "title": "Companycount",
+            "type": "integer"
+          },
+          "expectedProfitManwon": {
+            "title": "Expectedprofitmanwon",
+            "type": "integer"
+          },
+          "expectedRevenueManwon": {
+            "title": "Expectedrevenuemanwon",
+            "type": "integer"
+          },
+          "filledCount": {
+            "title": "Filledcount",
+            "type": "integer"
+          },
+          "heldOutCount": {
+            "title": "Heldoutcount",
+            "type": "integer"
+          },
+          "heldOutRevenueManwon": {
+            "title": "Heldoutrevenuemanwon",
+            "type": "integer"
+          },
+          "missing": {
+            "items": {
+              "$ref": "#/components/schemas/CompanyRefView"
+            },
+            "title": "Missing",
+            "type": "array"
+          },
+          "profitFilledCount": {
+            "title": "Profitfilledcount",
+            "type": "integer"
+          },
+          "profitManwon": {
+            "title": "Profitmanwon",
+            "type": "integer"
+          },
+          "revenueManwon": {
+            "title": "Revenuemanwon",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "companyCount",
+          "filledCount",
+          "revenueManwon",
+          "profitManwon",
+          "profitFilledCount",
+          "expectedRevenueManwon",
+          "expectedProfitManwon",
+          "heldOutCount",
+          "heldOutRevenueManwon",
+          "bySalesStep",
+          "missing"
+        ],
+        "title": "PipelineView",
         "type": "object"
       },
       "PreferenceAdjust": {
@@ -12440,6 +13195,66 @@
         "title": "StaffEntry",
         "type": "object"
       },
+      "StepPipelineView": {
+        "properties": {
+          "companyCount": {
+            "title": "Companycount",
+            "type": "integer"
+          },
+          "expectedProfitManwon": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Expectedprofitmanwon"
+          },
+          "expectedRevenueManwon": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Expectedrevenuemanwon"
+          },
+          "filledCount": {
+            "title": "Filledcount",
+            "type": "integer"
+          },
+          "profitManwon": {
+            "title": "Profitmanwon",
+            "type": "integer"
+          },
+          "revenueManwon": {
+            "title": "Revenuemanwon",
+            "type": "integer"
+          },
+          "step": {
+            "$ref": "#/components/schemas/SalesStep"
+          },
+          "winRate": {
+            "$ref": "#/components/schemas/WinRateView"
+          }
+        },
+        "required": [
+          "step",
+          "companyCount",
+          "filledCount",
+          "revenueManwon",
+          "profitManwon",
+          "winRate",
+          "expectedRevenueManwon",
+          "expectedProfitManwon"
+        ],
+        "title": "StepPipelineView",
+        "type": "object"
+      },
       "StepRow": {
         "description": "(#684) 세부 단계 한 줄. 앞 네 칸은 그 단계에 머무는 동안, 뒤 세 칸은 그 단계에 이르기까지.",
         "properties": {
@@ -13007,6 +13822,64 @@
         ],
         "title": "VisitNearby",
         "type": "object"
+      },
+      "WinRateView": {
+        "properties": {
+          "closed": {
+            "title": "Closed",
+            "type": "integer"
+          },
+          "ratio": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ratio"
+          },
+          "won": {
+            "title": "Won",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "won",
+          "closed",
+          "ratio"
+        ],
+        "title": "WinRateView",
+        "type": "object"
+      },
+      "WonView": {
+        "properties": {
+          "companyCount": {
+            "title": "Companycount",
+            "type": "integer"
+          },
+          "filledCount": {
+            "title": "Filledcount",
+            "type": "integer"
+          },
+          "profitManwon": {
+            "title": "Profitmanwon",
+            "type": "integer"
+          },
+          "revenueManwon": {
+            "title": "Revenuemanwon",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "companyCount",
+          "filledCount",
+          "revenueManwon",
+          "profitManwon"
+        ],
+        "title": "WonView",
+        "type": "object"
       }
     }
   },
@@ -13462,6 +14335,69 @@
           }
         },
         "summary": "Delete Day Memo"
+      }
+    },
+    "/api/v1/deal-numbers": {
+      "get": {
+        "description": "새 영업기회 건수와 예상 거래 금액의 합계·기대값. 계산만 하고 저장하지 않는다.",
+        "operationId": "deal_numbers_api_v1_deal_numbers_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "from",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "From"
+            }
+          },
+          {
+            "in": "query",
+            "name": "to",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "To"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope_DealNumbersData_"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Deal Numbers"
       }
     },
     "/api/v1/existing-customers/suggestions": {
@@ -15124,6 +16060,175 @@
           }
         },
         "summary": "Reveal Contact"
+      }
+    },
+    "/api/v1/opportunities/{oppId}/deal-estimates": {
+      "get": {
+        "description": "그 회사의 예상 거래 금액. 읽기 전용이라 보기 전용 계정도 본다.",
+        "operationId": "read_deal_estimates_api_v1_opportunities__oppId__deal_estimates_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "oppId",
+            "required": true,
+            "schema": {
+              "title": "Oppid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope_DealEstimatesData_"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Read Deal Estimates"
+      },
+      "post": {
+        "description": "예상 거래 금액을 적거나 고친다. 고칠 때도 새 줄을 더한다(앞의 줄은 지난 값).",
+        "operationId": "add_deal_estimate_api_v1_opportunities__oppId__deal_estimates_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "oppId",
+            "required": true,
+            "schema": {
+              "title": "Oppid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "X-Staff-Key",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Staff-Key"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DealEstimateRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope_DealEstimatesData_"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Add Deal Estimate"
+      }
+    },
+    "/api/v1/opportunities/{oppId}/deal-estimates/{estimateId}": {
+      "delete": {
+        "description": "잘못 적은 줄을 숨긴다. 행은 남기고 지운 시각·지운 사람을 채운다.",
+        "operationId": "delete_deal_estimate_api_v1_opportunities__oppId__deal_estimates__estimateId__delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "oppId",
+            "required": true,
+            "schema": {
+              "title": "Oppid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "estimateId",
+            "required": true,
+            "schema": {
+              "title": "Estimateid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "X-Staff-Key",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Staff-Key"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope_DealEstimatesData_"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Delete Deal Estimate"
       }
     },
     "/api/v1/opportunities/{oppId}/homepage": {

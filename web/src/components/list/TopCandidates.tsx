@@ -110,10 +110,19 @@ export default function TopCandidates() {
           margin: 0,
           padding: 0,
           display: 'grid',
-          // 넓으면 세 칸 나란히, 좁으면 아래로 내려간다.
-          gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))',
+          // 늘 한 줄이다. 넓으면 세 칸이 폭을 나눠 쓰고, 좁으면(영업 코치 칸을 펼친 좁은 창) 아래로 쌓지 않고
+          // 옆으로 넘겨 본다 — 세로로 쌓이면 이 칸이 아래 목록을 화면 밖으로 밀어낸다(#1027 뒤 확인).
+          gridAutoFlow: 'column',
+          gridAutoColumns: 'minmax(220px, 1fr)',
+          overflowX: 'auto',
           gap: 12,
+          // 옆으로 넘길 때 카드 테두리 · 초점 테두리가 잘리지 않게 아래 여백을 둔다.
+          paddingBottom: 4,
         }}
+        // 옆으로 넘길 수 있는 줄은 키보드로도 닿아야 한다.
+        tabIndex={0}
+        aria-label={t.title}
+        data-testid="list-top-row"
       >
         {loaded.items.map((card, index) => {
           const { company, item } = splitTitle(card.title);

@@ -285,6 +285,18 @@ class LearnedFactDecision(StrEnum):
     HIDDEN = "HIDDEN"
 
 
+class DealPriceUnit(StrEnum):
+    """#1025: 담당자가 예상 거래 금액에 단가를 적을 때 고르는 단위(계약 C0, PM 결정 2026-11-30).
+
+    kg당 / 개당 / ㎡당 / 로트당. 단가를 적지 않으면 값이 없다(None). 점수·분류에는 쓰지 않는다.
+    """
+
+    KG = "KG"
+    PIECE = "PIECE"
+    SQM = "SQM"
+    LOT = "LOT"
+
+
 class JudgmentCheck(StrEnum):
     """접촉해 보니 AI 판단이 맞았나(#531). 영업 성과와 별개다. 외주처가 있어도 사실이면 맞음."""
 

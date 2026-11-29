@@ -383,6 +383,49 @@ export const homePalette = {
  */
 export const homeProgressTable = {
   rowsShown: 5,
+  /** 표가 이보다 좁아지지 않는다(더 좁은 화면에서는 표 안에서 옆으로 넘겨 본다). */
+  minWidth: 560,
+  /** #1025 맨 오른쪽 "예상 연 매출" 열이 보일 때 표 최소 폭에 더하는 값(다음 일정 칸 자리를 그대로 두려고). */
+  estimateColumnWidth: 100,
+  /**
+   * #1025 표 상자가 이 폭(px)보다 좁으면 "예상 연 매출"을 열로 두지 않고 단계 꼬리표 아래 작은 둘째 줄로 보인다.
+   * 오른쪽 영업 코치 칸이 열린 노트북(표 상자 약 670)에서는 열 하나가 더 들어가지 않아 표가 옆으로 넘쳤다.
+   */
+  estimateColumnFrom: 820,
+} as const;
+
+/**
+ * 영업 실적 숫자 칸(#1025, PM이 고른 시안 2026-11-30): 영업 홈의 숫자 네 칸 · 영업 분석 "영업기회 · 예상 매출"의 다섯 칸과
+ * 달마다 새 영업기회 막대. 맨 앞 칸(새 영업기회)만 강조 연한 바탕 + 강조 글자(약 5.8:1), 나머지는 흰 칸.
+ * 막대는 글자가 올라가지 않는 꾸밈이라 이번 달 = 강조 바탕색, 지난달들 = 강조 흐린 선 색. 건수는 막대 위 글자가 전한다.
+ */
+export const dealNumbersTheme = {
+  tileRadius: 10,
+  tilePadding: '12px 14px',
+  /** 칸이 이보다 좁아지면 다음 줄로 내려간다. */
+  tileMinWidth: 132,
+  /**
+   * 영업 분석의 다섯 칸이 갖는 기본 폭. 넓으면 한 줄에 다섯, 좁으면(코치 칸이 열린 노트북) 셋 + 둘로 나뉘고
+   * 줄마다 칸이 폭을 채운다(한 칸만 혼자 남아 빈자리가 생기지 않게).
+   */
+  tileWideBasis: 180,
+  tileGap: 10,
+  valueSize: 26,
+  plain: { bg: colors.bgContainer, border: colors.borderSecondary, value: colors.text },
+  accent: { bg: accent.soft, border: accent.border, value: accent.text },
+  /** 판단 보류 안내 띠: 주의 바탕 + 주의 글자 + 얇은 주의 테두리. */
+  notice: { bg: warn.bg, fg: warn.text, border: warn.border },
+  /** 성사한 곳 상자 · 합계 줄 바탕. */
+  softBg: accent.soft,
+  barNow: accent.bg,
+  barPast: accent.line,
+  barWidth: 26,
+  /** 가장 많은 달의 막대 높이. */
+  barMaxHeight: 68,
+  /** 0건인 달에 남기는 얇은 자국. */
+  barStub: 2,
+  /** 막대 그림 칸 높이(건수 글 + 막대 + 달 이름). */
+  chartHeight: 132,
 } as const;
 
 /** #925 영업 홈 묶음 제목 앞 색 막대(PM 요청 2026-11-25). 글자가 늘 함께 있어 색은 보조 신호다. #972부터 지난 일정 = 주의색, 오늘 = 보라. */

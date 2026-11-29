@@ -62,6 +62,7 @@ import {
 import type { RecordTarget } from '../components/detail/factRows';
 import { useFrame } from '../components/frame/FrameContext';
 import OpinionArea from '../components/opinion/OpinionArea';
+import DealEstimateCard from '../components/detail/DealEstimateCard';
 import FinanceCard from '../components/detail/FinanceCard';
 import PeersArea from '../components/peers/PeersArea';
 import ActivityTimeline from '../components/records/ActivityTimeline';
@@ -98,6 +99,17 @@ interface Result {
   meta?: Meta;
   error?: unknown;
 }
+
+/**
+ * #1025: 한 칸 안에 카드 두 개를 위아래로 쌓는다(위는 제 높이, 아래가 남는 높이를 채워 옆 칸과 아래 선을 맞춘다).
+ * 칸 자체의 격자 값(detailGrid)은 그대로 두어 둘째 · 셋째 줄의 칸 경계가 계속 맞는다.
+ */
+const stackStyle = {
+  display: 'grid',
+  gap: spacing.cardGap,
+  gridTemplateRows: 'auto 1fr',
+  minWidth: 0,
+} as const;
 
 export default function OpportunityDetailPage() {
   const { oppId = '' } = useParams();
@@ -418,6 +430,13 @@ export default function OpportunityDetailPage() {
     !data.header.isVirtual &&
     (data.annualRevenue !== undefined || data.financialMetrics !== undefined),
   );
+  // #1025: 예상 거래 칸. 영업 단계가 바뀌면(성사율이 달라지므로) 조용히 다시 읽는다.
+  const dealCard = oppId ? (
+    <DealEstimateCard
+      oppId={oppId}
+      refreshKey={`${salesStep?.code ?? ''}:${outcome?.status ?? ''}`}
+    />
+  ) : null;
   const reloadAll = () => {
     setReload((n) => n + 1);
     setTimelineVersion((n) => n + 1);
@@ -538,11 +557,15 @@ export default function OpportunityDetailPage() {
                 재무정보 칸이 없는 회사(가상 등)는 전처럼 영업 단계 | 담당자 연락처(셋째 줄과 같은 격자). */}
             {showFinance ? (
               <div data-testid="detail-row-stage" style={detailRowStyle}>
+                {/* #1025: 재무정보(상대 회사 숫자) 바로 아래에 예상 거래(담당자가 적는 거산 쪽 숫자). */}
                 <div data-testid="detail-cell-finance" style={detailFinanceCell}>
-                  <FinanceCard
-                    annualRevenue={data.annualRevenue ?? null}
-                    financialMetrics={data.financialMetrics ?? null}
-                  />
+                  <div data-testid="detail-stack-finance" style={stackStyle}>
+                    <FinanceCard
+                      annualRevenue={data.annualRevenue ?? null}
+                      financialMetrics={data.financialMetrics ?? null}
+                    />
+                    {dealCard}
+                  </div>
                 </div>
                 <div data-testid="detail-cell-stage" style={detailStageWideCell}>
                   <StageCard
@@ -560,18 +583,22 @@ export default function OpportunityDetailPage() {
               </div>
             ) : (
               <div data-testid="detail-row-stage" style={detailRowStyle}>
+                {/* #1025: 재무정보 칸이 없는 회사는 영업 단계 아래에 예상 거래를 둔다. */}
                 <div data-testid="detail-cell-stage" style={detailMainCell}>
-                  <StageCard
-                    salesStep={salesStep}
-                    outcome={outcome}
-                    contactTotal={contactCount?.total ?? 0}
-                    questions={salesQuestions}
-                    // #847 → #996: 넓은 화면에서는 오른쪽 기록 칸의 "지금까지 들은 답 · 단계 고치기"가
-                    // 영업 단계 그림 바로 아래에 작은 링크 모양으로 그려진다.
-                    extra={
-                      dockSlot ? <div ref={setStageSlot} data-testid="detail-stage-slot" /> : null
-                    }
-                  />
+                  <div data-testid="detail-stack-stage" style={stackStyle}>
+                    <StageCard
+                      salesStep={salesStep}
+                      outcome={outcome}
+                      contactTotal={contactCount?.total ?? 0}
+                      questions={salesQuestions}
+                      // #847 → #996: 넓은 화면에서는 오른쪽 기록 칸의 "지금까지 들은 답 · 단계 고치기"가
+                      // 영업 단계 그림 바로 아래에 작은 링크 모양으로 그려진다.
+                      extra={
+                        dockSlot ? <div ref={setStageSlot} data-testid="detail-stage-slot" /> : null
+                      }
+                    />
+                    {dealCard}
+                  </div>
                 </div>
                 <div data-testid="detail-cell-contacts" style={detailSideCell}>
                   {contactsCard}

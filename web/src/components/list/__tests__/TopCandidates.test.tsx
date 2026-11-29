@@ -182,3 +182,19 @@ it('topTag: 공급망 위치 → 거리 → 들어온 날 → 적합도 순으�
   expect(topTag(card({ ...base, fitLevel: 'HIGH' }))).toBe('적합도 상');
   expect(topTag(card(base))).toBeNull();
 });
+
+it('세 곳은 늘 한 줄이고, 좁으면 아래로 쌓이지 않고 옆으로 넘겨 본다(목록을 아래로 밀어내지 않게)', async () => {
+  mockedList.mockResolvedValueOnce(
+    reply([
+      card({ oppId: 'opp-1', title: '가(가상) · 볼트' }),
+      card({ oppId: 'opp-2', title: '나(가상) · 너트' }),
+      card({ oppId: 'opp-3', title: '다(가상) · 축' }),
+    ]),
+  );
+  renderBox();
+  const row = await screen.findByTestId('list-top-row');
+  expect(within(row).getAllByTestId('list-top-card')).toHaveLength(3);
+  expect(row).toHaveStyle({ gridAutoFlow: 'column', overflowX: 'auto' });
+  expect(row.style.gridTemplateColumns).toBe('');
+  expect(row).toHaveAttribute('tabindex', '0');
+});

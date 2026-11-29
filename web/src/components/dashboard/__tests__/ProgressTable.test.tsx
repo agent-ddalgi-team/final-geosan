@@ -453,6 +453,40 @@ describe('#1011 표는 5줄 높이로 보이고 나머지 줄은 표 안에서 �
     unmount();
     expect(disconnect).toHaveBeenCalled();
   });
+  it(`#1025 Given 예상 연 매출 열이 보이는 8곳 When 표를 그림 Then 줄 8개가 모두 있고 상자 높이는 그대로 제목 줄 + 앞 ${SHOWN}줄이며, 새 열 머리도 위에 붙어 있다`, () => {
+    fakeLayout();
+    renderTable({ companies: many(8), estimates: { m0: 8000, m6: 12600 } });
+    expect(screen.getAllByTestId('dashboard-progress-row')).toHaveLength(8);
+    expect(screen.getAllByTestId('dashboard-progress-estimate')).toHaveLength(8);
+    expect(box().style.maxHeight).toBe(`${HEAD + SHOWN * LINE}px`);
+    expect(box().style.overflowY).toBe('auto');
+    expect(box().style.overflowX).toBe('auto');
+    expect(screen.getByTestId('dashboard-progress-scroll-hint')).toHaveTextContent(
+      /^아래로 넘기면 나머지 3곳이 보입니다$/,
+    );
+    // 열이 하나 늘어난 만큼 표 최소 폭을 넓힌다(다음 일정 칸 자리를 그대로 두려고). 더 좁으면 표 안에서 옆으로 넘겨 본다.
+    expect(within(box()).getByRole('table').style.minWidth).toBe(
+      `${homeProgressTable.minWidth + homeProgressTable.estimateColumnWidth}px`,
+    );
+    const head = screen.getByTestId('dashboard-progress-estimate-head');
+    expect(head.style.position).toBe('sticky');
+    expect(head.style.top).toBe('0px');
+  });
+
+  it('#1025 Given 예상 연 매출 열이 보이는 7곳 When 5번째 줄에서 일정 잡기 칸을 폄 Then 전처럼 상자가 그만큼 커지고 닫으면 줄어든다', async () => {
+    fakeLayout();
+    renderTable({ companies: many(7), estimates: {} });
+    expect(box().style.maxHeight).toBe(`${HEAD + SHOWN * LINE}px`);
+    await userEvent.click(
+      within(rowNamed('가상04')).getByTestId('dashboard-progress-schedule-button'),
+    );
+    expect(within(rowNamed('가상04')).getByTestId('schedule-quick-edit')).toBeVisible();
+    expect(box().style.maxHeight).toBe(`${HEAD + (SHOWN - 1) * LINE + OPEN_LINE}px`);
+    await userEvent.click(
+      within(rowNamed('가상04')).getByTestId('dashboard-progress-schedule-button'),
+    );
+    expect(box().style.maxHeight).toBe(`${HEAD + SHOWN * LINE}px`);
+  });
 });
 
 it('옛 서버(칸 없음)면 표를 그리지 않는다', () => {
@@ -718,5 +752,188 @@ describe('#983 다음 일정 칸에서 바로 일정 잡기 · 바꾸기', () =>
     renderTable({ staffKey: null, companies: { IN_CONTACT: [] } });
     expect(screen.getByTestId('dashboard-progress-table-empty')).toBeInTheDocument();
     expect(screen.queryByTestId('dashboard-progress-pick-staff')).not.toBeInTheDocument();
+  });
+});
+
+describe('#1025 맨 오른쪽 "예상 연 매출" 열', () => {
+  const heads = () => screen.getAllByRole('columnheader').map((head) => head.textContent);
+
+  it('Given 금액을 넘겨받지 않음(읽는 중 · 못 읽음) Then 열을 그리지 않고 표는 전과 같은 다섯 칸 · 같은 최소 폭이다', () => {
+    const first = renderTable();
+    expect(heads()).toEqual(['회사', '단계', '담당', '마지막 접촉', '다음 일정']);
+    expect(screen.queryByTestId('dashboard-progress-estimate-head')).not.toBeInTheDocument();
+    expect(screen.queryByTestId('dashboard-progress-estimate')).not.toBeInTheDocument();
+    expect(screen.queryByText('적기 →')).not.toBeInTheDocument();
+    expect(screen.getByRole('table').style.minWidth).toBe(`${homeProgressTable.minWidth}px`);
+    first.unmount();
+    // null도 같다(영업 홈은 못 읽으면 null을 넘긴다).
+    renderTable({ estimates: null });
+    expect(heads()).toEqual(['회사', '단계', '담당', '마지막 접촉', '다음 일정']);
+    expect(rowTexts().every((row) => row.length === 5)).toBe(true);
+  });
+
+  it('Given 회사별 금액 Then 다음 일정 오른쪽에 "예상 연 매출" 열이 생기고, 적은 회사는 금액이 억·만 단위로 오른쪽 맞춤으로 보인다', () => {
+    renderTable({ estimates: { c1: 8000, q1: 65000 } });
+    expect(heads()).toEqual(['회사', '단계', '담당', '마지막 접촉', '다음 일정', '예상 연 매출']);
+    expect(screen.getByTestId('dashboard-progress-estimate-head').style.textAlign).toBe('right');
+    const cellOf = (name: string) =>
+      within(screen.getByRole('link', { name }).closest('tr') as HTMLElement).getByTestId(
+        'dashboard-progress-estimate',
+      );
+    expect(cellOf('가상접촉').textContent).toBe('8,000만');
+    expect(cellOf('가상견적').textContent).toBe('6.5억');
+    expect(cellOf('가상접촉').style.textAlign).toBe('right');
+    expect(cellOf('가상접촉').style.whiteSpace).toBe('nowrap');
+    expect(cellOf('가상접촉').style.fontVariantNumeric).toBe('tabular-nums');
+    // 금액이 있는 줄에는 [적기 →]가 없다.
+    expect(within(cellOf('가상접촉')).queryByRole('link')).not.toBeInTheDocument();
+    // 다른 칸(회사 · 단계 · 담당 · 마지막 접촉 · 다음 일정)은 그대로다.
+    expect(rowTexts().map((row) => row.slice(0, 2))).toEqual([
+      ['가상멈춤멈춘 회사', '접촉'],
+      ['가상견적', '견적·샘플'],
+      ['가상접촉', '접촉'],
+      ['가상성사', '성사'],
+    ]);
+  });
+
+  it('Given 금액을 안 적은 회사 Then 흐린 "없음"과 그 회사 기업 상세의 "예상 거래" 칸으로 가는 [적기 →]가 보인다', () => {
+    renderTable({ estimates: { c1: 8000 } });
+    const row = screen.getByRole('link', { name: '가상멈춤' }).closest('tr') as HTMLElement;
+    const cell = within(row).getByTestId('dashboard-progress-estimate');
+    expect(cell.textContent).toBe('없음 적기 →');
+    const link = within(cell).getByTestId('dashboard-progress-estimate-write');
+    expect(link).toHaveAttribute('href', '/opportunities/c2#deal-estimate');
+    expect(link).toHaveAccessibleName('가상멈춤 예상 연 매출 적기');
+    // 0만 원도 적은 값이다("없음"으로 바꾸지 않는다).
+    expect(screen.getAllByTestId('dashboard-progress-estimate-write')).toHaveLength(3);
+  });
+
+  it('Given 예상 매출 0만 원으로 적은 회사 Then "없음"이 아니라 "0만"으로 보인다', () => {
+    renderTable({ estimates: { c1: 0 } });
+    const row = screen.getByRole('link', { name: '가상접촉' }).closest('tr') as HTMLElement;
+    expect(within(row).getByTestId('dashboard-progress-estimate').textContent).toBe('0만');
+  });
+
+  it('Given 열이 보이는 표 When [일정 잡기]를 누르면 Then 일정 잡기 칸은 전처럼 다음 일정 칸 안에 펴지고 금액 칸은 그대로다', async () => {
+    renderTable({ estimates: { c2: 5000 } });
+    const row = screen.getByRole('link', { name: '가상멈춤' }).closest('tr') as HTMLElement;
+    await userEvent.click(within(row).getByTestId('dashboard-progress-schedule-button'));
+    expect(
+      within(within(row).getByTestId('dashboard-progress-next')).getByTestId('schedule-quick-edit'),
+    ).toBeVisible();
+    expect(within(row).getByTestId('dashboard-progress-estimate').textContent).toBe('5,000만');
+  });
+
+  it('Given 단계 칸으로 미접촉만 보는 중 Then 그 줄에도 같은 열이 보인다', () => {
+    renderTable({ stage: 'NOT_CONTACTED', estimates: {} });
+    expect(rowTexts()).toHaveLength(1);
+    expect(screen.getByTestId('dashboard-progress-estimate')).toHaveTextContent('없음 적기 →');
+  });
+
+  describe('표 상자가 좁을 때(오른쪽 영업 코치 칸이 열린 노트북): 열 대신 단계 아래 둘째 줄', () => {
+    // 이 시험 환경(jsdom)은 화면을 그리지 않아 폭이 늘 0이다. 표 상자의 안쪽 폭(clientWidth)을 흉내 낸 값으로 확인한다
+    // (실제 브라우저에서 본 것이 아니다).
+    const realClientWidth = Object.getOwnPropertyDescriptor(Element.prototype, 'clientWidth');
+    let boxWidth = 0;
+    function fakeBoxWidth(width: number) {
+      boxWidth = width;
+      Object.defineProperty(Element.prototype, 'clientWidth', {
+        configurable: true,
+        get(this: Element) {
+          return this.getAttribute('data-testid') === 'dashboard-progress-scroll' ? boxWidth : 0;
+        },
+      });
+    }
+    afterEach(() => {
+      if (realClientWidth) Object.defineProperty(Element.prototype, 'clientWidth', realClientWidth);
+      vi.unstubAllGlobals();
+    });
+    const NARROW = homeProgressTable.estimateColumnFrom - 150;
+    const lineOf = (name: string) =>
+      within(screen.getByRole('link', { name }).closest('tr') as HTMLElement).getByTestId(
+        'dashboard-progress-estimate-line',
+      );
+
+    it('Given 표 상자가 기준 폭보다 좁음 Then 열 · 열 머리를 그리지 않고(표 폭은 전과 같다) 단계 꼬리표 아래에 "예상 8,000만"이 작은 둘째 줄로 보인다', () => {
+      fakeBoxWidth(NARROW);
+      renderTable({ estimates: { c1: 8000, q1: 65000 } });
+      expect(heads()).toEqual(['회사', '단계', '담당', '마지막 접촉', '다음 일정']);
+      expect(screen.queryByTestId('dashboard-progress-estimate')).not.toBeInTheDocument();
+      expect(screen.getByRole('table').style.minWidth).toBe(`${homeProgressTable.minWidth}px`);
+      expect(lineOf('가상접촉').textContent).toBe('예상 8,000만');
+      expect(lineOf('가상견적').textContent).toBe('예상 6.5억');
+      // 둘째 줄은 단계 칸 안, 단계 꼬리표 바로 아래다.
+      const row = screen.getByRole('link', { name: '가상접촉' }).closest('tr') as HTMLElement;
+      const stageCell = within(row).getByTestId('dashboard-progress-stage-tag').parentElement;
+      expect(stageCell).toContainElement(lineOf('가상접촉'));
+      expect(within(row).getByTestId('dashboard-progress-stage-tag').nextElementSibling).toBe(
+        lineOf('가상접촉'),
+      );
+      // 무엇의 금액인지 손을 올리면 뜬다.
+      expect(lineOf('가상접촉')).toHaveAttribute('title', '예상 연 매출');
+    });
+
+    it('Given 좁은 표에서 금액을 안 적은 회사 Then 둘째 줄이 그 회사 기업 상세의 "예상 거래" 칸으로 가는 [금액 적기 →]다', () => {
+      fakeBoxWidth(NARROW);
+      renderTable({ estimates: { c1: 8000 } });
+      const line = lineOf('가상멈춤');
+      expect(line.textContent).toBe('금액 적기 →');
+      const link = within(line).getByTestId('dashboard-progress-estimate-write');
+      expect(link).toHaveAttribute('href', '/opportunities/c2#deal-estimate');
+      expect(link).toHaveAccessibleName('가상멈춤 예상 연 매출 적기');
+    });
+
+    it('Given 표 상자가 기준 폭 이상 Then 열로 보이고 둘째 줄은 없다 · 금액을 넘겨받지 않으면 좁아도 둘째 줄이 없다', () => {
+      fakeBoxWidth(homeProgressTable.estimateColumnFrom);
+      const wide = renderTable({ estimates: { c1: 8000 } });
+      expect(heads()).toContain('예상 연 매출');
+      expect(screen.queryByTestId('dashboard-progress-estimate-line')).not.toBeInTheDocument();
+      wide.unmount();
+      fakeBoxWidth(NARROW);
+      renderTable();
+      expect(heads()).toEqual(['회사', '단계', '담당', '마지막 접촉', '다음 일정']);
+      expect(screen.queryByTestId('dashboard-progress-estimate-line')).not.toBeInTheDocument();
+    });
+
+    it('Given 크기 변화를 알려 주는 브라우저 When 영업 코치 칸이 열려 표 상자가 좁아짐 Then 열이 둘째 줄로 바뀌고, 다시 넓어지면 열로 돌아오며, 화면을 떠나면 지켜보기를 그만둔다', () => {
+      const observers: Array<{ target?: Element; callback: () => void }> = [];
+      const disconnect = vi.fn();
+      vi.stubGlobal(
+        'ResizeObserver',
+        class {
+          private entry: { target?: Element; callback: () => void };
+          constructor(callback: () => void) {
+            this.entry = { callback };
+            observers.push(this.entry);
+          }
+          observe(target: Element) {
+            this.entry.target = target;
+          }
+          unobserve() {}
+          disconnect() {
+            disconnect();
+          }
+        },
+      );
+      fakeBoxWidth(1100);
+      const { unmount } = renderTable({ estimates: { c1: 8000 } });
+      expect(heads()).toContain('예상 연 매출');
+      const scrollBox = screen.getByTestId('dashboard-progress-scroll');
+      const watcher = () => observers.filter((entry) => entry.target === scrollBox).at(-1);
+      expect(watcher()).toBeDefined();
+
+      boxWidth = NARROW;
+      act(() => watcher()?.callback());
+      expect(heads()).not.toContain('예상 연 매출');
+      expect(lineOf('가상접촉').textContent).toBe('예상 8,000만');
+
+      boxWidth = 1100;
+      act(() => watcher()?.callback());
+      expect(heads()).toContain('예상 연 매출');
+      expect(screen.queryByTestId('dashboard-progress-estimate-line')).not.toBeInTheDocument();
+
+      unmount();
+      expect(disconnect).toHaveBeenCalled();
+    });
   });
 });

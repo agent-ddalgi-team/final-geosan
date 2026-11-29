@@ -27,6 +27,7 @@ from geosan.records.models import (
     ContactPerson,
     ContactReveal,
     DayMemo,
+    DealEstimate,
     LearnedFact,
     MemoFact,
     Note,
@@ -57,6 +58,8 @@ CLEARED = (
     ("달력 메모", DayMemo),
     ("영업 분석 피드백", AnalysisFeedback),
     ("담당자 선호 승인", PreferenceApproval),
+    # #1025(PM 결정 2026-11-30): 담당자가 적은 예상 거래 금액. 시험으로 적은 금액을 옮기지 않는다.
+    ("예상 거래 금액", DealEstimate),
     ("거래 관계 입력 이력", RelationHistory),
     ("외부 전송 기록(AI 사용액)", TransferLog),
     ("접속 기록", AccessSession),

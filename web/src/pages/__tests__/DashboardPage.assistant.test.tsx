@@ -12,6 +12,12 @@ import { FrameContext } from '../../components/frame/FrameContext';
 import { assistantTexts, dashboardTexts } from '../../labels/ko';
 import dashboardFixture from '../../test/fixtures/dashboard.json';
 
+// 영업 실적 숫자(#1025: 숫자 네 칸 · 표의 "예상 연 매출" 열)는 DashboardPage.dealNumbers.test.tsx에서 따로 본다.
+// 여기서는 응답이 오지 않게 막아 둔다(그 칸 · 그 열 없이 전과 같은 영업 홈이다).
+vi.mock('../../api/dealEstimates', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('../../api/dealEstimates')>()),
+  getDealNumbers: vi.fn(() => new Promise(() => {})),
+}));
 vi.mock('../../api/dashboard', () => ({ getDashboard: vi.fn() }));
 vi.mock('../../api/dashboardMap', () => ({ getDashboardMap: vi.fn(() => new Promise(() => {})) }));
 // 오늘 정리(#743): 스위치가 켜져 있으면 대시보드가 저절로 부른다. 실제 서버를 부르지 않게 가짜로 바꾼다.
