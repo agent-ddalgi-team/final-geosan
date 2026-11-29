@@ -23,6 +23,8 @@ from geosan.opportunity.source_models import CandidateJudgment
 from geosan.questions.models import ConfirmationQuestion
 from geosan.records.models import (
     Bookmark,
+    LearnedFact,
+    MemoFact,
     Note,
     Outcome,
     OutcomeAnswer,
@@ -35,6 +37,9 @@ SYSTEM = "system"
 
 # 지우는 순서: 다른 표가 가리키는 표(접촉 결과)보다 그 답을 먼저 지운다.
 CLEARED = (
+    # #1012: 알아낸 것 표 두 개는 아래 접촉·메모를 근거로 가리키므로 함께 지운다(계약 C8).
+    ("알아낸 것 올리기 결정", LearnedFact),
+    ("메모에서 올린 글", MemoFact),
     ("영업 메모·남긴 피드백·다음 통화 준비", Note),
     ("꼬리 질문 답", OutcomeAnswer),
     ("접촉 결과", Outcome),

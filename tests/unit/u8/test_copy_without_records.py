@@ -22,7 +22,14 @@ from geosan.evaluation.ledger import latest_confirmed_evaluation
 from geosan.evidence.transfer import TransferLog
 from geosan.opportunity.models import Customer, Opportunity, RelationHistory, Signal
 from geosan.questions.models import ConfirmationQuestion
-from geosan.records.models import Bookmark, Note, Outcome, OutcomeAnswer
+from geosan.records.models import (
+    Bookmark,
+    LearnedFact,
+    MemoFact,
+    Note,
+    Outcome,
+    OutcomeAnswer,
+)
 from geosan.storage.base import new_id, utcnow
 from geosan.storage.session import session_scope
 from tests.unit.u1.test_call_signals import QUOTE, call, item
@@ -132,6 +139,58 @@ def test_copy_clears_only_records_and_leaves_the_source_untouched(recorded, tmp_
     assert "질문 목록의 담당자 답: 1건" in result.output
     assert "담당자 계정: 0건" in result.output
     assert "다시 평가한 회사 2곳" in result.output
+
+
+def _fact_counts(db_path):
+    with session_scope(db_path) as session:
+        count = lambda model: session.scalar(select(func.count()).select_from(model))  # noqa: E731
+        return count(LearnedFact), count(MemoFact)
+
+
+def test_copy_clears_learned_and_memo_facts_too(recorded, tmp_path):
+    """Given 통화로 알아낸 것을 [올리기] 한 결정과 메모에서 올린 글이 있는 DB(#997)
+    / When copy-without-records / Then 사본에서는 두 표가 0행이고 건수가 출력되며,
+    원본의 두 표는 그대로다(#1012 — 근거 접촉·메모만 지워지고 가리키는 행이 남던 문제)."""
+    source = recorded["db"]
+    with session_scope(source) as session:
+        outcome = session.scalars(select(Outcome)).first()
+        note = session.scalars(select(Note)).first()
+        session.add(
+            LearnedFact(
+                fact_id=new_id("lf"),
+                opp_id=recorded["free"],
+                question_id="QUOTE_REQUEST",
+                answer_id="QUOTE",
+                decision="SHOWN",
+                staff_key="park-lee",
+                created_by="park-lee",
+                is_virtual=True,
+            )
+        )
+        for decision in ("SHOWN", "HIDDEN"):
+            session.add(
+                MemoFact(
+                    fact_row_id=new_id("mf"),
+                    fact_key="mfk-virtual-1",
+                    opp_id=recorded["free"],
+                    text="가상: 내년부터 도금 물량이 생긴다고 함",
+                    source_record_kind="NOTE",
+                    source_record_id=note.note_id,
+                    decision=decision,
+                    staff_key="park-lee",
+                    created_by="park-lee",
+                    is_virtual=True,
+                )
+            )
+        assert outcome is not None
+    assert _fact_counts(source) == (1, 2)
+    target = tmp_path / "deploy.db"
+    result = runner.invoke(app, ["copy-without-records", "--to", str(target)])
+    assert result.exit_code == 0, result.output
+    assert _fact_counts(target) == (0, 0)
+    assert _fact_counts(source) == (1, 2)
+    assert "알아낸 것 올리기 결정: 1건" in result.output
+    assert "메모에서 올린 글: 2건" in result.output
 
 
 def test_copy_resets_call_signal_relation_and_reply(recorded, tmp_path, monkeypatch):
