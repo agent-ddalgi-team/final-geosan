@@ -879,6 +879,86 @@ export const dealEstimateTexts = {
   title: '예상 거래',
   /** 단가 단위(C0 dealPriceUnit). 예: "kg당 1,200원" */
   priceUnit: { KG: 'kg당', PIECE: '개당', SQM: '㎡당', LOT: '로트당' },
+  /** 제목 옆 작은 글. */
+  hint: '담당자가 적은 추정 · 거산 쪽 숫자',
+  hintNew: '담당자가 적는 추정 · 거산 쪽 숫자',
+  hintEditing: '고치는 중 · 저장하면 앞의 값은 "지난 값"으로 남습니다',
+  edit: '고치기',
+  remove: '지우기',
+  cancel: '취소',
+  save: '저장',
+  add: '예상 금액 적기',
+  loading: '불러오는 중…',
+  loadFailed: '예상 거래 금액을 불러오지 못했습니다',
+  retry: '다시 읽기',
+  /** 숫자 세 칸. */
+  revenue: '예상 연 매출',
+  cost: '예상 원가',
+  profit: '예상 이익',
+  costMissing: '안 적음',
+  profitMissing: '—',
+  profitNeedsCost: '원가를 적으면 계산됩니다',
+  margin: (percent: number) => `이익률 ${percent}%`,
+  /** 숫자 아래 한 줄: "단가 kg당 1,200원 · 기준 "월 5.5톤 · 아연도금" · 영업 담당 · 11/30" */
+  unitPriceLead: '단가',
+  unitPrice: (unit: string, won: string) => `${unit} ${won}원`,
+  basisLead: '기준',
+  quoted: (text: string) => `"${text}"`,
+  /** 단계 상자. 예: "지금 단계 자료·견적의 성사율 50% (지난 기록 10곳 가운데 5곳 성사)" */
+  stageLead: '지금 단계',
+  stageRateJoin: '의 성사율',
+  stageSample: (closed: number, won: number) => `(지난 기록 ${closed}곳 가운데 ${won}곳 성사)`,
+  expectedRevenue: '기대 매출',
+  expectedProfit: '기대 이익',
+  /** 표본이 적어 성사율을 내지 않을 때. 단계 이름 다섯 개가 모두 받침으로 끝나 "은"을 쓴다. */
+  stageHeld: (closed: number) =>
+    closed > 0
+      ? `은 지난 기록이 ${closed}곳뿐이라 성사율을 내지 않습니다 (판단 보류)`
+      : '은 지난 기록이 아직 없어 성사율을 내지 않습니다 (판단 보류)',
+  notContacted: '아직 접촉 전이라 영업 분석 합계에는 들어가지 않습니다',
+  wonCompany: '성사한 회사입니다 · 영업 분석의 "성사한 곳"에 이 금액이 보입니다',
+  notInProgress: '진행 중이 아니라 영업 분석 합계에는 들어가지 않습니다',
+  /** 지난 값. 예: "지난 값 2개", 줄은 "11/20 · 매출 7,000만 · 원가 5,700만 · 이익 1,300만(19%) · kg당 1,150원 · "메모"" */
+  history: (count: number) => `지난 값 ${count}개`,
+  historyRevenue: (amount: string) => `매출 ${amount}`,
+  historyCost: (amount: string) => `원가 ${amount}`,
+  historyProfit: (amount: string, percent: number | null) =>
+    percent === null ? `이익 ${amount}` : `이익 ${amount}(${percent}%)`,
+  removeCurrentAria: '지금 값 지우기',
+  removeHistoryAria: (date: string) => `${date} 값 지우기`,
+  removeConfirm: '이 줄을 지울까요?',
+  removeCurrentNote: '지우면 바로 앞의 값이 지금 값이 됩니다',
+  removeFailed: '지우지 못했습니다',
+  /** 아직 안 적었을 때 한 줄. stepLabel은 새 영업기회로 세는 세부 단계 이름("수요 확인"). */
+  empty: '아직 적은 금액이 없습니다',
+  emptyHint: (stepLabel: string) => `${stepLabel} 단계부터 적어 두면 영업 분석에 합쳐집니다`,
+  /** 적는 칸. */
+  revenueLabel: '예상 연 매출 (꼭)',
+  revenueHelp: '1년에 이 회사에서 나올 매출 추정',
+  costLabel: '예상 원가 (안 적어도 됨)',
+  costHelp: '비우면 이익은 계산하지 않음',
+  unitPriceLabel: '단가 (안 적어도 됨)',
+  unitPriceHelp: '그때 기준 단가',
+  unitLabel: '단가 단위',
+  noteLabel: (max: number) => `기준 메모 (안 적어도 됨 · ${max}자)`,
+  notePlaceholder: '예: 월 5.5톤 · 아연도금',
+  noteLeft: (left: number) => (left >= 0 ? `${left}자 남음` : `${-left}자 넘음`),
+  manwonSuffix: '만 원',
+  wonSuffix: '원',
+  /** 저장 전 미리 보기: "저장하면 → 예상 이익 1,600만 · 이익률 20% (매출 − 원가, 프로그램은 빼기만 합니다)" */
+  previewLead: '저장하면 →',
+  previewNote: '(매출 − 원가, 프로그램은 빼기만 합니다)',
+  /** 칸 아래 오류 글(서버의 400 글과 같은 뜻). */
+  revenueRequired: '예상 연 매출을 적어 주세요.',
+  notNumber: '소수점 없이 숫자만 적어 주세요. 쉼표는 괜찮습니다.',
+  manwonRange: (min: number, max: string) => `${min} ~ ${max}만 원 사이로 적어 주세요.`,
+  wonRange: (min: number, max: string) => `${min} ~ ${max}원 사이로 적어 주세요.`,
+  unitRequired: '단가의 단위를 골라 주세요.',
+  unitWithoutPrice: '단위만 골랐습니다. 단가를 적거나 단위를 한 번 더 눌러 풀어 주세요.',
+  noteTooLong: (max: number) => `${max}자 이내로 적어 주세요.`,
+  saveFailed: '저장하지 못했습니다',
+  footnote:
+    '프로그램이 단가·견적을 정해 주지 않습니다. 담당자가 적은 추정이며 영업 코치·엑셀·보고서로 나가지 않습니다.',
 } as const;
 
 /**
