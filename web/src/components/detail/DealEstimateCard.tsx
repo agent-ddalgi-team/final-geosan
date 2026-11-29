@@ -40,6 +40,8 @@ import { formatMonthDay } from '../../utils/time';
 import { useFrame } from '../frame/FrameContext';
 
 const HEADING_ID = 'deal-estimate-heading';
+/** 다른 화면이 주소 끝에 붙여 이 칸으로 오는 이름(#deal-estimate). */
+const ANCHOR_ID = 'deal-estimate';
 const HISTORY_ID = 'deal-estimate-history';
 
 type FieldKey = 'revenueManwon' | 'costManwon' | 'unitPriceWon' | 'unitPriceUnit' | 'basisNote';
@@ -232,6 +234,20 @@ function DealEstimateBody({ oppId, refreshKey }: DealEstimateCardProps) {
     return () => controller.abort();
   }, [oppId, attempt, refreshKey]);
 
+  // 영업 홈 · 영업 분석의 [적기 →] 링크(주소 끝 "#deal-estimate")로 왔으면, 값을 다 읽은 뒤 이 칸을 화면 가운데로 옮긴다.
+  // 상세는 뒤늦게 그려지므로 브라우저가 주소 끝 이름만으로는 이 칸을 찾아오지 못한다. 회사마다 한 번만 한다.
+  const arrivedFor = useRef<string | null>(null);
+  const loaded = load.status === 'ready';
+  useEffect(() => {
+    if (!loaded || arrivedFor.current === oppId) return;
+    arrivedFor.current = oppId;
+    if (window.location.hash !== `#${ANCHOR_ID}`) return;
+    const target = document.getElementById(ANCHOR_ID);
+    if (target && typeof target.scrollIntoView === 'function') {
+      target.scrollIntoView({ block: 'center' });
+    }
+  }, [loaded, oppId]);
+
   const canWrite = canRecord && Boolean(staffKey);
 
   function notifyChanged() {
@@ -378,7 +394,7 @@ function DealEstimateBody({ oppId, refreshKey }: DealEstimateCardProps) {
   );
   const section = (state: string, children: ReactNode, style: CSSProperties = sectionStyle) => (
     <section
-      id="deal-estimate"
+      id={ANCHOR_ID}
       aria-labelledby={HEADING_ID}
       data-testid="deal-estimate"
       data-state={state}

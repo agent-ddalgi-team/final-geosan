@@ -790,4 +790,35 @@ describe('기업 상세 › 예상 거래 (#1025)', () => {
     expect(screen.queryByTestId('deal-estimate-loading')).not.toBeInTheDocument();
     expect(getDealEstimates).toHaveBeenCalledTimes(2);
   });
+  describe('주소 끝 "#deal-estimate"로 왔을 때', () => {
+    const scrollIntoView = vi.fn();
+    const original = Element.prototype.scrollIntoView;
+
+    beforeEach(() => {
+      scrollIntoView.mockClear();
+      Element.prototype.scrollIntoView = scrollIntoView;
+    });
+
+    afterEach(() => {
+      Element.prototype.scrollIntoView = original;
+      window.history.replaceState(null, '', '/');
+    });
+
+    it('Given 영업 홈의 [적기 →]로 온 주소 When 값을 다 읽으면 Then 이 칸을 화면 가운데로 한 번 옮긴다', async () => {
+      window.history.replaceState(null, '', '/#deal-estimate');
+      loaded(EMPTY);
+      renderCard();
+      await screen.findByTestId('deal-estimate-empty');
+      expect(scrollIntoView).toHaveBeenCalledTimes(1);
+      expect(scrollIntoView).toHaveBeenCalledWith({ block: 'center' });
+      expect(scrollIntoView.mock.instances[0]).toBe(screen.getByTestId('deal-estimate'));
+    });
+
+    it('Given 주소 끝 이름이 없음 When 값을 다 읽으면 Then 화면을 옮기지 않는다', async () => {
+      loaded(EMPTY);
+      renderCard();
+      await screen.findByTestId('deal-estimate-empty');
+      expect(scrollIntoView).not.toHaveBeenCalled();
+    });
+  });
 });
