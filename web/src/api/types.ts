@@ -976,6 +976,13 @@ export interface ScoreChange {
   records: ScoreChangeRecord[];
 }
 
+export interface AnnualRevenue {
+  amountKrw: string;
+  fiscalYear: number;
+  sourceName: string;
+  sourceUrl: string;
+}
+
 export interface OpportunityDetail {
   header: DetailHeader;
   stage?: Record<string, unknown> | null;
@@ -987,6 +994,7 @@ export interface OpportunityDetail {
   homepageNeedsConfirm: boolean;
   scores: Scores | null;
   records: DetailRecords;
+  annualRevenue?: AnnualRevenue | null;
   /** 서버가 아직 안 주면 없음 → 화면은 예전처럼 1번 영역 안의 확인 질문을 보인다. */
   reviewItems?: ReviewItem[];
   recontact?: Record<string, unknown> | null;

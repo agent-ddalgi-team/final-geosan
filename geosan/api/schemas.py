@@ -1120,6 +1120,20 @@ class ScoreChange(_ApiModel):
     records: list[ScoreChangeRecord] = Field(default_factory=list)
 
 
+class AnnualRevenue(_ApiModel):
+    """공개 자료에서 확인한 법인의 연매출 한 건."""
+
+    amount_krw: str = Field(pattern=r"^(0|[1-9][0-9]{0,23})$")
+    fiscal_year: int = Field(ge=1900, le=9999, strict=True)
+    source_name: str = Field(min_length=1, max_length=80)
+    source_url: str = Field(
+        pattern=(
+            r"^https://(dart\.fss\.or\.kr/dsaf001/main\.do\?rcpNo=[0-9]{14}"
+            r"|www\.data\.go\.kr/data/15043459/openapi\.do)$"
+        )
+    )
+
+
 class OpportunityDetail(_ApiModel):
     """근거 상세 S2. 영역별 구성 함수(detail_sections)가 순서대로 조립한다 (BR10.5)."""
 
@@ -1134,6 +1148,7 @@ class OpportunityDetail(_ApiModel):
     homepage_needs_confirm: bool = False
     scores: Scores | None = Field(default=None, description="평가가 아직 없으면 null")
     records: DetailRecords = Field(default_factory=DetailRecords)
+    annual_revenue: AnnualRevenue | None = None
     recontact: dict[str, Any] | None = None
     eval_id: str | None = None
     previous_eval_id: str | None = None

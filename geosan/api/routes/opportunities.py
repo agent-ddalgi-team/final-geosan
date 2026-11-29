@@ -12,6 +12,7 @@ from fastapi import APIRouter, BackgroundTasks, Path, Query, Request, Response
 from sqlalchemy import func, or_, select
 from sqlalchemy.orm import Session
 
+from geosan.api.annual_revenue import annual_revenue_for
 from geosan.api.auto_research import continue_queue_today
 from geosan.api.check_points import card_check_points, shown_blocker_text
 from geosan.api.deps import SessionDep, runtime_for
@@ -693,6 +694,7 @@ def opportunity_detail(opp_id: Annotated[str, Path(alias="oppId")], session: Ses
             and (opinion is None or opinion.eval_id != run.eval_id)
         ),
         score_change=score_change(session, run),
+        annual_revenue=annual_revenue_for(session, opportunity, customer),
     )
     for section in detail_sections:
         data.update(section(context))

@@ -6,6 +6,7 @@ import json
 import logging
 from concurrent.futures import ThreadPoolExecutor
 from datetime import UTC, date, datetime
+from pathlib import Path
 
 import pytest
 from fastapi.testclient import TestClient
@@ -164,6 +165,36 @@ def test_first_detail_contains_checks_questions_scores_and_hides_forbidden(api_e
     assert data["evalId"] == eval_id and not data["reevaluated"]
     assert "상세에 나오면 안 되는" not in response.text
     assert client.get("/api/v1/opportunities/missing").status_code == 404
+
+
+def test_detail_returns_verified_local_revenue_only_for_matching_company(api_env):
+    """Given local verified data / When viewing a company / Then return its own figures."""
+    client, opp_id, _ = api_env
+    with session_scope() as session:
+        opportunity = session.get(Opportunity, opp_id)
+        customer = session.get(Customer, opportunity.customer_id)
+        opportunity.is_virtual = customer.is_virtual = False
+        opportunity.purpose = "NEW_PROPOSAL"
+        customer.security_grade = "PUBLIC"
+        customer_id = customer.customer_id
+        name, address = customer.name, customer.address
+        snapshot = Path(session.get_bind().url.database).with_suffix(".annual-revenue.json")
+
+    url = f"/api/v1/opportunities/{opp_id}"
+    assert client.get(url).json()["data"]["annualRevenue"] is None
+    revenue = {
+        "amountKrw": "39234035756",
+        "fiscalYear": 2025,
+        "sourceName": "DART 공시 원문",
+        "sourceUrl": "https://dart.fss.or.kr/dsaf001/main.do?rcpNo=20260401000661",
+    }
+    row = {"name": name, "address": address, "annualRevenue": revenue}
+    snapshot.write_text(json.dumps({customer_id: row}), encoding="utf-8")
+    assert client.get(url).json()["data"]["annualRevenue"] == revenue
+
+    row["address"] = "다른 회사 주소"
+    snapshot.write_text(json.dumps({customer_id: row}), encoding="utf-8")
+    assert client.get(url).json()["data"]["annualRevenue"] is None
 
 
 def test_detail_relation_note_shows_unlinked_history_without_changing_scores(api_env):

@@ -509,6 +509,29 @@ export default function OpportunityDetailPage() {
                 ) : null
               }
             />
+            {data.header.purpose === 'NEW_PROPOSAL' && data.annualRevenue !== undefined ? (
+              <DetailSection id="annual-revenue" title="연매출" dense>
+                {data.annualRevenue ? (
+                  <div
+                    style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'baseline', gap: 10 }}
+                  >
+                    <strong>
+                      {BigInt(data.annualRevenue.amountKrw).toLocaleString('ko-KR')}원
+                    </strong>
+                    <span>{data.annualRevenue.fiscalYear}년 결산</span>
+                    <a
+                      href={data.annualRevenue.sourceUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                    >
+                      {data.annualRevenue.sourceName} ↗
+                    </a>
+                  </div>
+                ) : (
+                  <span>매출 미확인</span>
+                )}
+              </DetailSection>
+            ) : null}
             {/* ④ 둘째 줄: 영업 단계 | 담당자 연락처. 셋째 줄과 같은 격자를 쓴다(칸 경계가 맞는다). */}
             <div data-testid="detail-row-stage" style={detailRowStyle}>
               <div data-testid="detail-cell-stage" style={detailMainCell}>
