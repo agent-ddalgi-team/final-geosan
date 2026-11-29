@@ -12,7 +12,7 @@ import OpportunityCard from '../OpportunityCard';
 import type { OpportunityCard as CardData } from '../../../api/types';
 import { FrameContext } from '../../frame/FrameContext';
 import { listTable } from '../../../labels/ko';
-import { accent, colors, listTheme, opinionNudge } from '../../../theme/tokens';
+import { accent, colors, listTheme, opinionNudge, typography } from '../../../theme/tokens';
 import listFixture from '../../../test/fixtures/opportunities-apjeong.json';
 
 const apjeong = listFixture.data[0] as unknown as CardData;
@@ -228,18 +228,18 @@ describe('OpportunityCard 표 줄 (#972, #981 세 칸)', () => {
       ]);
     });
 
-    it('거리와 들어온 날짜는 거래처 후보 줄에는 없고 관심 기업 줄에는 꼬리표로 그대로 있다', () => {
+    it('거리와 들어온 날짜는 거래처 후보 줄에도 관심 기업 줄에도 없다', () => {
       const table = renderRow(full);
       expect(within(table.row).queryByTestId('card-distance-tag')).not.toBeInTheDocument();
       expect(within(table.row).queryByTestId('card-ingested-tag')).not.toBeInTheDocument();
       document.body.innerHTML = '';
       const bookmark = renderRow(full, true, 'bookmark');
-      expect(within(bookmark.row).getByTestId('card-distance-tag')).toHaveTextContent(
-        /^거산에서 8\.2km$/,
-      );
-      expect(within(bookmark.row).getByTestId('card-ingested-tag')).toHaveTextContent(
-        /^11\/24 들어옴$/,
-      );
+      // (바뀜 #1010, PM 지적 2026-11-29) 예전 기대: 관심 기업 줄에는 거리 · 들어온 날짜 꼬리표가 그대로 있다(#1003).
+      // 지금: 관심 기업 줄도 거래처 후보 줄과 똑같이 두 꼬리표가 없다.
+      expect(within(bookmark.row).queryByTestId('card-distance-tag')).not.toBeInTheDocument();
+      expect(within(bookmark.row).queryByTestId('card-ingested-tag')).not.toBeInTheDocument();
+      expect(within(bookmark.row).queryByText(/거산에서 8\.2km/)).not.toBeInTheDocument();
+      expect(within(bookmark.row).queryByText(/들어옴/)).not.toBeInTheDocument();
       // (바뀜 #1003, PM 결정 2026-11-29) 예전 기대: 관심 기업 줄에는 이름표 줄이 없다(품목은 이름표 없이 회사 이름 아래).
       // 지금: 관심 기업 줄도 거래처 후보 줄과 같은 이름표 줄 세 개(품목 · 산업 · 지역)다.
       expect(factsOf(bookmark.cells[0])).toEqual([
@@ -387,13 +387,14 @@ describe('OpportunityCard 표 줄 (#972, #981 세 칸)', () => {
       expect(row).not.toHaveTextContent('거래 확인 전');
     });
 
-    it('관심 기업 줄에는 "거래 확인 전" 꼬리표가 그대로 붙는다', () => {
+    it('관심 기업 줄에도 "거래 확인 전" 꼬리표가 붙지 않는다(점수 글자의 흐림은 그대로)', () => {
+      // (바뀜 #1010, PM 지적 2026-11-29) 예전 기대: 관심 기업 줄에는 "거래 확인 전" 꼬리표가 그대로 붙는다(#987).
+      // 지금: 거래처 후보 줄과 똑같이 꼬리표가 없다.
       const { cells } = renderRow(pending, true, 'bookmark');
       const score = within(cells[2]).getByTestId('card-score');
       expect(score).toHaveAttribute('data-score-state', 'PENDING');
-      expect(within(cells[2]).getByTestId('card-score-pending-tag')).toHaveTextContent(
-        /^거래 확인 전$/,
-      );
+      expect(within(cells[2]).queryByTestId('card-score-pending-tag')).not.toBeInTheDocument();
+      expect(within(cells[2]).queryByText('거래 확인 전')).not.toBeInTheDocument();
     });
 
     it('거래처 후보 줄에서도 "근거로 낸 점수 · 확인 전"과 "기존 거래처" 꼬리표는 그대로 붙는다', () => {
@@ -487,7 +488,7 @@ describe('OpportunityCard 표 줄 (#972, #981 세 칸)', () => {
     expect(within(noneBox).getByTestId('card-score')).toHaveTextContent(/^참고 63점$/);
   });
 
-  it('거래처 후보 줄에는 [자세히 보기]가 없고(회사 이름이 상세 링크), 관심 기업 줄에는 그대로 있다', () => {
+  it('거래처 후보 줄에도 관심 기업 줄에도 [자세히 보기]가 없고 회사 이름이 상세 링크다', () => {
     const table = renderRow(full);
     expect(within(table.row).queryByTestId('card-view-detail-link')).not.toBeInTheDocument();
     expect(within(table.row).queryByText(/자세히 보기/)).not.toBeInTheDocument();
@@ -496,8 +497,12 @@ describe('OpportunityCard 표 줄 (#972, #981 세 칸)', () => {
       `/opportunities/${encodeURIComponent(apjeong.oppId)}`,
     );
     document.body.innerHTML = '';
+    // (바뀜 #1010, PM 지적 2026-11-29) 예전 기대: 관심 기업 줄에는 [자세히 보기]가 그대로 있다(#981).
+    // 지금: 관심 기업 줄도 [자세히 보기] 없이 회사 이름을 누른다.
     const bookmark = renderRow(full, true, 'bookmark');
-    expect(within(bookmark.row).getByTestId('card-view-detail-link')).toHaveAttribute(
+    expect(within(bookmark.row).queryByTestId('card-view-detail-link')).not.toBeInTheDocument();
+    expect(within(bookmark.row).queryByText(/자세히 보기/)).not.toBeInTheDocument();
+    expect(within(bookmark.row).getByTestId('card-title-link')).toHaveAttribute(
       'href',
       `/opportunities/${encodeURIComponent(apjeong.oppId)}`,
     );
@@ -704,7 +709,10 @@ describe('OpportunityCard 관심 기업 줄 (#972)', () => {
   //           3칸은 큰 점수(30) · 의견 옆 관심 별 · 그 아래 [자세히 보기].
   // 지금: 자리가 거래처 후보 줄과 같다 — 1칸 회사 이름 + 이름표 줄(품목 · 산업 · 지역) / 2칸 추천 이유 · 검토사항, 꼬리표는 맨 아래 /
   //       3칸 첫 줄 적합도 · 점수 · 관심 별, 맨 아래 의견 고르기 · [자세히 보기]. 보이던 정보(점수의 "· 5/8", 거리, 들어온 날짜)는 그대로다.
-  it('줄은 거래처 후보 줄과 같은 세 칸이다: 회사 이름·품목·산업·지역 | 추천 이유·검토사항·꼬리표 | 적합도·점수·관심 + 의견 · [자세히 보기]', () => {
+  it('줄은 거래처 후보 줄과 같은 세 칸이다: 회사 이름·품목·산업·지역 | 추천 이유·검토사항·꼬리표 | 적합도·점수·관심 + 작은 영업 단계 + 의견', () => {
+    // (바뀜 #1010, PM 지적 2026-11-29) 예전 기대: 관심 기업 줄에만 점수의 "· 5/8", 거리 · 들어온 날짜 꼬리표,
+    // 가운데 꼬리표 묶음의 영업 단계, [자세히 보기]가 있다(#1003). 지금: 이것들은 빠지고, 영업 단계만 오른쪽 칸
+    // 점수 아래 작은 한 줄("영업 단계 접촉 · …")로 보인다.
     const { row, cells } = renderRow({ ...full, scoreState: 'CONFIRMED' }, true, 'bookmark');
     expect(row).toHaveAttribute('data-layout', 'bookmark');
     expect(row).toHaveClass('cand-row', 'cand-row--three');
@@ -715,13 +723,11 @@ describe('OpportunityCard 관심 기업 줄 (#972)', () => {
       'card-process-tag',
       'card-virtual-tag',
       'card-brochure-tag',
-      'card-stage-tag',
       'card-reevaluated-tag',
       'card-own-plating-tag',
       'card-supply-tier-tag',
-      'card-ingested-tag',
-      'card-distance-tag',
     ];
+    const goneIds = ['card-ingested-tag', 'card-distance-tag', 'card-view-detail-link'];
 
     // 1칸: 회사 이름(상세 링크) · 품목 · 산업 · 지역. 번호는 관심 기업 보기에 없고, 꼬리표도 이 칸에 없다.
     expect(within(company).queryByTestId('card-rank')).not.toBeInTheDocument();
@@ -734,8 +740,11 @@ describe('OpportunityCard 관심 기업 줄 (#972)', () => {
         .map((tag) => tag.textContent),
     ).toEqual(['자동차 부품', '방위산업']);
     expect(within(company).getByTestId('card-region')).toHaveTextContent(/^아산시$/);
-    for (const testId of [...tagIds, 'card-fit-level']) {
+    for (const testId of [...tagIds, 'card-fit-level', 'card-stage-tag']) {
       expect(within(company).queryByTestId(testId)).not.toBeInTheDocument();
+    }
+    for (const testId of goneIds) {
+      expect(within(row).queryByTestId(testId)).not.toBeInTheDocument();
     }
 
     // 2칸: "추천 이유" 이름표는 글 위에 보이고, "검토사항" 이름표는 "확인할 것: …" 줄에서는 눈에 숨긴다(거래처 후보 줄과 같은 규칙).
@@ -747,23 +756,21 @@ describe('OpportunityCard 관심 기업 줄 (#972)', () => {
     expect(within(reason).getByTestId('card-blocker')).toHaveTextContent(/^확인할 것: 소재$/);
     expect(within(reason).getByTestId('card-rank-adjust')).toBeInTheDocument();
     expect(within(reason).getByTestId('card-own-plating-basis')).toBeInTheDocument();
-    // 꼬리표는 모두 이 칸의 꼬리표 묶음 안에 있다. 거리 · 들어온 날짜도 꼬리표다. 적합도는 여기 없다.
+    // 꼬리표는 모두 이 칸의 꼬리표 묶음 안에 있다. 적합도와 영업 단계는 여기 없다(오른쪽 칸).
     const tags = within(reason).getByRole('group', { name: listTable.tagsLabel });
     for (const testId of tagIds) {
       expect(within(tags).getByTestId(testId)).toBeInTheDocument();
     }
-    const distance = within(tags).getByTestId('card-distance-tag');
-    expect(distance).toHaveTextContent(/^거산에서 8\.2km$/);
-    expect(distance).toHaveAttribute('data-tone', 'neutral');
     expect(within(reason).queryByTestId('card-fit-level')).not.toBeInTheDocument();
+    expect(within(reason).queryByTestId('card-stage-tag')).not.toBeInTheDocument();
 
-    // 3칸 첫 줄: 적합도 · 점수 · 관심 별. 점수 글자는 서버가 준 그대로("· 5/8"까지), 숫자 크기는 거래처 후보 줄과 같다.
+    // 3칸 첫 줄: 적합도 · 점수 · 관심 별. 점수는 거래처 후보 줄과 같이 숫자만("· 5/8"은 상세에서), 숫자 크기도 같다.
     expect(actions).toHaveClass('cand-row__actions');
     const scoreLine = actions.querySelector('.cand-row__score-line') as HTMLElement;
     expect(within(scoreLine).getByTestId('card-fit-level')).toHaveTextContent(/^적합도 상 ↑$/);
     const score = within(scoreLine).getByTestId('card-score');
-    expect(score).toHaveTextContent(/^참고 63점 · 5\/8$/);
-    expect(score).toHaveAttribute('aria-label', '참고 점수 63점, 8개 항목 중 5개 조사');
+    expect(score).toHaveTextContent(/^참고 63점$/);
+    expect(score).not.toHaveTextContent('5/8');
     expect(within(score).getByText('63')).toHaveStyle({
       fontSize: `${listTheme.scoreSize}px`,
       fontWeight: 700,
@@ -773,12 +780,40 @@ describe('OpportunityCard 관심 기업 줄 (#972)', () => {
       'data-variant',
       'star',
     );
-    // 3칸 맨 아래: 의견 고르기 · [자세히 보기](주 단추).
+    // 3칸 점수 아래: 작은 영업 단계 한 줄. 그 아래 맨 끝: 의견 고르기(단추는 더 없다).
+    const stage = within(actions).getByTestId('card-stage-line');
+    expect(scoreLine).not.toContainElement(stage);
+    expect(stage.textContent).toMatch(/^영업 단계/);
+    expect(stage).toHaveStyle({ fontSize: `${typography.fontSizeSecondary}px` });
     const opinion = within(actions).getByTestId('opinion-select');
     expect(scoreLine).not.toContainElement(opinion);
-    const detail = within(actions).getByTestId('card-view-detail-link');
-    expect(detail).toHaveAttribute('href', `/opportunities/${encodeURIComponent(apjeong.oppId)}`);
-    expect(detail).toHaveClass('ant-btn-primary');
+    expect(comesBefore(stage, opinion)).toBe(true);
+    expect(within(actions).queryAllByRole('link', { name: /자세히/ })).toHaveLength(0);
+  });
+
+  it('관심 기업 줄의 작은 영업 단계: 기록이 있으면 "접촉 · 수요 확인", 없으면 "미접촉"', () => {
+    const withStage = renderRow(
+      // full의 영업 기록은 접촉(IN_PROGRESS)이다.
+      { ...full, salesStep: 'DEMAND_CONFIRMED' },
+      true,
+      'bookmark',
+    );
+    expect(within(withStage.cells[2]).getByTestId('card-stage-line')).toHaveTextContent(
+      /^영업 단계\s*접촉 · 수요 확인$/,
+    );
+    document.body.innerHTML = '';
+    const none = renderRow(
+      { ...full, salesStep: null, records: { opinion: null, bookmark: null, outcome: null } },
+      true,
+      'bookmark',
+    );
+    const line = within(none.cells[2]).getByTestId('card-stage-line');
+    expect(line).toHaveAttribute('data-stage', 'NOT_EXECUTED');
+    expect(line).toHaveTextContent(/^영업 단계\s*미접촉$/);
+    document.body.innerHTML = '';
+    // 거래처 후보 줄에는 이 줄이 없다(영업 단계는 전처럼 가운데 꼬리표로만, 미접촉이면 없음).
+    const table = renderRow(full);
+    expect(within(table.row).queryByTestId('card-stage-line')).not.toBeInTheDocument();
   });
 
   it('다음 일정이 오늘이거나 뒤면 "다음 일정 12/1 · 전화"로 보인다', () => {

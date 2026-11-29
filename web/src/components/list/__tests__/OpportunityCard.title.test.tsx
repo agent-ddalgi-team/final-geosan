@@ -61,11 +61,12 @@ describe('OpportunityCard 회사 이름 (#691)', () => {
     expect(detailLinks).toEqual([screen.getByTestId('card-title-link')]);
   });
 
-  it('관심 기업 줄의 [자세히 보기 →]는 그대로 상세로 간다', async () => {
-    const user = userEvent.setup();
+  it('관심 기업 줄에도 [자세히 보기 →]가 없다(회사 이름을 누른다)', () => {
+    // (바뀜 #1010, PM 지적 2026-11-29) 예전 기대: 관심 기업 줄의 [자세히 보기 →]는 그대로 상세로 간다(#981).
+    // 지금: 거래처 후보 줄과 똑같이 단추가 없고, 아래 시험대로 회사 이름을 눌러 상세로 간다.
     renderCard('bookmark');
-    await user.click(screen.getByTestId('card-view-detail-link'));
-    expect(screen.getByTestId('location')).toHaveTextContent(detailPath);
+    expect(screen.queryByTestId('card-view-detail-link')).not.toBeInTheDocument();
+    expect(screen.queryByText(/자세히 보기/)).not.toBeInTheDocument();
   });
 
   it('관심 기업 줄에서도 회사 이름을 누르면 상세로 간다', async () => {

@@ -9,10 +9,13 @@
 // #1003(PM 결정 2026-11-29): 관심 기업 줄도 거래처 후보 줄과 같은 모양이다(같은 칸 · 같은 이름표 줄 · 같은 자리).
 // 관심 기업 줄에만 있는 것(점수의 "· 4/8" · "거래 확인 전" · 접촉 요약과 다음 일정 · 거리 · 들어온 날짜 · [자세히 보기])은
 // 같은 원칙의 자리에 둔다: 꼬리표는 가운데 칸 맨 아래, 숫자와 영업 진행은 오른쪽 칸, 의견은 오른쪽 칸 맨 아래.
+// #1010(PM 지적 2026-11-29): 관심 기업 줄도 거래처 후보 줄과 똑같이 보인다. 점수의 "· 4/8", "거래 확인 전",
+// 들어온 날짜 · 거리 꼬리표, [자세히 보기]는 빼고(회사 이름을 누른다), 관심 기업 줄에만 오른쪽 칸 점수 아래에
+// 지금 영업 단계를 작은 글 한 줄로 더한다("영업 단계 접촉 · 수요 확인", 기록이 없으면 "미접촉").
 // [관심](#357)은 영업 단계가 아니라 켜고 끄는 표시다. 카드에서 검토 의견을 저장하면 서버가 관심을 켜므로 그 뒤 관심 값을 다시 읽는다.
 import { Fragment } from 'react';
 import type { CSSProperties, ReactNode } from 'react';
-import { Button, Typography } from 'antd';
+import { Typography } from 'antd';
 import { useNavigate } from 'react-router-dom';
 import type { OpportunityCard as CardData } from '../../api/types';
 import BookmarkButton from '../common/BookmarkButton';
@@ -27,7 +30,6 @@ import {
   classificationTone,
   contactBuckets,
   dashboardTexts,
-  frame,
   labelFor,
   listFilters,
   listTable,
@@ -78,8 +80,8 @@ export interface OpportunityCardProps {
   /**
    * 줄 모양(#972 → #981 → #1003). "table"(기본, 거래처 후보)과 "bookmark"(관심 기업)는 같은 세 칸 줄이다:
    * 회사 이름 + 품목 · 산업 · 지역 | 추천 이유 · 검토사항 + 꼬리표 | 적합도 · 점수 · 관심 별 + 의견 고르기.
-   * "bookmark"는 여기에 관심 기업에서만 쓰는 것을 더한다: 점수의 "· 4/8"과 "거래 확인 전" 꼬리표, 접촉 요약과
-   * 다음 일정 칸, 거리 · 들어온 날짜 꼬리표(방문 계획에 쓴다), [자세히 보기]. 거래처 후보 줄(#987)은 이것들을 보이지 않는다.
+   * "bookmark"는 여기에 관심 기업에서만 쓰는 것을 더한다(#1010): 오른쪽 칸의 작은 영업 단계 한 줄과 접촉 요약 ·
+   * 다음 일정 칸. 영업 단계는 가운데 꼬리표 묶음이 아니라 이 한 줄로만 보인다.
    */
   layout?: 'table' | 'bookmark';
 }
@@ -157,8 +159,6 @@ export default function OpportunityCard({
   const beforeScore = pickReason !== null && card.scoreState === 'NONE';
   // 점수 전 회사는 서버가 고른 이유를 추천 근거 칸에 그대로 넣는다(#555). 같은 문장이면 고른 이유 한 줄만 보인다.
   const reasonSameAsPick = pickReason !== null && pickReason.trim() === card.reason.trim();
-  // 들어온 날짜 꼬리표(#516): 후보 찾기로 들어온 시각이 있으면 "11/9 들어옴". 마지막 회차인지와 무관하다.
-  const ingestedOn = formatMonthDay(card.ingestedAt);
   // 표면처리를 직접 하는 회사일 수 있음(#319): 서버가 참으로 준 회사에만 꼬리표를 붙인다. 회사를 빼거나 순서를 바꾸지 않는다.
   // 근거 한 줄은 표시가 참일 때만 보이고, 없으면 꼬리표만 보인다.
   const ownPlating = card.ownPlatingLineSuspected === true;
@@ -418,7 +418,7 @@ export default function OpportunityCard({
         {cardRows.brochureTag}
       </StatusTag>
     ) : null,
-    stageStatus && stageStatus !== 'NOT_EXECUTED' ? (
+    !bookmarkRow && stageStatus && stageStatus !== 'NOT_EXECUTED' ? (
       <StatusTag key="stage" tone={outcomeStatusTone[stageStatus] ?? 'neutral'}>
         <span data-testid="card-stage-tag">
           {outcomeStatusLabels[stageStatus]}
@@ -447,18 +447,7 @@ export default function OpportunityCard({
         <StatusTag tone="ask">{supplyTierLabels.tag[card.supplyTier]}</StatusTag>
       </span>
     ) : null,
-    // 들어온 날짜 · 거리 꼬리표는 관심 기업 줄에만 붙는다(#987에서 거래처 후보 줄은 뺐다, #1003에서 관심 기업 줄은 남겼다).
-    bookmarkRow && ingestedOn ? (
-      <StatusTag key="ingested" tone="ask" data-testid="card-ingested-tag">
-        {candidateSearch.ingestedOn(ingestedOn)}
-      </StatusTag>
-    ) : null,
-    // 거리(#666)는 방문 계획에 쓴다. 좌표를 못 찾은 회사는 붙이지 않는다.
-    bookmarkRow && typeof card.distanceKm === 'number' ? (
-      <StatusTag key="distance" tone="neutral" data-testid="card-distance-tag">
-        {listFilters.cardDistance(card.distanceKm)}
-      </StatusTag>
-    ) : null,
+    // 들어온 날짜 · 거리 꼬리표는 두 줄 모양 모두 보이지 않는다(#987 거래처 후보, #1010 관심 기업).
   ].filter((tag) => tag !== null);
   const tagsEl =
     tags.length > 0 ? (
@@ -471,7 +460,7 @@ export default function OpportunityCard({
       </div>
     ) : null;
   // 점수 칸: 점수 전이면 "점수 전 · 조사 중", 근거 있음 묶음이면 서버 점수 글자(숫자만 크게), 그 밖에는 비운다.
-  // 관심 기업 줄은 서버 점수 글자를 그대로("· 4/8"까지) 보이고 "거래 확인 전" 꼬리표도 붙인다. 숫자 크기는 두 줄 모양이 같다.
+  // 두 줄 모양 모두 점수만 보이고("· 4/8"은 상세에서 본다) "거래 확인 전" 꼬리표를 붙이지 않는다(#981 · #987 · #1010).
   const score: ReactNode = beforeScore ? (
     <span
       data-testid="card-score"
@@ -497,10 +486,9 @@ export default function OpportunityCard({
       relationStatus={card.relationStatus}
       classificationCode={card.classificationCode}
       numberSize={listTheme.scoreSize}
-      // #981: 거래처 후보 줄은 점수만 보인다("· 4/8"은 상세에서 본다).
-      scoreOnly={!bookmarkRow}
-      // #987: 거래처 후보 줄에는 "거래 확인 전" 꼬리표를 붙이지 않는다(점수 글자의 흐림은 그대로다).
-      hidePendingTag={!bookmarkRow}
+      scoreOnly
+      // 점수 글자의 흐림(거래 확인 전)은 그대로다.
+      hidePendingTag
       testId="card-score"
     />
   ) : null;
@@ -537,22 +525,19 @@ export default function OpportunityCard({
       hideStaffHint
     />
   );
-  // [자세히 보기]는 관심 기업 줄에만 있다(#981: 거래처 후보 줄은 회사 이름을 누른다). 의견 고르기 옆, 줄 맨 아래에 놓인다.
-  const detailEl = bookmarkRow ? (
-    <Button
-      size="small"
-      type="primary"
-      href={detailPath}
-      onClick={(event) => {
-        event.preventDefault();
-        navigate(detailPath);
-      }}
-      // 단추 모양 링크라 밑줄을 긋지 않고, 줄 안에서는 작은 글자로 둔다.
-      style={{ fontSize: typography.fontSizeSecondary, textDecoration: 'none' }}
-      data-testid="card-view-detail-link"
+  // #1010: 관심 기업 줄의 지금 영업 단계. 오른쪽 칸 점수 아래 작은 글 한 줄이다. 기록이 없으면 "미접촉".
+  const stageLineEl = bookmarkRow ? (
+    <div
+      data-testid="card-stage-line"
+      data-stage={stageStatus ?? 'NOT_EXECUTED'}
+      style={{ color: listTheme.bodyFg, fontSize: typography.fontSizeSecondary }}
     >
-      {frame.viewDetail} <span aria-hidden="true">→</span>
-    </Button>
+      <span style={{ ...labelStyle, marginRight: 6 }}>{listTable.stageLabel}</span>
+      <span data-testid="card-stage-tag">
+        {outcomeStatusLabels[stageStatus ?? 'NOT_EXECUTED']}
+        {card.salesStep ? ` · ${salesStepLabels[card.salesStep]}` : ''}
+      </span>
+    </div>
   ) : null;
   // 접촉 요약과 다음 일정(#976)은 관심 기업 줄에만 있다. 영업 진행을 말하는 숫자·날짜라 오른쪽 칸, 점수 줄 아래에 둔다.
   let contactBoxEl: ReactNode = null;
@@ -693,11 +678,9 @@ export default function OpportunityCard({
           </div>
           {bookmarkEl}
         </div>
+        {stageLineEl}
         {contactBoxEl}
-        <div className="cand-row__actions-main cand-row__bottom">
-          {opinionEl}
-          {detailEl}
-        </div>
+        <div className="cand-row__actions-main cand-row__bottom">{opinionEl}</div>
       </div>
     </article>
   );
