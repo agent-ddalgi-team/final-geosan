@@ -220,6 +220,14 @@ def restore(
     raise typer.Exit(code=run_restore(backup_file))
 
 
+@app.command("fetch-financials")
+def fetch_financials() -> None:
+    """금융위·OpenDART에서 공개 거래처 후보의 재무정보를 가져옵니다."""
+    from geosan.commands.fetch_financials import run_fetch_financials
+
+    raise typer.Exit(code=run_fetch_financials())
+
+
 @app.command("copy-without-records")
 def copy_without_records(
     to: Path = typer.Option(

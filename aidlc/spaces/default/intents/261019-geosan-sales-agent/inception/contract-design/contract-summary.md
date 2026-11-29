@@ -1290,6 +1290,8 @@ PM 확정 값(2026-11-14 측정 결과): fill AI = NEXT_ACTION·WHO_TALKED·PLAT
 
 ### C8. 운영 명령 (명령줄, 운영 안내서의 기준)
 
+- `geosan fetch-financials` (#1018, PM 승인). `GEOSAN_DB_PATH`의 실제 공개 신규 거래처 후보만 읽는다. 저장소 루트 `.env` 또는 실행 환경에서 `FSC_CORP_BASIC_SERVICE_KEY`, `FSC_FINANCIAL_SERVICE_KEY`, `OPENDART_API_KEY`를 읽는다. 금융위 기업개요와 OpenDART 기업개황에서 사업자번호 또는 상호·주소로 법인을 확인하고, 금융위 요약재무제표와 OpenDART 주요계정에서 최근 3개 연간 결산을 조회한다. 항목별 최신 원화 금액과 출처를 DB 옆 `<DB 이름>.annual-revenue.json`에 쓰고 기존 확인 결과를 보존한다. DB와 영업 기록은 읽기 전용이며, 결과 파일은 한 번에 교체한다. 조회한 후보·재무 확인·미확인·오류 건수를 출력한다. 종료 코드 `0`은 조회 완료, `1`은 설정·입력 문제, `2`는 조회 또는 저장 오류다.
+
 ```yaml
 # shared-schema: OperatorCommands 명령 계약. 이름은 제안. 모든 명령은 끝에 쉬운 한국어 요약 한 줄과 종료 코드(0 성공, 1 입력 오류, 2 실행 실패)를 낸다. --help는 한국어.
 commands:
