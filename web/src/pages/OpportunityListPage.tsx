@@ -22,6 +22,8 @@
 // 새 후보 발굴 창(#972): 목록 머리 [새 후보 발굴] 또는 주소 `?newCandidates=1`(왼쪽 메뉴 [＋ 새 후보 발굴])로 연다.
 //   가운데 뜨는 창이고, 닫으면 주소에서 `newCandidates`만 지운다. 관심 기업 화면에는 없다.
 // 관심 기업 보기도 공정 선택란 없이 전체에서 거른다(대시보드 "관심 기업 N곳"과 곳 수가 같아야 해서).
+// 먼저 볼 후보(#1027, PM 결정 2026-11-30): 거래처 후보 화면(view="all") 제목 바로 아래 · 조건 줄 위에 추천 순 맨 위 3곳 카드.
+//   영업 홈에 있던 칸을 옮겼다. 목록과 따로 한 번 불러오고(추천 순 · 관심 기업 빼기 · 3곳), 고른 조건을 따르지 않는다.
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link, useLocation, useSearchParams } from 'react-router-dom';
 import { Button, Modal, Pagination, Switch, Typography } from 'antd';
@@ -50,6 +52,7 @@ import NoOpinionStrip, { NO_OPINION_FILTER } from '../components/list/NoOpinionS
 import ListViewBar, { isOpinionFilter } from '../components/list/ListViewBar';
 import { withoutMoved } from '../components/list/movedToBookmarks';
 import OpportunityCard from '../components/list/OpportunityCard';
+import TopCandidates from '../components/list/TopCandidates';
 import { useProcessGroups } from '../components/list/useProcessGroups';
 import {
   bookmarkList,
@@ -506,6 +509,9 @@ export default function OpportunityListPage({ view = 'all' }: { view?: ListView 
           ) : null}
         </header>
       ) : null}
+      {/* #1027: 먼저 볼 후보 3곳(추천 순 맨 위). 아래에서 고른 조건과 상관없이 늘 같은 3곳이고, 스스로 불러오며
+          못 읽거나 후보가 없으면 이 칸만 숨는다. 관심 기업 화면에는 두지 않는다. */}
+      {view === 'all' ? <TopCandidates /> : null}
       {/* #972: 조건 칸과 표 줄을 흰 칸 하나에 담는다(시안 Candidates · Bookmarks). */}
       <section
         data-testid="list-panel"
