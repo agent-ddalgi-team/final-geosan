@@ -68,10 +68,14 @@ class CoachAnswer(FileModel):
 
 
 class CoachSchedule(FileModel):
-    """영업 코치가 읽은 다음 일정. actionId는 "다음 할 일은?"의 보기 id."""
+    """영업 코치가 읽은 다음 일정. actionId는 "다음 할 일은?"의 보기 id.
+
+    #1004: note는 그 일정의 내용으로 쓸 짧은 한 문장(메모에 없으면 null). 검증은 창구가 한다.
+    """
 
     action_id: str | None
     date: str | None
+    note: str | None
 
 
 class CoachSimilarAdvice(FileModel):

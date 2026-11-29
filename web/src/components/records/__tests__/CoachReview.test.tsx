@@ -4,7 +4,7 @@
 // 서버 호출(getSalesQuestions·postCoach·postOutcome·postNote)은 가짜로 바꾼 확인이며 실제 서버·실제 AI 연결 확인이 아니다.
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import RecordsArea from '../RecordsArea';
+import RecordsArea, { DEFAULT_NOTE_MAX_LENGTH } from '../RecordsArea';
 import { ApiError, getSalesQuestions, postNote, postOutcome } from '../../../api/client';
 import { postCoach } from '../../../api/coach';
 import type { CoachResult } from '../../../api/coach';
@@ -296,6 +296,303 @@ describe('다. 확인 화면 — 다음 일정 (#985)', () => {
       answerId: 'QUOTE',
       filledBy: 'STAFF',
     });
+  });
+});
+
+describe('다. 확인 화면 — 다음 일정의 내용 (#1004)', () => {
+  const NOTE = '샘플 결과 설명하러 방문';
+  /** 영업 코치가 메모에서 다음 일정(방문 · 날짜)과 그 내용 문장을 함께 읽은 답. */
+  const WITH_NOTE: Partial<CoachResult> = {
+    answers: [{ questionId: 'NEXT_ACTION', answerIds: ['VISIT'], quote: '샘플 결과', fill: 'AI' }],
+    nextSchedule: { actionId: 'VISIT', date: LATER, note: NOTE },
+    missingRequired: ['REACTION'],
+  };
+  const nextLine = (box: HTMLElement) => within(box).getByTestId('coach-fact-next');
+  /** "다음" 줄의 [바꾸기]로 칸을 열고 "내용" 입력 칸을 돌려준다. */
+  async function openNote(user: User, box: HTMLElement) {
+    await user.click(within(box).getByTestId('coach-next-change'));
+    return within(within(box).getByTestId('coach-next-editor')).getByRole('textbox', {
+      name: '내용',
+    });
+  }
+
+  it('Given 영업 코치가 일정 내용 문장을 줌 When 확인 화면 Then "다음" 줄에 그 문장이 보이고 할 일 이름은 작은 글이며, 그대로 저장하면 일정 내용으로 간다', async () => {
+    const user = userEvent.setup();
+    const box = await review(user, WITH_NOTE);
+    expect(nextLine(box)).toHaveTextContent(`${dayLabel(LATER)} ${NOTE} · 방문 (메모에서 읽음)`);
+    expect(within(box).getByTestId('coach-next-note')).toHaveTextContent(NOTE);
+    // 어떤 할 일로 분류됐는지는 옆에 작은 글로 남는다(줄 이름 "다음"과 같은 작은 글씨).
+    const kind = within(box).getByTestId('coach-next-kind');
+    expect(kind).toHaveTextContent('· 방문');
+    const rowName = nextLine(box).firstElementChild as HTMLElement;
+    expect(rowName).toHaveTextContent('다음');
+    expect(kind.style.fontSize).not.toBe('');
+    expect(kind.style.fontSize).toBe(rowName.style.fontSize);
+    expect(within(box).queryByTestId('coach-next-note-marked')).not.toBeInTheDocument();
+    const body = await saveBody(user, box);
+    expect(body).toMatchObject({ nextScheduleAt: LATER, nextScheduleNote: NOTE });
+    expect(body.answers).toContainEqual({
+      questionId: 'NEXT_ACTION',
+      answerId: 'VISIT',
+      filledBy: 'AI_CONFIRMED',
+    });
+  });
+
+  it.each([
+    ['null', { actionId: 'RECONTACT', date: LATER, note: null }],
+    ['칸이 없음(옛 서버)', { actionId: 'RECONTACT', date: LATER }],
+    ['빈칸뿐', { actionId: 'RECONTACT', date: LATER, note: '   ' }],
+    ['할 일 이름과 같은 글', { actionId: 'RECONTACT', date: LATER, note: '다시 연락' }],
+  ])(
+    'Given 일정 내용 문장이 %s When 확인 화면 Then 지금처럼 할 일 이름이 보이고 일정 내용도 할 일 이름으로 저장된다',
+    async (_name, nextSchedule) => {
+      const user = userEvent.setup();
+      const box = await review(user, {
+        answers: [
+          { questionId: 'NEXT_ACTION', answerIds: ['RECONTACT'], quote: '금요일', fill: 'AI' },
+        ],
+        nextSchedule,
+        missingRequired: ['REACTION'],
+      });
+      // 줄 이름 "다음" + 값 + [바꾸기]가 전과 한 글자도 다르지 않다.
+      expect(nextLine(box).textContent?.replace(/\s+/g, ' ').trim()).toBe(
+        `다음${dayLabel(LATER)} 다시 연락 (메모에서 읽음)바꾸기`,
+      );
+      expect(within(box).queryByTestId('coach-next-note')).not.toBeInTheDocument();
+      expect(within(box).queryByTestId('coach-next-kind')).not.toBeInTheDocument();
+      const body = await saveBody(user, box);
+      expect(body).toMatchObject({ nextScheduleAt: LATER, nextScheduleNote: '다시 연락' });
+    },
+  );
+
+  it('Given 다음 [바꾸기] When 채워진 내용을 고쳐 씀 Then "다음" 줄과 저장되는 일정 내용이 고친 글이 된다', async () => {
+    const user = userEvent.setup();
+    const box = await review(user, WITH_NOTE);
+    const input = await openNote(user, box);
+    // 영업 코치가 준 문장이 채워져 있고, 비우면 무엇으로 저장되는지 알려 준다.
+    expect(input).toHaveValue(NOTE);
+    expect(within(box).getByTestId('coach-next-note-hint')).toHaveTextContent(
+      '비워 두면 "방문"으로 저장됩니다.',
+    );
+    await user.clear(input);
+    await user.type(input, '샘플 결과 설명 · 두께 요구 다시 확인');
+    expect(nextLine(box)).toHaveTextContent(
+      `${dayLabel(LATER)} 샘플 결과 설명 · 두께 요구 다시 확인 · 방문`,
+    );
+    const body = await saveBody(user, box);
+    expect(body).toMatchObject({
+      nextScheduleAt: LATER,
+      nextScheduleNote: '샘플 결과 설명 · 두께 요구 다시 확인',
+    });
+  });
+
+  it('Given 다음 [바꾸기] When 내용을 비움 Then 할 일 이름으로 돌아가 그 이름이 일정 내용으로 저장된다', async () => {
+    const user = userEvent.setup();
+    const box = await review(user, WITH_NOTE);
+    const input = await openNote(user, box);
+    await user.clear(input);
+    expect(input).toHaveValue('');
+    expect(input).toHaveAttribute('placeholder', '방문');
+    expect(nextLine(box)).toHaveTextContent(`${dayLabel(LATER)} 방문`);
+    expect(within(box).queryByTestId('coach-next-note')).not.toBeInTheDocument();
+    const body = await saveBody(user, box);
+    expect(body).toMatchObject({ nextScheduleAt: LATER, nextScheduleNote: '방문' });
+  });
+
+  it('Given 내용을 고친 적 없음 When 할 일을 다시 연락으로 바꿈 Then 영업 코치가 준 문장은 남고 작은 글의 할 일 이름만 바뀐다', async () => {
+    const user = userEvent.setup();
+    const box = await review(user, WITH_NOTE);
+    const input = await openNote(user, box);
+    await user.click(
+      within(within(box).getByTestId('coach-next-action')).getByRole('radio', {
+        name: '다시 연락',
+      }),
+    );
+    // 메모에서 읽은 날짜는 그 할 일의 것이 아니라 비워지지만(지금 규칙), 내용 문장은 그대로 남는다.
+    expect(nextLine(box)).toHaveTextContent(`${NOTE} · 다시 연락 · 날짜 없음 (메모에서 읽음)`);
+    expect(input).toHaveValue(NOTE);
+    expect(within(box).getByTestId('coach-next-note-hint')).toHaveTextContent(
+      '비워 두면 "다시 연락"으로 저장됩니다.',
+    );
+    const target = addDays(TODAY, 5);
+    await pickCalendarDate(user, 'coach-next-quick', target);
+    const body = await saveBody(user, box);
+    expect(body).toMatchObject({ nextScheduleAt: target, nextScheduleNote: NOTE });
+    expect(body.answers).toContainEqual({
+      questionId: 'NEXT_ACTION',
+      answerId: 'RECONTACT',
+      filledBy: 'AI_CHANGED',
+    });
+  });
+
+  it('Given 할 일 이름만 쓰던 상태(내용 문장 없음) When 할 일을 방문으로 바꿈 Then 일정 내용이 새 할 일 이름을 따른다', async () => {
+    const user = userEvent.setup();
+    const box = await review(user, {
+      answers: [
+        { questionId: 'NEXT_ACTION', answerIds: ['RECONTACT'], quote: '금요일', fill: 'AI' },
+      ],
+      nextSchedule: { actionId: 'RECONTACT', date: LATER, note: null },
+      missingRequired: ['REACTION'],
+    });
+    const input = await openNote(user, box);
+    expect(input).toHaveValue('');
+    expect(input).toHaveAttribute('placeholder', '다시 연락');
+    await user.click(
+      within(within(box).getByTestId('coach-next-action')).getByRole('radio', { name: '방문' }),
+    );
+    expect(input).toHaveAttribute('placeholder', '방문');
+    expect(nextLine(box)).toHaveTextContent('방문 · 날짜 없음');
+    await pickCalendarDate(user, 'coach-next-quick', LATER);
+    const body = await saveBody(user, box);
+    expect(body).toMatchObject({ nextScheduleAt: LATER, nextScheduleNote: '방문' });
+  });
+
+  it('Given 내용을 직접 고쳐 씀 When 할 일을 바꿈 Then 고쳐 쓴 글이 그대로 남아 저장된다', async () => {
+    const user = userEvent.setup();
+    const box = await review(user, WITH_NOTE);
+    const input = await openNote(user, box);
+    await user.clear(input);
+    await user.type(input, '견적 조건 설명');
+    await user.click(
+      within(within(box).getByTestId('coach-next-action')).getByRole('radio', { name: '견적' }),
+    );
+    expect(input).toHaveValue('견적 조건 설명');
+    await pickCalendarDate(user, 'coach-next-quick', LATER);
+    expect(nextLine(box)).toHaveTextContent(`${dayLabel(LATER)} 견적 조건 설명 · 견적`);
+    // 날짜도 내용도 담당자가 고친 것이라 "메모에서 읽음"은 붙지 않는다.
+    expect(nextLine(box)).not.toHaveTextContent('메모에서 읽음');
+    const body = await saveBody(user, box);
+    expect(body).toMatchObject({ nextScheduleAt: LATER, nextScheduleNote: '견적 조건 설명' });
+  });
+
+  it('Given 내용이 글자 상한을 넘음 When 확인 화면 Then 상한과 지금 글자 수를 알리고 저장이 막힌다. 줄이면 저장된다', async () => {
+    const user = userEvent.setup();
+    const box = await review(user, WITH_NOTE);
+    const input = await openNote(user, box);
+    // 다른 일정 내용 칸과 같은 상한(설정 records.noteMaxLength, 없으면 기록 칸의 기본값)을 쓴다.
+    expect(input).toHaveAttribute('maxLength', String(DEFAULT_NOTE_MAX_LENGTH));
+    fireEvent.change(input, { target: { value: '가'.repeat(DEFAULT_NOTE_MAX_LENGTH + 1) } });
+    const alert = within(box).getByTestId('coach-next-note-over');
+    expect(alert).toHaveAttribute('role', 'alert');
+    expect(alert).toHaveTextContent(
+      quickRecordTexts.nextNoteOver(DEFAULT_NOTE_MAX_LENGTH, DEFAULT_NOTE_MAX_LENGTH + 1),
+    );
+    expect(within(box).getByTestId('coach-save')).toBeDisabled();
+    await user.click(within(box).getByTestId('coach-save'));
+    expect(postOutcome).not.toHaveBeenCalled();
+    const fits = '가'.repeat(DEFAULT_NOTE_MAX_LENGTH);
+    fireEvent.change(input, { target: { value: fits } });
+    expect(within(box).queryByTestId('coach-next-note-over')).not.toBeInTheDocument();
+    const body = await saveBody(user, box);
+    expect(body.nextScheduleNote).toBe(fits);
+  });
+
+  it('Given 내용에 전화번호 When 적으면 Then 서버에 보내기 전에 먼저 알리고 저장이 막힌다. 지우면 풀린다', async () => {
+    const user = userEvent.setup();
+    const box = await review(user, WITH_NOTE);
+    const input = await openNote(user, box);
+    await user.clear(input);
+    await user.type(input, '010-0000-0000으로 전화');
+    const alert = within(box).getByTestId('coach-next-note-contact');
+    expect(alert).toHaveAttribute('role', 'alert');
+    expect(alert).toHaveTextContent('전화번호 · 이메일은 빼고 적어 주세요.');
+    expect(alert).toHaveTextContent('일정 내용에는 연락처를 저장하지 않습니다.');
+    expect(within(box).getByTestId('coach-save')).toBeDisabled();
+    await user.click(within(box).getByTestId('coach-save'));
+    expect(postOutcome).not.toHaveBeenCalled();
+    await user.clear(input);
+    await user.type(input, '샘플 결과 전화로 설명');
+    expect(within(box).queryByTestId('coach-next-note-contact')).not.toBeInTheDocument();
+    const body = await saveBody(user, box);
+    expect(body.nextScheduleNote).toBe('샘플 결과 전화로 설명');
+  });
+
+  it('Given 내용에 이메일 When 적으면 Then 먼저 알리고 저장이 막힌다', async () => {
+    const user = userEvent.setup();
+    const box = await review(user, WITH_NOTE);
+    const input = await openNote(user, box);
+    fireEvent.change(input, { target: { value: 'sample@example.com 으로 자료 보내기' } });
+    expect(within(box).getByTestId('coach-next-note-contact')).toBeInTheDocument();
+    expect(within(box).getByTestId('coach-save')).toBeDisabled();
+  });
+
+  it('Given 날짜 없이 할 일과 내용 문장만 읽음 When 그대로 저장 Then 지금 규칙대로 일정 칸(날짜 · 내용)을 보내지 않는다', async () => {
+    const user = userEvent.setup();
+    const box = await review(user, {
+      answers: [
+        { questionId: 'NEXT_ACTION', answerIds: ['SEND_MATERIAL'], quote: '소개서', fill: 'AI' },
+      ],
+      nextSchedule: { actionId: 'SEND_MATERIAL', date: null, note: '회사 소개서 보내기' },
+      missingRequired: ['REACTION'],
+    });
+    expect(nextLine(box)).toHaveTextContent(
+      '회사 소개서 보내기 · 자료 보내기 · 날짜 없음 (메모에서 읽음)',
+    );
+    expect(within(box).getByTestId('coach-next-change')).toHaveTextContent('날짜 잡기');
+    const body = await saveBody(user, box);
+    expect(body).not.toHaveProperty('nextScheduleAt');
+    expect(body).not.toHaveProperty('nextScheduleNote');
+    expect(body.answers).toContainEqual({
+      questionId: 'NEXT_ACTION',
+      answerId: 'SEND_MATERIAL',
+      filledBy: 'AI_CONFIRMED',
+    });
+  });
+
+  it('Given 날짜 없이 내용 문장만 읽음 When [날짜 잡기]로 날짜를 고름 Then 그 날짜와 내용 문장으로 일정이 저장된다', async () => {
+    const user = userEvent.setup();
+    const box = await review(user, {
+      answers: [
+        { questionId: 'NEXT_ACTION', answerIds: ['SEND_MATERIAL'], quote: '소개서', fill: 'AI' },
+      ],
+      nextSchedule: { actionId: 'SEND_MATERIAL', date: null, note: '회사 소개서 보내기' },
+      missingRequired: ['REACTION'],
+    });
+    const input = await openNote(user, box);
+    expect(input).toHaveValue('회사 소개서 보내기');
+    await pickCalendarDate(user, 'coach-next-quick', LATER);
+    expect(nextLine(box)).toHaveTextContent(
+      `${dayLabel(LATER)} 회사 소개서 보내기 · 자료 보내기 (메모에서 읽음)`,
+    );
+    const body = await saveBody(user, box);
+    expect(body).toMatchObject({ nextScheduleAt: LATER, nextScheduleNote: '회사 소개서 보내기' });
+  });
+
+  it('Given 내용 문장에 지운 자리 표시가 남음 When 확인 화면 Then 그대로 보이고 "다음" 줄 아래에 다듬으라고 알리며, 다듬으면 안내가 사라진다', async () => {
+    const user = userEvent.setup();
+    const marked = '[이름] 과장에게 샘플 결과 설명';
+    const box = await review(user, {
+      ...WITH_NOTE,
+      nextSchedule: { actionId: 'VISIT', date: LATER, note: marked },
+    });
+    expect(nextLine(box)).toHaveTextContent(`${dayLabel(LATER)} ${marked} · 방문`);
+    const notice = within(box).getByTestId('coach-next-note-marked');
+    expect(notice).toHaveTextContent(
+      '지운 자리 표시가 남아 있습니다. [바꾸기]로 다듬을 수 있습니다.',
+    );
+    // 안내는 "다음" 줄 바로 아래에 있다.
+    expect(nextLine(box).nextElementSibling).toBe(notice);
+    // 알리기만 하고 막지는 않는다.
+    expect(within(box).getByTestId('coach-save')).toBeEnabled();
+    const input = await openNote(user, box);
+    expect(within(box).getByTestId('coach-next-note-marked')).toHaveTextContent(
+      '지운 자리 표시가 남아 있습니다. 내용 칸에서 다듬을 수 있습니다.',
+    );
+    fireEvent.change(input, { target: { value: '구매 과장에게 샘플 결과 설명' } });
+    expect(within(box).queryByTestId('coach-next-note-marked')).not.toBeInTheDocument();
+    const body = await saveBody(user, box);
+    expect(body.nextScheduleNote).toBe('구매 과장에게 샘플 결과 설명');
+  });
+
+  it('Given 지운 자리 표시가 남은 내용 문장 When 다듬지 않고 저장 Then 받은 글 그대로 일정 내용으로 간다', async () => {
+    const user = userEvent.setup();
+    const marked = '[이름] 과장에게 샘플 결과 설명';
+    const box = await review(user, {
+      ...WITH_NOTE,
+      nextSchedule: { actionId: 'VISIT', date: LATER, note: marked },
+    });
+    const body = await saveBody(user, box);
+    expect(body).toMatchObject({ nextScheduleAt: LATER, nextScheduleNote: marked });
   });
 });
 

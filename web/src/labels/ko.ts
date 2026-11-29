@@ -3492,6 +3492,23 @@ export const quickRecordTexts = {
   nextSetDate: '날짜 잡기',
   nextActionLabel: '다음 할 일',
   nextDateLabel: '다음 일정 날짜',
+  // (#1004, PM 결정 2026-11-29) 다음 일정의 내용: 영업 코치가 메모에서 뽑은 짧은 문장을 제안하고 고쳐 쓸 수 있다.
+  nextNoteLabel: '내용',
+  /** 내용 칸을 비워 두면 고른 할 일 이름이 일정 내용이 된다. '비워 두면 "다시 연락"으로 저장됩니다.' */
+  nextNoteHint: (label: string) => `비워 두면 "${label}"${directionMark(label)} 저장됩니다.`,
+  /**
+   * 일정 내용에 "[이름]"처럼 지운 자리 표시가 남아 있을 때 "다음" 줄 아래 작은 안내.
+   * button = 그 줄의 단추 글("바꾸기" · "날짜 잡기"). 칸이 이미 열려 있으면 null.
+   */
+  nextNotePlaceholder: (button: string | null) =>
+    button
+      ? `지운 자리 표시가 남아 있습니다. [${button}]로 다듬을 수 있습니다.`
+      : '지운 자리 표시가 남아 있습니다. 내용 칸에서 다듬을 수 있습니다.',
+  nextNoteOver: (max: number, used: number) =>
+    `일정 내용은 ${max}자까지입니다(지금 ${used}자). 줄인 뒤 저장해 주세요.`,
+  /** 일정 내용에 전화번호 · 이메일이 있을 때(제목은 contactAlertTitle을 같이 쓴다). */
+  nextNoteContactBody:
+    '일정 내용에는 연락처를 저장하지 않습니다. 연락처는 영업 단계 카드의 "상대 담당자 연락처"에 적어 주세요.',
   missingTitle: '빠진 것 · 눌러서 채우거나 ×로 건너뛰기',
   skip: '이 질문 건너뛰기',
   skipMark: '×',
