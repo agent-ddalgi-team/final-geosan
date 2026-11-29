@@ -393,16 +393,20 @@ describe('#1011 표는 5줄 높이로 보이고 나머지 줄은 표 안에서 �
     expect(box().style.maxHeight).toBe(`${closed}px`);
   });
 
-  it('Given 7번째 줄(상자 아래쪽) When 일정 잡기 칸을 폄 Then 상자 높이는 그대로이고 펴진 줄이 보이게 상자 안에서만 넘긴다', async () => {
+  it('Given 7번째 줄(상자 아래쪽) When 일정 잡기 칸을 폄 Then 펴진 줄이 다 들어오게 상자가 커지고 그 줄이 보이게 상자 안에서만 넘기며, 닫으면 5줄 높이로 돌아온다', async () => {
     fakeLayout();
     renderTable({ companies: many(8) });
     const height = HEAD + SHOWN * LINE;
     const seventh = rowNamed('가상06');
     await userEvent.click(within(seventh).getByTestId('dashboard-progress-schedule-button'));
     expect(seventh).toHaveAttribute('data-editing', 'true');
-    expect(box().style.maxHeight).toBe(`${height}px`);
-    // 펴진 줄: 위 = 30 + 6 × 40 = 270, 아래 = 270 + 240 = 510. 상자(230)보다 줄(240)이 길어 윗부분을 제목 줄 바로 아래에 맞춘다.
+    // 펴진 줄(240)이 5줄 높이(200)보다 길다. 상자를 제목 줄 + 그 줄만큼 키워 칸 아랫부분이 잘리지 않게 한다.
+    expect(box().style.maxHeight).toBe(`${HEAD + OPEN_LINE}px`);
+    expect(box().style.maxHeight).not.toBe(`${height}px`);
+    // 펴진 줄: 위 = 30 + 6 × 40 = 270. 윗부분을 제목 줄 바로 아래에 맞춘다.
     expect(box().scrollTop).toBe(6 * LINE);
+    await userEvent.click(within(seventh).getByTestId('schedule-quick-cancel'));
+    expect(box().style.maxHeight).toBe(`${height}px`);
   });
 
   it('Given 화면을 그리지 않는 환경(잰 높이 0) When 8곳 Then 높이를 묶지 않고 줄을 모두 보인다(안내 · 초점도 붙이지 않는다)', () => {

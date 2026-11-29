@@ -136,6 +136,19 @@ function shownHeight(box: HTMLElement, count: number): number {
   return (head?.offsetHeight ?? 0) + lines.reduce((sum, line) => sum + line.offsetHeight, 0);
 }
 
+/**
+ * 상자에 줄 높이. 보통은 제목 줄 + 앞 줄들이지만, 펴진 일정 잡기 칸이 그보다 길면 그 줄이 다 보일 만큼
+ * 키운다(아래쪽 줄에서 폈을 때 칸 아랫부분이 상자에 잘리지 않게, #1011). 못 쟀으면 0.
+ */
+function wantedHeight(box: HTMLElement, rowsShown: number): number {
+  const base = shownHeight(box, rowsShown);
+  if (base <= 0) return 0;
+  const line = box.querySelector<HTMLElement>('tr[data-editing="true"]');
+  if (!line) return base;
+  const head = box.querySelector<HTMLElement>('thead')?.offsetHeight ?? 0;
+  return Math.max(base, head + line.offsetHeight);
+}
+
 const td: CSSProperties = {
   padding: '12px 10px',
   borderBottom: `1px solid ${colors.borderSecondary}`,
@@ -199,7 +212,7 @@ export default function ProgressTable({
       return undefined;
     }
     const measure = () => {
-      const height = shownHeight(box, rowsShown);
+      const height = wantedHeight(box, rowsShown);
       // 좁은 화면에서 상자 아래에 가로 넘김 막대가 생기면 그 두께만큼 더한다(막대가 5번째 줄을 가리지 않게).
       const bar = Math.max(0, box.offsetHeight - box.clientHeight);
       // 잰 값이 0이면 높이를 묶지 않는다: 줄이 가려지는 것보다 길게 보이는 편이 낫다.
@@ -219,7 +232,7 @@ export default function ProgressTable({
     if (!box || editing === null || boxHeight === null) return;
     // 방금 편 줄 때문에 상자 높이가 바뀌는 중이면(앞 5줄 안에서 폄) 새 높이가 적용된 뒤에 맞춘다.
     const bar = Math.max(0, box.offsetHeight - box.clientHeight);
-    if (shownHeight(box, rowsShown) + bar !== boxHeight) return;
+    if (wantedHeight(box, rowsShown) + bar !== boxHeight) return;
     const line = box.querySelector<HTMLElement>('tr[data-editing="true"]');
     if (!line) return;
     const headHeight = box.querySelector<HTMLElement>('thead')?.offsetHeight ?? 0;
