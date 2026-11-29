@@ -22,6 +22,16 @@ cd web && npm ci && cd ..
 
 아래 명령은 모두 `.venv`가 활성화되어 `python`이 3.12 가상환경을 가리킨다는 전제입니다(활성화하지 않으면 `.venv/bin/python -m …`).
 
+### 기존 거래처 후보의 재무정보 가져오기
+
+저장소 루트의 `.env`에 금융위 기업기본정보 `FSC_CORP_BASIC_SERVICE_KEY`, 금융위 기업재무정보 `FSC_FINANCIAL_SERVICE_KEY`, 금감원 `OPENDART_API_KEY`를 설정한 뒤 실행합니다. 공공데이터포털에서 금융위 두 서비스의 활용 승인을 각각 받아야 합니다. 포털에 같은 인증키가 표시되면 금융위 두 변수에 같은 값을 넣습니다.
+
+```sh
+geosan fetch-financials
+```
+
+Windows PowerShell에서 가상환경을 활성화하지 않았다면 `.\.venv\Scripts\geosan.exe fetch-financials`를 실행합니다. 다른 DB를 쓰고 있으면 서버와 같은 `GEOSAN_DB_PATH`를 터미널 환경 변수로 지정합니다. 공개 신규 후보의 상호·주소 또는 사업자번호를 대조하고 최근 3개 연간 결산을 조회합니다. 확인된 금액은 DB와 같은 폴더의 `<DB 이름>.annual-revenue.json`에 저장됩니다(예: `data/geosan.annual-revenue.json`). 상세 화면을 새로고침하면 확인된 항목과 출처가 보입니다. 재무 결과 파일과 `.env`는 커밋에 올리지 않습니다.
+
 ## 2. 명령 (운영 안내서의 기준, 계약 C8)
 
 `geosan <명령>` 또는 `python -m geosan <명령>`. 모든 명령은 끝에 쉬운 한국어 요약 한 줄과 종료 코드(0 성공, 1 입력 오류, 2 실행 실패)를 냅니다. `--help`는 한국어입니다.

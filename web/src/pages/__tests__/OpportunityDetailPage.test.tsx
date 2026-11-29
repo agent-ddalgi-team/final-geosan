@@ -128,6 +128,95 @@ describe('OpportunityDetailPage', () => {
     });
   });
 
+  it('거래처 후보 상세에 연매출, 결산연도, 출처 링크를 표시한다', async () => {
+    const sourceUrl = 'https://dart.fss.or.kr/dsaf001/main.do?rcpNo=20260401000661';
+    mockedGet.mockResolvedValue(
+      reply({
+        ...base,
+        header: { ...base.header, purpose: 'NEW_PROPOSAL' },
+        annualRevenue: {
+          amountKrw: '39234035756',
+          fiscalYear: 2025,
+          sourceName: 'DART 공시 원문',
+          sourceUrl,
+        },
+      }),
+    );
+    renderPage();
+    const section = within(await screen.findByRole('region', { name: '연매출' }));
+    expect(section.getByText('39,234,035,756원')).toBeInTheDocument();
+    expect(section.getByText('2025년 결산')).toBeInTheDocument();
+    expect(section.getByRole('link', { name: /DART 공시 원문/ })).toHaveAttribute(
+      'href',
+      sourceUrl,
+    );
+  });
+
+  it.each([
+    [1250, '약 1,250명'],
+    [0, '종업원 수 미확인'],
+  ])('팩토리온 공장 종업원 수 %i와 자료 기준일을 표시한다', async (employeeCount, label) => {
+    mockedGet.mockResolvedValue(
+      reply({
+        ...base,
+        header: {
+          ...base.header,
+          purpose: 'NEW_PROPOSAL',
+          isVirtual: false,
+          factoryProfile: {
+            rawMaterials: null,
+            employeeCount,
+            scale: null,
+            fileDate: '2026-10-31',
+          },
+        },
+      }),
+    );
+    renderPage();
+    const section = within(await screen.findByRole('region', { name: '팩토리온 공장 종업원 수' }));
+    expect(section.getByText(label)).toBeInTheDocument();
+    expect(section.getByText('2026-10-31 자료 기준')).toBeInTheDocument();
+  });
+
+  it('확인한 매출이 없는 거래처 후보에는 매출 미확인이라고 표시한다', async () => {
+    mockedGet.mockResolvedValue(
+      reply({ ...base, header: { ...base.header, purpose: 'NEW_PROPOSAL' }, annualRevenue: null }),
+    );
+    renderPage();
+    const section = within(await screen.findByRole('region', { name: '연매출' }));
+    expect(section.getByText('매출 미확인')).toBeInTheDocument();
+    expect(section.queryByRole('link')).not.toBeInTheDocument();
+  });
+
+  it('확인된 재무 항목별로 원화 금액, 결산연도, 구분, 출처를 표시한다', async () => {
+    const sourceUrl = 'https://www.data.go.kr/data/15043459/openapi.do';
+    mockedGet.mockResolvedValue(
+      reply({
+        ...base,
+        header: { ...base.header, purpose: 'NEW_PROPOSAL' },
+        financialMetrics: {
+          operatingProfit: {
+            amountKrw: '-1234567',
+            fiscalYear: 2025,
+            sourceName: '금융위원회 기업 재무정보',
+            sourceUrl,
+            statementScope: 'OFS',
+          },
+          netIncome: null,
+          totalAssets: null,
+          totalLiabilities: null,
+        },
+      }),
+    );
+    renderPage();
+    const section = within(await screen.findByRole('region', { name: '재무정보' }));
+    expect(section.getByText('영업이익')).toBeInTheDocument();
+    expect(section.getByText('-1,234,567원')).toBeInTheDocument();
+    expect(section.getByText(/2025년 결산 · 개별/)).toBeInTheDocument();
+    expect(section.getByRole('link', { name: /금융위원회/ })).toHaveAttribute('href', sourceUrl);
+    expect(section.getAllByText('미확인')).toHaveLength(3);
+  });
+
   it('서버가 검토사항을 주면 "2. 통화에서 확인할 것"이 읽기 전용 목록으로 보이고 줄마다의 체크·단추는 없다 (#674)', async () => {
     mockedGet.mockResolvedValueOnce(
       reply({
