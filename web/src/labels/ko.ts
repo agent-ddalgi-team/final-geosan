@@ -1215,8 +1215,10 @@ export const listTable = {
     `영업 단계 ${label} (${total}단계 중 ${at}단계)`,
   /** 보류 · 거절은 네 칸 밖이다. "영업 단계 보류" */
   stageStepsOutside: (label: string) => `영업 단계 ${label}`,
-  /** "세부 · 수요 확인" */
-  subStep: (label: string) => `세부 · ${label}`,
+  /** "└ 수요 확인"(#1028, 예전 "세부 · 수요 확인"). 위 단계 칸에서 이어진다는 표시만. */
+  subStep: (label: string) => `└ ${label}`,
+  /** 세부 단계 줄을 읽어 줄 때. "세부 단계 수요 확인" */
+  subStepAria: (label: string) => `세부 단계 ${label}`,
   /**
    * 관심 기업 줄 오른쪽. "다음 일정 12/1 · 전화"(할 일 글이 없으면 날짜만).
    * 지난 일정은 영업 홈과 같은 말("지난 일정 11/21", dashboardTexts.tableOverdue)을 쓴다.
