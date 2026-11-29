@@ -6,6 +6,7 @@
 """
 
 import hashlib
+from datetime import date, timedelta
 from decimal import Decimal
 
 import pytest
@@ -23,12 +24,17 @@ from geosan.evidence.transfer import TransferLog
 from geosan.opportunity.models import Customer, Opportunity, RelationHistory, Signal
 from geosan.questions.models import ConfirmationQuestion
 from geosan.records.models import (
+    AnalysisFeedback,
     Bookmark,
+    ContactPerson,
+    ContactReveal,
+    DayMemo,
     LearnedFact,
     MemoFact,
     Note,
     Outcome,
     OutcomeAnswer,
+    PreferenceApproval,
 )
 from geosan.storage.base import new_id, utcnow
 from geosan.storage.session import session_scope
@@ -191,6 +197,92 @@ def test_copy_clears_learned_and_memo_facts_too(recorded, tmp_path):
     assert _fact_counts(source) == (1, 2)
     assert "알아낸 것 올리기 결정: 1건" in result.output
     assert "메모에서 올린 글: 2건" in result.output
+
+
+LATER_TABLES = (ContactReveal, ContactPerson, DayMemo, AnalysisFeedback, PreferenceApproval)
+
+
+def _later_counts(db_path):
+    with session_scope(db_path) as session:
+        return tuple(
+            session.scalar(select(func.count()).select_from(model)) for model in LATER_TABLES
+        )
+
+
+def test_copy_clears_the_record_tables_added_after_the_command(recorded, tmp_path):
+    """Given 상대 담당자 연락처(가상)·그 열람 기록·달력 메모·분석 피드백·켜진 선호 승인이 있는 DB
+    / When copy-without-records / Then 사본에서는 다섯 표가 모두 0행이고 표별 건수가 출력되며,
+    원본은 그대로다(#1012 — 시험으로 적은 연락처·메모·승인이 배포 서버로 넘어가던 문제)."""
+    source = recorded["db"]
+    now = utcnow()
+    common = {"created_by": "park-lee", "is_virtual": True}
+    with session_scope(source) as session:
+        contact_id = new_id("cp")
+        session.add(
+            ContactPerson(
+                contact_id=contact_id,
+                opp_id=recorded["free"],
+                person_name="가상담당",
+                role="구매팀",
+                phone="000-0000-0000",
+                retain_until=date(2027, 11, 29),
+                version=1,
+                **common,
+            )
+        )
+        session.add(
+            ContactReveal(
+                reveal_id=new_id("cr"),
+                opp_id=recorded["free"],
+                contact_id=contact_id,
+                staff_key="park-lee",
+                **common,
+            )
+        )
+        session.add(
+            DayMemo(
+                memo_id=new_id("dm"),
+                day=date(2026, 12, 1),
+                text="가상: 팀 회의",
+                staff_key="park-lee",
+                **common,
+            )
+        )
+        session.add(
+            AnalysisFeedback(
+                feedback_id=new_id("af"),
+                input_hash="0" * 64,
+                prompt_version="virtual-test",
+                response={"lines": []},
+                **common,
+            )
+        )
+        session.add(
+            PreferenceApproval(
+                pref_id=new_id("pf"),
+                kind="PROCESS",
+                process_code="ZN_PLATING",
+                approved_by="choi-pm",
+                approved_at=now,
+                expires_at=now + timedelta(days=30),
+                basis={},
+                **common,
+            )
+        )
+    assert _later_counts(source) == (1, 1, 1, 1, 1)
+    target = tmp_path / "deploy.db"
+    result = runner.invoke(app, ["copy-without-records", "--to", str(target)])
+    assert result.exit_code == 0, result.output
+    assert _later_counts(target) == (0, 0, 0, 0, 0)
+    assert _later_counts(source) == (1, 1, 1, 1, 1)
+    for label in (
+        "연락처 열람 기록",
+        "상대 담당자 연락처",
+        "달력 메모",
+        "영업 분석 피드백",
+        "담당자 선호 승인",
+    ):
+        assert f"{label}: 1건" in result.output, label
 
 
 def test_copy_resets_call_signal_relation_and_reply(recorded, tmp_path, monkeypatch):
