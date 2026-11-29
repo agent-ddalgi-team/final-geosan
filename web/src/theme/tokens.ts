@@ -497,6 +497,27 @@ export const detailLayout = {
   smallFont: 12.5,
 } as const;
 
+/**
+ * 담당자 근거(#997, PM 결정 2026-11-29): 통화 · 메일 · 대면에서 듣거나 메모에서 뽑아 담당자가 확인해 올린 것.
+ * 공식 자료 근거(등급이 붙는 줄)와 가르려고 연보라 계열을 쓴다. 색만으로 가르지 않는다:
+ * 줄마다 "담당자 확인" · "담당자가 고침" 꼬리표 글이 늘 붙는다. 글자가 올라가는 조합은 대비 4.5:1 이상.
+ */
+export const staffFact = {
+  /** 한눈에 갈래 이름표("통화로 알아낸 것")와 줄 끝 꼬리표("담당자 확인"). */
+  label: { bg: accent.softDeep, fg: accent.text },
+  /** "담당자가 확인한 것" 묶음 제목 띠와 묻는 상자("이번에 알아낸 것")의 바탕 · 테두리. */
+  bandBg: accent.soft,
+  bandBorder: accent.border,
+  /** 묶음 안 줄 사이 나눔 줄. */
+  rowLine: accent.border,
+  /** 줄 이름("지금 도금 방식") 글자색과 그 칸 폭. */
+  name: accent.text,
+  nameWidth: 96,
+  /** 활동 이력에서 "기록 보기 →"로 간 줄을 잠깐 강조하는 바탕과 테두리. */
+  flashBg: accent.soft,
+  flashBorder: accent.bright,
+} as const;
+
 /** Ant Design ConfigProvider에 넘기는 테마(#972 보라 톤). */
 export const antdTheme: ThemeConfig = {
   token: {

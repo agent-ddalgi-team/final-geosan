@@ -6,6 +6,9 @@
 // #996(PM 결정 2026-11-29): "한눈에"와 한 블록(카드 하나) 안에 놓인다. 카드 틀은 블록이 그리고 이 부품은 큰 제목과 줄만 그린다.
 // 줄 머리의 갈래 이름("제품" · "소재" · "납품실적")은 이름표로 떼어 왼쪽에 보이고, 줄마다 id가 있어
 // "한눈에" 핵심 줄의 "○○ 근거 ↓"가 그 줄로 스크롤 · 초점을 옮긴다.
+// #997(PM 결정 2026-11-29): 공식 자료 근거 줄들 아래에 "담당자가 확인한 것" 묶음(`StaffFacts.tsx`)이 따로 놓인다.
+// 묶음은 상세 화면이 만들어 넘긴다(staffFacts). 공식 근거 줄은 그대로다(읽기만 한다).
+import type { ReactNode } from 'react';
 import type { DetailHeader, EvidenceView, Reasons, ScoreItemView } from '../../api/types';
 import {
   certaintyLabels,
@@ -159,6 +162,8 @@ export interface WhyThisCompanyProps {
   reasons: Reasons;
   scoreItems?: ScoreItemView[];
   evidence: EvidenceView[];
+  /** #997 공식 근거 아래에 놓일 "담당자가 확인한 것" 묶음. 줄이 없으면 그 부품이 아무것도 그리지 않는다. */
+  staffFacts?: ReactNode;
 }
 
 export default function WhyThisCompany({
@@ -166,6 +171,7 @@ export default function WhyThisCompany({
   reasons,
   scoreItems,
   evidence,
+  staffFacts,
 }: WhyThisCompanyProps) {
   const lines = reasonLinesOf(scoreItems, evidence);
   const usedIds = new Set(lines.flatMap((row) => row.evidence.map((item) => item.evidenceId)));
@@ -334,6 +340,7 @@ export default function WhyThisCompany({
           </p>
         </>
       ) : null}
+      {staffFacts}
     </section>
   );
 }

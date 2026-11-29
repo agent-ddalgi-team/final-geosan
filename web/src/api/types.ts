@@ -811,6 +811,56 @@ export interface DetailRecords {
   callPrep?: CallPrepNote | null;
   /** #771 전달 사항(확인 전이 먼저, 최근 것부터 최대 10개). 옛 응답에는 없다. */
   handoffs?: HandoffNote[];
+  /** #997 통화로 알아낸 것(단계별 사실 질문의 지금 답)과 기업 정보에 올릴지에 대한 담당자 결정. 옛 응답에는 없다. */
+  learnedFacts?: LearnedFactView[];
+  /** #997 메모 글에서 뽑아 담당자가 확인해 올린 사실(지금 올라 있는 것만). 옛 응답에는 없다. */
+  memoFacts?: MemoFactView[];
+}
+
+/** #997 알아낸 것을 기업 정보에 올릴지에 대한 담당자 결정(C0 learnedFactDecision). 결정 전은 null. */
+export type LearnedFactDecision = 'SHOWN' | 'HIDDEN';
+
+/**
+ * #997 통화로 알아낸 것 한 줄(상세 records.learnedFacts, `POST /learned-facts` 응답).
+ * answerId·answer는 기업 정보에 보일 값(담당자가 고쳤으면 고친 보기), heardAnswerId·heardAnswer는 통화에서 들은 답 그대로다.
+ */
+export interface LearnedFactView {
+  questionId: string;
+  question: string;
+  /** 질문 파일의 짧은 이름(예: "지금 도금 방식"). 없으면 null. */
+  keyword?: string | null;
+  answerId: string;
+  answer: string;
+  corrected?: boolean;
+  heardAnswerId: string;
+  heardAnswer: string;
+  /** 그 답을 들은 접촉 날짜(YYYY-MM-DD). */
+  day: string;
+  method?: ContactMethod | null;
+  /** 그 접촉의 활동 이력 줄 번호(/activity의 recordKind OUTCOME 줄 recordId와 같은 값). */
+  recordId: string;
+  staffKey: string;
+  staffName?: string | null;
+  decision?: LearnedFactDecision | null;
+  decidedAt?: string | null;
+  decidedBy?: string | null;
+}
+
+/** #997 메모 글에서 뽑아 담당자가 확인해 올린 사실 한 줄(상세 records.memoFacts, `POST /memo-facts` 응답). */
+export interface MemoFactView {
+  factKey: string;
+  text: string;
+  /** 근거 메모의 활동 이력 줄 종류와 번호(/activity의 recordKind·recordId와 같은 값). */
+  sourceRecordKind: 'NOTE' | 'OUTCOME';
+  sourceRecordId: string;
+  /** 근거 기록의 날짜(YYYY-MM-DD). */
+  day: string;
+  /** 지금 글이 처음 올린 글과 다르면 true. */
+  edited?: boolean;
+  /** 마지막으로 정한 담당자. */
+  staffKey: string;
+  staffName?: string | null;
+  decidedAt: string;
 }
 
 /** #771 전달 사항 한 행. from·to는 담당자 키(화면은 담당자 목록 이름으로 바꿔 보인다). */
