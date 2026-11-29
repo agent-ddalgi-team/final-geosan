@@ -2,21 +2,24 @@
 // tests/unit/u7/test_dashboard_progress.py). 회사 이름은 모두 가상이다.
 // #983: 다음 일정 칸의 [일정 잡기]·[바꾸기]와 카드 머리 아래 작은 단계 칸 자리. 저장 요청은 가짜로 바꾼 확인이며
 // 실제 서버 연결 확인이 아니다(저장 본문 · 실패 안내는 schedule/__tests__/ScheduleQuickEdit.test.tsx).
-import { render, screen, within } from '@testing-library/react';
+// #1011(PM 결정 2026-11-29): 표는 5줄 높이 + 표 안에서 넘겨 보기. 이 시험 환경(jsdom)은 화면을 그리지 않아 줄 높이가
+// 늘 0이므로, 높이를 재는 시험은 줄 높이(offsetHeight)를 흉내 낸 값으로 확인한다(실제 브라우저에서 본 것이 아니다).
+import { act, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router-dom';
-import ProgressTable, {
-  STAGE_COLORS,
-  TABLE_SHOWN,
-  lastContactText,
-  tableRows,
-} from '../ProgressTable';
+import ProgressTable, { STAGE_COLORS, lastContactText, tableRows } from '../ProgressTable';
 import type { Dashboard, ProgressCompany } from '../../../api/dashboardTypes';
 import { getSalesQuestions } from '../../../api/client';
 import { FrameContext } from '../../frame/FrameContext';
 import { resetScheduleQuestions } from '../../schedule/scheduleKinds';
 import { dashboardTexts } from '../../../labels/ko';
-import { choiceChip, colors, homePalette, tagPalette } from '../../../theme/tokens';
+import {
+  choiceChip,
+  colors,
+  homePalette,
+  homeProgressTable,
+  tagPalette,
+} from '../../../theme/tokens';
 
 // 바로 일정 잡기 칸이 종류 목록을 만들려고 질문 파일을 읽는다. 여기서는 응답이 오지 않게 막아 둔다(대면·전화·메일만 보임).
 vi.mock('../../../api/client', async (importOriginal) => ({
@@ -83,11 +86,12 @@ const companies: Dashboard['progressCompanies'] = {
 
 function renderTable(props: Partial<React.ComponentProps<typeof ProgressTable>> = {}): {
   onClearStage: ReturnType<typeof vi.fn>;
+  unmount: () => void;
 } {
   const onClearStage = vi.fn();
   // 표가 받는 담당자 값과 공통 틀 값은 영업 홈에서 늘 같이 간다(기록할 수 없으면 둘 다 없음).
   const staffKey = props.staffKey === undefined ? 'park-lee' : props.staffKey;
-  render(
+  const view = render(
     <MemoryRouter>
       <FrameContext.Provider
         value={{
@@ -110,7 +114,7 @@ function renderTable(props: Partial<React.ComponentProps<typeof ProgressTable>> 
       </FrameContext.Provider>
     </MemoryRouter>,
   );
-  return { onClearStage };
+  return { onClearStage, unmount: view.unmount };
 }
 
 function rowTexts(): string[][] {
@@ -190,18 +194,265 @@ it('조건에 맞는 회사가 없으면 빈 안내 한 줄', async () => {
   );
 });
 
-it(`${TABLE_SHOWN}곳을 넘으면 앞 ${TABLE_SHOWN}곳만 보이고 [모두 보기]로 편 뒤 [접기]로 접는다`, async () => {
-  const many = Array.from({ length: TABLE_SHOWN + 3 }, (_, index) =>
-    company({ oppId: `m${index}`, customerName: `가상${String(index).padStart(2, '0')}` }),
-  );
-  renderTable({ companies: { IN_CONTACT: many } });
-  expect(screen.getAllByTestId('dashboard-progress-row')).toHaveLength(TABLE_SHOWN);
-  const toggle = screen.getByTestId('dashboard-progress-show-all');
-  expect(toggle).toHaveTextContent(`모두 보기 (${TABLE_SHOWN + 3}곳)`);
-  await userEvent.click(toggle);
-  expect(screen.getAllByTestId('dashboard-progress-row')).toHaveLength(TABLE_SHOWN + 3);
-  await userEvent.click(screen.getByTestId('dashboard-progress-show-all'));
-  expect(screen.getAllByTestId('dashboard-progress-row')).toHaveLength(TABLE_SHOWN);
+describe('#1011 표는 5줄 높이로 보이고 나머지 줄은 표 안에서 넘겨 본다', () => {
+  const SHOWN = homeProgressTable.rowsShown;
+  // 흉내 낸 높이(px): 제목 줄 30, 보통 줄 40, "멈춘 회사" 꼬리표가 붙은 줄 46, 일정 잡기 칸이 펴진 줄 240.
+  const HEAD = 30;
+  const LINE = 40;
+  const STALLED_LINE = 46;
+  const OPEN_LINE = 240;
+  const realOffsetHeight = Object.getOwnPropertyDescriptor(HTMLElement.prototype, 'offsetHeight');
+  const realOffsetTop = Object.getOwnPropertyDescriptor(HTMLElement.prototype, 'offsetTop');
+  const realClientHeight = Object.getOwnPropertyDescriptor(Element.prototype, 'clientHeight');
+
+  function lineHeight(element: HTMLElement): number {
+    if (element.tagName === 'THEAD') return HEAD;
+    if (element.tagName !== 'TR' || element.parentElement?.tagName !== 'TBODY') return 0;
+    if (element.querySelector('[data-testid="schedule-quick-edit"]')) return OPEN_LINE;
+    return element.getAttribute('data-stalled') === 'true' ? STALLED_LINE : LINE;
+  }
+
+  /** 화면이 그려진 것처럼 줄 높이 · 줄 위치 · 상자 안쪽 높이를 흉내 낸다(끝나면 afterEach가 되돌린다). */
+  function fakeLayout() {
+    Object.defineProperty(HTMLElement.prototype, 'offsetHeight', {
+      configurable: true,
+      get(this: HTMLElement) {
+        return lineHeight(this);
+      },
+    });
+    // 줄의 위치 = 제목 줄 + 앞 줄들의 높이(표 맨 위에서부터).
+    Object.defineProperty(HTMLElement.prototype, 'offsetTop', {
+      configurable: true,
+      get(this: HTMLElement) {
+        if (this.tagName !== 'TR' || this.parentElement?.tagName !== 'TBODY') return 0;
+        let top = HEAD;
+        for (let line = this.previousElementSibling; line; line = line.previousElementSibling) {
+          top += lineHeight(line as HTMLElement);
+        }
+        return top;
+      },
+    });
+    // 상자 안쪽 높이 = 묶은 높이(가로 넘김 막대는 없다고 본다).
+    Object.defineProperty(Element.prototype, 'clientHeight', {
+      configurable: true,
+      get(this: HTMLElement) {
+        return Number.parseFloat(this.style?.maxHeight ?? '') || 0;
+      },
+    });
+  }
+
+  afterEach(() => {
+    if (realOffsetHeight) {
+      Object.defineProperty(HTMLElement.prototype, 'offsetHeight', realOffsetHeight);
+    }
+    if (realOffsetTop) Object.defineProperty(HTMLElement.prototype, 'offsetTop', realOffsetTop);
+    if (realClientHeight)
+      Object.defineProperty(Element.prototype, 'clientHeight', realClientHeight);
+    vi.unstubAllGlobals();
+  });
+
+  /** 가상 회사 count곳(접촉 칸). 이름 순으로 줄이 선다. 첫 곳만 내 담당(마지막 접촉을 내가 적음). */
+  function many(count: number, over: Record<number, Partial<ProgressCompany>> = {}) {
+    return {
+      IN_CONTACT: Array.from({ length: count }, (_, index) =>
+        company({
+          oppId: `m${index}`,
+          customerName: `가상${String(index).padStart(2, '0')}`,
+          ...over[index],
+        }),
+      ),
+    };
+  }
+  const box = () => screen.getByTestId('dashboard-progress-scroll');
+  const rowNamed = (name: string) =>
+    screen.getByRole('link', { name }).closest('tr') as HTMLElement;
+
+  it(`Given 줄 높이를 잴 수 있는 화면에 8곳 When 표를 그림 Then 줄 8개가 모두 있고 상자 높이는 제목 줄 + 앞 ${SHOWN}줄, 아래에 "나머지 3곳" 안내가 보인다`, () => {
+    fakeLayout();
+    renderTable({ companies: many(8) });
+    expect(screen.getAllByTestId('dashboard-progress-row')).toHaveLength(8);
+    expect(box().style.maxHeight).toBe(`${HEAD + SHOWN * LINE}px`);
+    expect(box().style.overflowY).toBe('auto');
+    // 가로로 좁을 때 옆으로 넘기는 것은 그대로다.
+    expect(box().style.overflowX).toBe('auto');
+    expect(within(box()).getByRole('table').style.minWidth).toBe('560px');
+    expect(screen.getByTestId('dashboard-progress-scroll-hint')).toHaveTextContent(
+      /^아래로 넘기면 나머지 3곳이 보입니다$/,
+    );
+    // 표 아래 안내는 표 상자 다음에 온다.
+    expect(
+      box().compareDocumentPosition(screen.getByTestId('dashboard-progress-scroll-hint')) &
+        Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+  });
+
+  it('Given 11곳(전에는 앞 8곳만 그렸다) When 표를 그림 Then 11줄이 모두 있고 [모두 보기] · [접기] 단추는 없으며 "나머지 6곳" 안내가 보인다', () => {
+    // 바뀐 동작(PM 결정 2026-11-29 #1011): 전에는 "8곳을 넘으면 앞 8곳만 보이고 [모두 보기]로 편 뒤 [접기]로 접는다"였다.
+    fakeLayout();
+    renderTable({ companies: many(11) });
+    expect(screen.getAllByTestId('dashboard-progress-row')).toHaveLength(11);
+    expect(screen.getByTestId('dashboard-progress-table-count')).toHaveTextContent('11곳');
+    expect(screen.queryByTestId('dashboard-progress-show-all')).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /모두 보기/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: '접기' })).not.toBeInTheDocument();
+    expect(box().style.maxHeight).toBe(`${HEAD + SHOWN * LINE}px`);
+    expect(screen.getByTestId('dashboard-progress-scroll-hint')).toHaveTextContent(
+      /^아래로 넘기면 나머지 6곳이 보입니다$/,
+    );
+  });
+
+  it('Given 줄마다 높이가 다름(멈춘 회사 꼬리표) When 표를 그림 Then 고정 값이 아니라 앞 5줄을 실제로 잰 높이를 쓴다', () => {
+    fakeLayout();
+    // 멈춘 회사 2곳이 맨 위로 온다(높이 46). 나머지 앞 3줄은 40.
+    renderTable({ companies: many(7, { 5: { stalled: true }, 6: { stalled: true } }) });
+    expect(rowTexts().map((row) => row[0])[0]).toBe('가상05멈춘 회사');
+    expect(box().style.maxHeight).toBe(`${HEAD + 2 * STALLED_LINE + 3 * LINE}px`);
+  });
+
+  it('Given 좁은 화면이라 상자 아래에 가로 넘김 막대(두께 15)가 있음 When 표를 그림 Then 막대 두께만큼 높이를 더해 5번째 줄이 가려지지 않는다', () => {
+    fakeLayout();
+    // 상자의 바깥 높이 = 안쪽 높이 + 가로 넘김 막대 15.
+    Object.defineProperty(HTMLElement.prototype, 'offsetHeight', {
+      configurable: true,
+      get(this: HTMLElement) {
+        return this.getAttribute('data-testid') === 'dashboard-progress-scroll'
+          ? this.clientHeight + 15
+          : lineHeight(this);
+      },
+    });
+    renderTable({ companies: many(8) });
+    expect(box().style.maxHeight).toBe(`${HEAD + SHOWN * LINE + 15}px`);
+  });
+
+  it(`Given ${SHOWN}곳 이하 When 표를 그림 Then 높이를 묶지 않고 안내 글 · 초점 · 이름도 없다(전과 같은 모습)`, () => {
+    fakeLayout();
+    renderTable({ companies: many(SHOWN) });
+    expect(screen.getAllByTestId('dashboard-progress-row')).toHaveLength(SHOWN);
+    expect(box().style.maxHeight).toBe('');
+    expect(box().style.overflowY).toBe('');
+    expect(box()).not.toHaveAttribute('tabindex');
+    expect(box()).not.toHaveAttribute('role');
+    expect(box()).not.toHaveAttribute('aria-label');
+    expect(screen.queryByTestId('dashboard-progress-scroll-hint')).not.toBeInTheDocument();
+  });
+
+  it(`Given ${SHOWN}곳을 넘음 When 표를 그림 Then 표 상자는 키보드로 넘길 수 있고(초점) 이름이 있으며, 제목 줄은 위에 붙어 카드 바탕색으로 덮인다`, () => {
+    fakeLayout();
+    renderTable({ companies: many(6) });
+    expect(box()).toHaveAttribute('tabindex', '0');
+    expect(screen.getByRole('region', { name: dashboardTexts.tableScrollLabel })).toBe(box());
+    expect(dashboardTexts.tableScrollLabel).toBe('진행 중인 회사 목록, 아래로 넘겨 더 보기');
+    const heads = within(box()).getAllByRole('columnheader');
+    expect(heads).toHaveLength(5);
+    for (const head of heads) {
+      expect(head).toHaveStyle({ position: 'sticky', top: '0px', background: colors.bgContainer });
+    }
+    expect(screen.getByTestId('dashboard-progress-scroll-hint')).toHaveTextContent('나머지 1곳');
+  });
+
+  it('Given 7곳 가운데 내 담당 1곳 When [내 담당]으로 걸러 봄 Then 높이 묶음과 안내가 풀리고, [전체]로 돌아오면 다시 묶인다', async () => {
+    fakeLayout();
+    renderTable({ companies: many(7, { 0: { lastContactStaffKey: 'park-lee' } }) });
+    expect(box().style.maxHeight).toBe(`${HEAD + SHOWN * LINE}px`);
+    await userEvent.click(screen.getByTestId('dashboard-progress-filter-mine'));
+    expect(screen.getAllByTestId('dashboard-progress-row')).toHaveLength(1);
+    expect(box().style.maxHeight).toBe('');
+    expect(box()).not.toHaveAttribute('tabindex');
+    expect(screen.queryByTestId('dashboard-progress-scroll-hint')).not.toBeInTheDocument();
+    await userEvent.click(screen.getByTestId('dashboard-progress-filter-all'));
+    expect(box().style.maxHeight).toBe(`${HEAD + SHOWN * LINE}px`);
+    expect(screen.getByTestId('dashboard-progress-scroll-hint')).toHaveTextContent('나머지 2곳');
+  });
+
+  it('Given 걸러 본 뒤에도 5곳을 넘음 When [오래 연락 없는 회사]만 봄 Then 그 줄들로 다시 재고 안내의 곳 수도 그 목록 기준이다', async () => {
+    fakeLayout();
+    const stalled = Object.fromEntries(
+      Array.from({ length: 6 }, (_, index) => [index, { stalled: true }]),
+    );
+    renderTable({ companies: many(9, stalled) });
+    // 전체: 멈춘 회사 6곳이 위로 → 앞 5줄 모두 46.
+    expect(box().style.maxHeight).toBe(`${HEAD + SHOWN * STALLED_LINE}px`);
+    expect(screen.getByTestId('dashboard-progress-scroll-hint')).toHaveTextContent('나머지 4곳');
+    await userEvent.click(screen.getByTestId('dashboard-progress-filter-stalled'));
+    expect(screen.getAllByTestId('dashboard-progress-row')).toHaveLength(6);
+    expect(screen.getByTestId('dashboard-progress-scroll-hint')).toHaveTextContent('나머지 1곳');
+  });
+
+  it('Given 5번째 줄 When 일정 잡기 칸을 폄 Then 다시 재서 상자가 그만큼 커지고(칸이 잘리지 않는다) 닫으면 줄어든다', async () => {
+    fakeLayout();
+    renderTable({ companies: many(8) });
+    const closed = HEAD + SHOWN * LINE;
+    expect(box().style.maxHeight).toBe(`${closed}px`);
+    const fifth = rowNamed('가상04');
+    await userEvent.click(within(fifth).getByTestId('dashboard-progress-schedule-button'));
+    expect(within(fifth).getByTestId('schedule-quick-edit')).toBeInTheDocument();
+    expect(box().style.maxHeight).toBe(`${closed - LINE + OPEN_LINE}px`);
+    // 상자가 커져 다섯 줄이 다 들어오므로 넘긴 위치는 맨 위 그대로다.
+    expect(box().scrollTop).toBe(0);
+    await userEvent.click(within(fifth).getByTestId('schedule-quick-cancel'));
+    expect(box().style.maxHeight).toBe(`${closed}px`);
+  });
+
+  it('Given 7번째 줄(상자 아래쪽) When 일정 잡기 칸을 폄 Then 펴진 줄이 다 들어오게 상자가 커지고 그 줄이 보이게 상자 안에서만 넘기며, 닫으면 5줄 높이로 돌아온다', async () => {
+    fakeLayout();
+    renderTable({ companies: many(8) });
+    const height = HEAD + SHOWN * LINE;
+    const seventh = rowNamed('가상06');
+    await userEvent.click(within(seventh).getByTestId('dashboard-progress-schedule-button'));
+    expect(seventh).toHaveAttribute('data-editing', 'true');
+    // 펴진 줄(240)이 5줄 높이(200)보다 길다. 상자를 제목 줄 + 그 줄만큼 키워 칸 아랫부분이 잘리지 않게 한다.
+    expect(box().style.maxHeight).toBe(`${HEAD + OPEN_LINE}px`);
+    expect(box().style.maxHeight).not.toBe(`${height}px`);
+    // 펴진 줄: 위 = 30 + 6 × 40 = 270. 윗부분을 제목 줄 바로 아래에 맞춘다.
+    expect(box().scrollTop).toBe(6 * LINE);
+    await userEvent.click(within(seventh).getByTestId('schedule-quick-cancel'));
+    expect(box().style.maxHeight).toBe(`${height}px`);
+  });
+
+  it('Given 화면을 그리지 않는 환경(잰 높이 0) When 8곳 Then 높이를 묶지 않고 줄을 모두 보인다(안내 · 초점도 붙이지 않는다)', () => {
+    renderTable({ companies: many(8) });
+    expect(screen.getAllByTestId('dashboard-progress-row')).toHaveLength(8);
+    expect(box().style.maxHeight).toBe('');
+    expect(box()).not.toHaveAttribute('tabindex');
+    expect(screen.queryByTestId('dashboard-progress-scroll-hint')).not.toBeInTheDocument();
+    expect(screen.queryByTestId('dashboard-progress-show-all')).not.toBeInTheDocument();
+  });
+
+  it('Given 크기 변화를 알려 주는 브라우저 When 창이 좁아져 줄이 높아짐 Then 표를 지켜보다 다시 재고, 화면을 떠나면 지켜보기를 그만둔다', () => {
+    fakeLayout();
+    const watched: Element[] = [];
+    const callbacks: Array<() => void> = [];
+    const disconnect = vi.fn();
+    vi.stubGlobal(
+      'ResizeObserver',
+      class {
+        constructor(callback: () => void) {
+          callbacks.push(callback);
+        }
+        observe(target: Element) {
+          watched.push(target);
+        }
+        unobserve() {}
+        disconnect() {
+          disconnect();
+        }
+      },
+    );
+    const { unmount } = renderTable({ companies: many(8) });
+    expect(box().style.maxHeight).toBe(`${HEAD + SHOWN * LINE}px`);
+    expect(watched.at(-1)).toBe(within(box()).getByRole('table'));
+    // 창이 좁아져 글이 두 줄이 된 것처럼: 모든 줄이 60으로 높아진다.
+    Object.defineProperty(HTMLElement.prototype, 'offsetHeight', {
+      configurable: true,
+      get(this: HTMLElement) {
+        return this.tagName === 'THEAD' ? HEAD : this.tagName === 'TR' ? 60 : 0;
+      },
+    });
+    act(() => callbacks.at(-1)?.());
+    expect(box().style.maxHeight).toBe(`${HEAD + SHOWN * 60}px`);
+    unmount();
+    expect(disconnect).toHaveBeenCalled();
+  });
 });
 
 it('옛 서버(칸 없음)면 표를 그리지 않는다', () => {
