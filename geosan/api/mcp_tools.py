@@ -26,6 +26,7 @@ from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from geosan.api.analysis_context import MEMO_CHARS, _flow
+from geosan.api.annual_revenue import financials_from_snapshot, load_financial_snapshot
 from geosan.api.coach import _day, _md, _memos, _prior_answers
 from geosan.api.coach_cases import _contacts, _live_processes, pick_similar
 from geosan.api.deps import runtime_for
@@ -36,6 +37,7 @@ from geosan.api.routes.records import (
     sales_questions,
     sales_step_state,
 )
+from geosan.api.schemas import AnnualRevenue, FinancialAmount, FinancialMetrics
 from geosan.config.app_settings import AppSettings, read_app_settings
 from geosan.dashboard.queries import METHOD_LABELS, RESULT_LABELS, STAGE_LABELS
 from geosan.evidence.sales_record_gate import (
@@ -71,6 +73,32 @@ STATUS_LABELS = {
 }
 STATUS_VALUES = tuple(STATUS_LABELS)
 _CLOSED = ("WON", "LOST", "ON_HOLD")
+# #1022 공시 재무(#1018이 DB 옆에 저장해 둔 금융위·DART 숫자).
+# 도구는 그 파일만 읽고 바깥 API를 부르지 않는다.
+NO_FINANCIALS = "공시 재무 없음(작은 회사·개인사업자는 대부분 공시하지 않음)"
+SCOPE_LABELS = {"OFS": "개별", "CFS": "연결"}
+# 재무 줄을 지울 때 사람 이름으로 보지 않을 낱말.
+FINANCE_KEEP = (
+    "연매출",
+    "영업이익",
+    "순이익",
+    "자산",
+    "부채",
+    "결산",
+    "개별",
+    "연결",
+    "공시",
+    "재무",
+    "금융위원회",
+    "기업",
+    "재무정보",
+    "DART",
+    "원문",
+    "규모",
+)
+_EOK = 100_000_000
+_JO = 1_000_000_000_000
+_MAN = 10_000
 
 
 class ToolInputError(ValueError):
@@ -230,6 +258,105 @@ def _text_arg(args: dict[str, Any], key: str, *, required: bool = False) -> str 
     return value.strip()
 
 
+# ---------- 공시 재무(#1022) ----------
+
+
+def _one_decimal(value: float) -> str:
+    text = f"{round(value, 1):,.1f}"
+    return text[:-2] if text.endswith(".0") else text
+
+
+def krw_short(amount_krw: str) -> str:
+    """원 단위 정수 글을 억 · 만 단위로(상세 재무 칸 #1020과 같은 모양).
+
+    예: "2857247000" → "28.6억", "86853000" → "8,685만".
+    """
+    value = int(amount_krw)
+    sign = "-" if value < 0 else ""
+    value = abs(value)
+    if value >= _JO:
+        return f"{sign}{_one_decimal(value / _JO)}조"
+    if value >= _EOK:
+        return f"{sign}{_one_decimal(value / _EOK)}억"
+    if value >= _MAN:
+        return f"{sign}{value // _MAN:,}만"
+    return f"{sign}{value:,}원"
+
+
+def _percent(part: FinancialAmount | None, whole: AnnualRevenue | None) -> int | None:
+    """같은 해이고 분모가 0보다 크면 몇 %(반올림), 아니면 None."""
+    if part is None or whole is None or part.fiscal_year != whole.fiscal_year:
+        return None
+    denominator = int(whole.amount_krw)
+    if denominator <= 0:
+        return None
+    return round(int(part.amount_krw) / denominator * 100)
+
+
+def _revenue_text(revenue: AnnualRevenue | None) -> str | None:
+    if revenue is None:
+        return None
+    return f"연매출 {krw_short(revenue.amount_krw)}({revenue.fiscal_year}년 결산)"
+
+
+def _financial_lines(revenue: AnnualRevenue | None, metrics: FinancialMetrics | None) -> list[str]:
+    """회사 재무 도구의 줄. 없는 항목은 빼고, 하나도 없으면 NO_FINANCIALS 한 줄."""
+    operating = metrics.operating_profit if metrics else None
+    net = metrics.net_income if metrics else None
+    assets = metrics.total_assets if metrics else None
+    liabilities = metrics.total_liabilities if metrics else None
+
+    def amount(label: str, item: FinancialAmount | None, extra: str = "") -> str | None:
+        if item is None:
+            return None
+        scope = SCOPE_LABELS.get(item.statement_scope, item.statement_scope)
+        return f"- {label} {krw_short(item.amount_krw)}({item.fiscal_year}년 결산 · {scope}){extra}"
+
+    margin = _percent(operating, revenue)
+    debt = _percent(liabilities, assets)  # 자산(같은 모양) 대비 부채
+    lines = [
+        f"- {_revenue_text(revenue)}" if revenue else None,
+        amount("영업이익", operating, f" · 매출의 {margin}%" if margin is not None else ""),
+        amount("순이익", net),
+        amount("자산", assets),
+        amount("부채", liabilities, f" · 자산의 {debt}%" if debt is not None else ""),
+    ]
+    lines = [line for line in lines if line]
+    if not lines:
+        return [NO_FINANCIALS]
+    sources = dict.fromkeys(
+        item.source_name for item in (revenue, operating, net, assets, liabilities) if item
+    )
+    lines.append("출처: " + ", ".join(sources))
+    return lines
+
+
+def _company_financials(session: Session, settings: AppSettings, args: dict[str, Any]):
+    opportunity, customer = _opportunity(session, args)
+    words = _words(session, settings)
+    revenue, metrics = financials_from_snapshot(
+        load_financial_snapshot(session), opportunity, customer
+    )
+    text = "\n".join(
+        [
+            _head(session, opportunity, customer, words),
+            "공시 재무(금융위·DART에서 같은 회사로 확인해 저장한 숫자):",
+            *_financial_lines(revenue, metrics),
+        ]
+    )
+    keep = (*words.keep, *FINANCE_KEEP, customer.name)
+    return [_Piece(opportunity.opp_id, text, keep)], f"{customer.name}의 공시 재무", keep
+
+
+def _eok_arg(args: dict[str, Any], key: str) -> float | None:
+    value = args.get(key)
+    if value is None:
+        return None
+    if isinstance(value, bool) or not isinstance(value, int | float) or value < 0:
+        raise ToolInputError(f"{key}는 0 이상인 숫자(억 원 단위)여야 합니다.")
+    return float(value)
+
+
 # ---------- 도구 5개 ----------
 
 
@@ -239,6 +366,11 @@ def _find_companies(session: Session, settings: AppSettings, args: dict[str, Any
     status = _text_arg(args, "status")
     if status is not None and status not in STATUS_VALUES:
         raise ToolInputError("status는 " + ", ".join(STATUS_VALUES) + " 가운데 하나여야 합니다.")
+    min_eok = _eok_arg(args, "minRevenueEok")
+    max_eok = _eok_arg(args, "maxRevenueEok")
+    if min_eok is not None and max_eok is not None and min_eok > max_eok:
+        raise ToolInputError("minRevenueEok가 maxRevenueEok보다 클 수 없습니다.")
+    by_revenue = min_eok is not None or max_eok is not None
     limit = args.get("limit", DEFAULT_FIND_LIMIT)
     top = settings.assistant.max_companies
     if isinstance(limit, bool) or not isinstance(limit, int) or not 1 <= limit <= top:
@@ -249,7 +381,9 @@ def _find_companies(session: Session, settings: AppSettings, args: dict[str, Any
         .join(Customer, Customer.customer_id == Opportunity.customer_id)
         .where(Opportunity.dataset_kind == _active(session))
     ).all()
-    found: list[tuple[date | None, str, Opportunity, Customer]] = []
+    snapshot = load_financial_snapshot(session)
+    no_financials = 0
+    found: list[tuple[date | None, str, Opportunity, Customer, AnnualRevenue | None]] = []
     for opportunity, customer in rows:
         if name and name.casefold() not in customer.name.casefold():
             continue
@@ -266,23 +400,44 @@ def _find_companies(session: Session, settings: AppSettings, args: dict[str, Any
             )
             if not any(process.casefold() in label.casefold() for label in names):
                 continue
+        revenue, _metrics = financials_from_snapshot(snapshot, opportunity, customer)
+        if by_revenue:
+            # #1022: 매출 조건이 있으면 공시 매출이 있는 회사만. 없는 회사는 세어 머리 줄에 알린다.
+            if revenue is None:
+                no_financials += 1
+                continue
+            eok = int(revenue.amount_krw) / _EOK
+            if (min_eok is not None and eok < min_eok) or (max_eok is not None and eok > max_eok):
+                continue
         last = _last_contact(session, opportunity.opp_id)
-        found.append((last, customer.name, opportunity, customer))
+        found.append((last, customer.name, opportunity, customer, revenue))
     # 최근에 접촉한 회사 먼저, 같으면 이름순. 접촉이 없는 회사는 뒤로.
     found.sort(key=lambda row: (row[0] is None, -(row[0] or date.min).toordinal(), row[1]))
     pieces = []
-    for last, _, opportunity, customer in found[:limit]:
+    for last, _, opportunity, customer, revenue in found[:limit]:
         extra = f" · 마지막 접촉 {_md(last)}" if last else ""
+        if revenue is not None:
+            extra += f" · {_revenue_text(revenue)}"
         pieces.append(
             _Piece(
                 opportunity.opp_id,
                 "- " + _head(session, opportunity, customer, words, extra),
-                (*words.keep, customer.name),
+                (*words.keep, *FINANCE_KEEP, customer.name),
             )
         )
     more = len(found) - len(pieces)
     head = f"찾은 회사 {len(found)}곳" + (f"(앞 {len(pieces)}곳만 보임)" if more > 0 else "")
-    return pieces, head, words.keep
+    if by_revenue:
+        bounds = " ".join(
+            part
+            for part in (
+                f"{_one_decimal(min_eok)}억 이상" if min_eok is not None else "",
+                f"{_one_decimal(max_eok)}억 이하" if max_eok is not None else "",
+            )
+            if part
+        )
+        head += f" · 연매출 {bounds}(공시 재무가 없는 회사 {no_financials}곳은 뺌)"
+    return pieces, head, (*words.keep, *FINANCE_KEEP)
 
 
 def _last_contact(session: Session, opp_id: str) -> date | None:
@@ -323,6 +478,7 @@ def _similar(status: OutcomeStatus, label: str):
         words = _words(session, settings)
         memo_limit = settings.assistant.coach_prior_memo_limit
         pieces = []
+        snapshot = load_financial_snapshot(session)
         for other_id, _name, shared_p, shared_i in pick_similar(
             session, opportunity.opp_id, limit, status
         ):
@@ -332,14 +488,23 @@ def _similar(status: OutcomeStatus, label: str):
                 *(f"공정 {words.processes.get(code, code)}" for code in shared_p),
                 *(f"산업 {industry}" for industry in shared_i),
             ]
+            # #1022: 회사마다 규모(공시 연매출) 한 줄.
+            revenue, _metrics = financials_from_snapshot(snapshot, other, other_customer)
             text = "\n".join(
                 [
                     "- " + _head(session, other, other_customer, words),
                     f"  겹치는 것({customer.name} 기준): {', '.join(shared)}",
+                    f"  규모: {_revenue_text(revenue) or NO_FINANCIALS}",
                     *(f"  {line}" for line in _record_lines(session, other_id, memo_limit)),
                 ]
             )
-            pieces.append(_Piece(other_id, text, (*words.keep, other_customer.name, customer.name)))
+            pieces.append(
+                _Piece(
+                    other_id,
+                    text,
+                    (*words.keep, *FINANCE_KEEP, other_customer.name, customer.name),
+                )
+            )
         head = f"{customer.name} 기준, 공정·산업이 겹치는 {label} 회사 {len(pieces)}곳"
         return pieces, head, (*words.keep, customer.name)
 
@@ -537,9 +702,10 @@ TOOLS: tuple[Tool, ...] = (
         name="find_companies",
         title="회사 찾기",
         description=(
-            "거산 영업 목록에서 회사를 찾습니다. 이름 일부·공정 이름 일부·지금 결과로 "
-            "거를 수 있고, "
-            "회사마다 oppId·공정·산업·결과·세부 단계·접촉 수·마지막 접촉일을 돌려줍니다. "
+            "거산 영업 목록에서 회사를 찾습니다. 이름 일부·공정 이름 일부·지금 결과·공시 연매출"
+            "(억 원, 하한·상한)로 거를 수 있고, "
+            "회사마다 oppId·공정·산업·결과·세부 단계·접촉 수·마지막 접촉일·공시 연매출(있으면)을 "
+            "돌려줍니다. 연매출로 거르면 공시 재무가 없는 회사(작은 회사 대부분)는 빠집니다. "
             "최근에 접촉한 회사가 먼저 나옵니다. 다른 도구에 넘길 oppId를 여기서 찾습니다."
         ),
         input_schema={
@@ -552,6 +718,16 @@ TOOLS: tuple[Tool, ...] = (
                     "enum": list(STATUS_VALUES),
                     "description": "지금 상태: "
                     + ", ".join(f"{code}={label}" for code, label in STATUS_LABELS.items()),
+                },
+                "minRevenueEok": {
+                    "type": "number",
+                    "minimum": 0,
+                    "description": "공시 연매출 하한(억 원). 예: 30",
+                },
+                "maxRevenueEok": {
+                    "type": "number",
+                    "minimum": 0,
+                    "description": "공시 연매출 상한(억 원)",
                 },
                 "limit": {"type": "integer", "minimum": 1, "description": "보일 회사 수(기본 20)"},
             },
@@ -578,8 +754,9 @@ TOOLS: tuple[Tool, ...] = (
         name="similar_won",
         title="비슷한 성사 회사",
         description=(
-            "이 회사와 공정·산업이 겹치고 거래가 성사된 회사를 몇 곳 골라 그 회사들의 영업 기록을 "
-            "돌려줍니다. 겹치는 공정이 많은 순 → 산업 → 최근 성사 순입니다."
+            "이 회사와 공정·산업이 겹치고 거래가 성사된 회사를 몇 곳 골라 그 회사들의 영업 기록과 "
+            "규모(공시 연매출, 없으면 공시 재무 없음)를 돌려줍니다. 겹치는 공정이 많은 순 → 산업 → "
+            "최근 성사 순입니다."
         ),
         input_schema={
             "type": "object",
@@ -594,7 +771,7 @@ TOOLS: tuple[Tool, ...] = (
         title="비슷한 거절 회사",
         description=(
             "비슷한 성사 회사와 같은 기준으로, 지금 결과가 거절인 회사를 골라 거절 이유와 영업 "
-            "기록을 돌려줍니다."
+            "기록, 규모(공시 연매출)를 돌려줍니다."
         ),
         input_schema={
             "type": "object",
@@ -619,6 +796,25 @@ TOOLS: tuple[Tool, ...] = (
             "additionalProperties": False,
         },
         run=_past_analyses,
+    ),
+    Tool(
+        name="company_financials",
+        title="회사 공시 재무",
+        description=(
+            "한 회사의 공시 재무를 돌려줍니다: 연매출·영업이익(매출의 %)·순이익·자산·부채"
+            "(자산의 %), 항목마다 결산연도와 개별/연결, 출처. "
+            "금융위·DART에서 같은 회사로 확인해 저장해 둔 숫자만 읽고, 부를 때 바깥 조회를 "
+            "하지 않습니다. 작은 회사·개인사업자는 대부분 공시 재무가 없습니다. "
+            "규모는 물량·결제 조건을 통화에서 확인할 질문으로만 쓰고, "
+            "단가·견적 금액은 다루지 않습니다."
+        ),
+        input_schema={
+            "type": "object",
+            "properties": {"oppId": _OPP_ID},
+            "required": ["oppId"],
+            "additionalProperties": False,
+        },
+        run=_company_financials,
     ),
     Tool(
         name="similar_customers",
