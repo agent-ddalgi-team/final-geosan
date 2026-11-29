@@ -1,5 +1,5 @@
 # 뼈대 기간 최소 CI (인프라 설계 cicd-pipeline.md 2장). PR마다 파이썬(네 묶음)·화면 작업을 병렬로 돌린다.
-# 약속 파일 자동 비교·취약점 검사·develop·main 보호 규칙·배포는 3.7 CI 파이프라인 단계에서 더한다.
+# 약속 파일(명세) 비교는 "파이썬 › 모양" 작업에서 돈다(#1034). 취약점 검사·develop·main 보호 규칙·배포는 3.7 CI 파이프라인 단계에서 더한다.
 name: check
 
 on:
@@ -39,6 +39,11 @@ jobs:
         run: |
           ruff format --check .
           ruff check .
+
+      # 응답 모양을 바꾸고 명세 파일을 안 맞춘 PR을 잡는다(#1034, #1019에서 어긋난 채 합쳐졌다).
+      # 견주기만 하고 파일을 고치지 않는다. 고칠 때는 PM 확인 뒤 사람이 export-contracts를 돌린다.
+      - name: 명세 파일 비교 (export-contracts --check)
+        run: python -m geosan export-contracts --check
 
   python-unit:
     name: 파이썬 › 단위 테스트 (${{ matrix.shard.name }})

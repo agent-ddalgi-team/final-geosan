@@ -126,3 +126,49 @@ def test_fast_without_changed_unit_tests_skips_unit_step(fake_env, capsys, monke
     assert not any("tests/unit" in c for c in joined(calls))
     assert "바뀐 단위 시험 파일이 없습니다" in out
     assert "py -m pytest tests/features -q --no-cov" in joined(calls)
+
+
+# --- #1034 명세 파일 비교 ---
+
+CONTRACT_COMMAND = "py -m geosan export-contracts --check"
+
+
+@pytest.mark.parametrize("args", [["check.py"], ["check.py", "python"], ["check.py", "fast"]])
+def test_contract_compare_runs_in_every_python_check(fake_env, monkeypatch, args):
+    """Given 전체·파이썬만·빠른 검사 / When 돌림 /
+    Then 명세 비교가 견주기만 하는 모양(--check)으로 한 번 돈다."""
+    calls, _fail_when, _secrets = fake_env
+    monkeypatch.setattr(check, "changed_unit_tests", lambda: [])
+    assert check.main(args) == 0
+    commands = joined(calls)
+    assert commands.count(CONTRACT_COMMAND) == 1
+    assert "py -m geosan export-contracts" not in commands  # 파일을 쓰는 모양으로는 부르지 않는다
+
+
+def test_contract_difference_fails_the_check_and_keeps_going(fake_env, capsys):
+    """Given 명세 파일이 코드와 다름 / When 파이썬만 검사 /
+    Then 시나리오까지 돌고, 끝에 명세 비교 단계가 실패로 나오며 종료 코드 1."""
+    calls, fail_when, _secrets = fake_env
+    fail_when.append("export-contracts")
+    assert check.main(["check.py", "python"]) == 1
+    assert any("tests/features" in c for c in joined(calls))
+    out = capsys.readouterr().out
+    assert check.CONTRACT_STEP in out.split("검사 실패")[1]
+    assert "검사 끝" not in out
+
+
+def test_web_only_check_skips_contract_compare(fake_env):
+    """Given 화면만 검사 / When 돌림 / Then 명세 비교는 돌지 않는다(파이썬 검사의 몫)."""
+    calls, _fail_when, _secrets = fake_env
+    assert check.main(["check.py", "web"]) == 0
+    assert CONTRACT_COMMAND not in joined(calls)
+
+
+def test_shell_script_and_ci_run_the_same_contract_compare():
+    """Given 맥용 검사 스크립트 · CI 설정 / When 읽음 /
+    Then 둘 다 같은 견주기 명령을 돌린다(한쪽만 빠지지 않게)."""
+    shell = (check.ROOT / "scripts" / "check.sh").read_text(encoding="utf-8")
+    assert shell.count('step "$CONTRACT_STEP" "$PY" -m geosan export-contracts --check') == 2
+    assert f'CONTRACT_STEP="{check.CONTRACT_STEP}"' in shell
+    workflow = (check.ROOT / ".github" / "workflows" / "check.yml").read_text(encoding="utf-8")
+    assert "run: python -m geosan export-contracts --check" in workflow
