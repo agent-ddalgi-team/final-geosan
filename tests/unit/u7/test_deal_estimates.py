@@ -17,6 +17,7 @@ from alembic import command
 from sqlalchemy import func, select
 
 from geosan.api.routes import deal_estimates as route
+from geosan.config.errors import RunFailedError
 from geosan.config.models import AppSetting
 from geosan.evaluation.models import EvaluationRun
 from geosan.evidence.transfer import TransferLog
@@ -200,6 +201,9 @@ def test_margin_rounds_half_up_and_a_loss_stays_a_loss(deal_env):
     assert (loss["profitManwon"], loss["marginPercent"]) == (-250, -25)
     free = written(client, first, {"revenueManwon": 1000, "costManwon": 0})["current"]
     assert (free["profitManwon"], free["marginPercent"]) == (1000, 100)
+    # 음수의 0.5도 기대값과 같은 방향으로 올린다: 매출 8·원가 11 = −37.5% → −38.
+    half_loss = written(client, first, {"revenueManwon": 8, "costManwon": 11})["current"]
+    assert (half_loss["profitManwon"], half_loss["marginPercent"]) == (-3, -38)
 
 
 @pytest.mark.parametrize(
@@ -470,6 +474,41 @@ def test_numbers_use_the_latest_live_line_of_each_company(deal_env):
     data = numbers(client)
     assert data["pipeline"]["revenueManwon"] == 6000
     assert data["estimates"] == [{"oppId": first, "revenueManwon": 6000}]
+
+
+def test_amount_is_counted_even_when_its_row_has_no_dataset_name(deal_env):
+    """Given 금액 행의 묶음 이름 칸이 빈 회사(옛 자료처럼) / Then 합계에서 조용히 빠지지 않는다.
+    회사를 고르는 기준(기회의 가상 여부)과 같은 기준으로 금액을 고르기 때문이다."""
+    client, (first, *_rest) = deal_env
+    demand_confirmed(client, first)
+    written(client, first, {"revenueManwon": 7000})
+    with session_scope() as session:
+        for row in session.scalars(select(DealEstimate)):
+            row.dataset_kind = None
+    data = numbers(client)
+    assert (data["pipeline"]["filledCount"], data["pipeline"]["revenueManwon"]) == (1, 7000)
+    assert data["pipeline"]["missing"] == []
+    assert data["estimates"] == [{"oppId": first, "revenueManwon": 7000}]
+
+
+def test_failed_rate_calculation_stops_the_write_before_saving(deal_env, monkeypatch):
+    """Given 영업 분석표 기준 설정을 읽지 못하는 환경, 영업 기록이 있는 회사 / When 금액을 적음
+    / Then 성사율을 계산할 수 없어 오류로 알리고 금액은 저장하지 않는다(반만 된 상태를 남기지 않음).
+    영업 기록이 없는 회사는 성사율이 필요 없어 그대로 저장된다.
+    (DB에 그 설정 줄이 없으면 예시 파일 값으로 채워지므로, 여기서는 읽는 자리를 막아 본다.)"""
+    client, (first, second, *_rest) = deal_env
+    demand_confirmed(client, first)
+
+    def no_settings(_session):
+        raise RunFailedError("영업 분석표 기준(salesAnalysis)이 설정에 없습니다.")
+
+    monkeypatch.setattr(route, "_settings", no_settings)
+    response = write(client, first, FULL)
+    assert response.status_code >= 500, response.text
+    assert "salesAnalysis" in response.json()["error"]["message"]
+    assert rows() == []
+    assert client.get(url(first)).status_code == response.status_code
+    assert written(client, second, {"revenueManwon": 100})["current"]["revenueManwon"] == 100
 
 
 def test_numbers_reject_a_bad_period(deal_env):

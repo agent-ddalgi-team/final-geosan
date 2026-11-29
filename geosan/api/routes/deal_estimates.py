@@ -15,7 +15,9 @@
 
 from __future__ import annotations
 
+from dataclasses import dataclass
 from datetime import date, datetime
+from decimal import ROUND_HALF_UP, Decimal
 from typing import Annotated
 
 from fastapi import APIRouter, Path, Query
@@ -205,13 +207,23 @@ def _settings(session: Session):
     return settings
 
 
-def _companies(session: Session) -> list[CompanyRecords]:
-    """영업 분석표와 같은 대상·같은 계산으로 회사 기록을 읽는다(`/sales-analysis`와 숫자가 맞게)."""
+def _companies(session: Session, only: str | None = None) -> list[CompanyRecords]:
+    """영업 분석표와 같은 대상·같은 계산으로 회사 기록을 읽는다(`/sales-analysis`와 숫자가 맞게).
+
+    `only`를 주면(한 회사 읽기) 지금 세부 단계는 그 회사 것만 계산한다. 성사율에 쓰는 "어디까지
+    갔나"(행마다의 단계)는 모든 회사에서 그대로 계산한다.
+    """
     dataset_kind = runtime_for(session).app_settings.active_dataset_kind
+
+    def step_of(opp_id: str, status: str):
+        if only is not None and opp_id != only:
+            return None
+        return sales_step_state(session, opp_id, status=status).code
+
     return load_company_records(
         session,
         dataset_kind=dataset_kind.value,
-        sales_step_of=lambda opp_id, status: sales_step_state(session, opp_id, status=status).code,
+        sales_step_of=step_of,
         confirmed_only=True,
         steps_after_of=lambda opp_id: _steps_after(session, opp_id),
     )
@@ -228,12 +240,17 @@ def _live_rows(session: Session, opp_id: str) -> list[DealEstimate]:
     )
 
 
-def _current_amounts(session: Session, dataset_kind: str) -> dict[str, DealEstimate]:
-    """활성 묶음에서 금액이 적혀 있는 모든 회사의 지금 줄(지우지 않은 가장 최근 줄)."""
+def _current_amounts(session: Session, virtual: bool) -> dict[str, DealEstimate]:
+    """금액이 적혀 있는 모든 회사의 지금 줄(지우지 않은 가장 최근 줄).
+
+    영업 분석표가 회사를 고르는 기준(기회의 가상 여부)과 같은 기준으로 고른다. 금액 행에 적힌
+    묶음 이름으로 고르면, 그 값이 비었거나 평가와 다른 회사의 금액이 합계에서 조용히 빠진다.
+    """
     current: dict[str, DealEstimate] = {}
     for row in session.scalars(
         select(DealEstimate)
-        .where(DealEstimate.dataset_kind == dataset_kind, DealEstimate.deleted_at.is_(None))
+        .join(Opportunity, DealEstimate.opp_id == Opportunity.opp_id)
+        .where(Opportunity.is_virtual.is_(virtual), DealEstimate.deleted_at.is_(None))
         .order_by(DealEstimate.created_at, DealEstimate.estimate_id)
     ):
         current[row.opp_id] = row
@@ -245,10 +262,11 @@ def _amount(row: DealEstimate) -> Amount:
 
 
 def _margin_percent(revenue: int, profit: int | None) -> int | None:
+    """이익 ÷ 매출 × 100. 기대값(`WinRate.times`)과 같은 0.5 올림이다(−37.5 → −38)."""
     if profit is None or revenue <= 0:
         return None
-    # 정수만으로 0.5 올림(음수 이익도 같은 방향으로): floor((2 × 100 × 이익 + 매출) ÷ (2 × 매출)).
-    return (200 * profit + revenue) // (2 * revenue)
+    exact = Decimal(profit) * 100 / Decimal(revenue)
+    return int(exact.quantize(Decimal("1"), rounding=ROUND_HALF_UP))
 
 
 def _view(row: DealEstimate, names: dict[str, str]) -> DealEstimateView:
@@ -272,49 +290,65 @@ def _rate_view(rate: WinRate) -> WinRateView:
     return WinRateView(won=rate.won, closed=rate.closed, ratio=rate.ratio)
 
 
-def _estimates_data(session: Session, opportunity: Opportunity) -> DealEstimatesData:
-    """그 회사의 금액 줄 + 지금 단계의 성사율과 기대값. 성사율은 `/deal-numbers`와 같은 계산이다."""
+@dataclass(frozen=True)
+class _StageInfo:
+    """그 회사의 지금 단계와 성사율. 금액 줄과 상관없어 쓰기 잠금을 잡기 전에 계산해 둔다."""
+
+    stage: DealStage
+    rate: WinRate | None
+    in_pipeline: bool
+
+
+def _stage_info(session: Session, opportunity: Opportunity) -> _StageInfo:
+    """지금 단계의 성사율은 `/deal-numbers`와 같은 계산이다. 진행 중이 아니면 단계·성사율이 없다."""
+    outcome = latest_outcome(session, opportunity.opp_id)
+    if outcome is None:
+        return _StageInfo(DealStage(status=None, sales_step=None, win_rate=None), None, False)
+    settings = _settings(session)
+    steps = [step.value for step in STEP_ORDER]
+    companies = _companies(session, only=opportunity.opp_id)
+    company = next((item for item in companies if item.opp_id == opportunity.opp_id), None)
+    if company is None or not is_in_progress(company):
+        return _StageInfo(
+            DealStage(status=outcome.status, sales_step=None, win_rate=None), None, False
+        )
+    step = current_step(company, steps)
+    rate = win_rates(
+        companies,
+        steps,
+        now=utcnow(),
+        closed_window_days=settings.closed_window_days,
+        min_sample_for_ratio=settings.min_sample_for_ratio,
+    )[step]
+    return _StageInfo(
+        DealStage(status=outcome.status, sales_step=SalesStep(step), win_rate=_rate_view(rate)),
+        rate,
+        True,
+    )
+
+
+def _estimates_data(
+    session: Session, opportunity: Opportunity, info: _StageInfo
+) -> DealEstimatesData:
+    """그 회사의 금액 줄(지금 값·지난 값)에 미리 계산한 단계·성사율을 붙이고 기대값을 낸다."""
     names = {entry.key: entry.display_name for entry in runtime_for(session).app_settings.staff}
     rows = _live_rows(session, opportunity.opp_id)
     current = rows[0] if rows else None
-    outcome = latest_outcome(session, opportunity.opp_id)
-    stage = DealStage(status=outcome.status if outcome else None, sales_step=None, win_rate=None)
     expected: DealExpected | None = None
-    in_pipeline = False
-    if outcome is not None:
-        settings = _settings(session)
-        steps = [step.value for step in STEP_ORDER]
-        companies = _companies(session)
-        company = next((item for item in companies if item.opp_id == opportunity.opp_id), None)
-        if company is not None and is_in_progress(company):
-            in_pipeline = True
-            step = current_step(company, steps)
-            rate = win_rates(
-                companies,
-                steps,
-                now=utcnow(),
-                closed_window_days=settings.closed_window_days,
-                min_sample_for_ratio=settings.min_sample_for_ratio,
-            )[step]
-            stage = DealStage(
-                status=outcome.status, sales_step=SalesStep(step), win_rate=_rate_view(rate)
+    if current is not None and info.rate is not None:
+        amount = _amount(current)
+        revenue = info.rate.times(amount.revenue)
+        if revenue is not None:
+            expected = DealExpected(
+                revenue_manwon=revenue,
+                profit_manwon=info.rate.times(amount.profit) if amount.profit is not None else None,
             )
-            if current is not None:
-                amount = _amount(current)
-                revenue = rate.times(amount.revenue)
-                if revenue is not None:
-                    expected = DealExpected(
-                        revenue_manwon=revenue,
-                        profit_manwon=(
-                            rate.times(amount.profit) if amount.profit is not None else None
-                        ),
-                    )
     return DealEstimatesData(
         current=_view(current, names) if current else None,
         history=[_view(row, names) for row in rows[1:]],
-        stage=stage,
+        stage=info.stage,
         expected=expected,
-        in_pipeline=in_pipeline,
+        in_pipeline=info.in_pipeline,
     )
 
 
@@ -394,7 +428,8 @@ def read_deal_estimates(opp_id: Annotated[str, Path(alias="oppId")], session: Se
     """그 회사의 예상 거래 금액. 읽기 전용이라 보기 전용 계정도 본다."""
     opportunity = _opportunity(session, opp_id)
     return Envelope[DealEstimatesData](
-        data=_estimates_data(session, opportunity), meta=_meta(opportunity, utcnow())
+        data=_estimates_data(session, opportunity, _stage_info(session, opportunity)),
+        meta=_meta(opportunity, utcnow()),
     )
 
 
@@ -407,8 +442,11 @@ def add_deal_estimate(
 ):
     """예상 거래 금액을 적거나 고친다. 고칠 때도 새 줄을 더한다(앞의 줄은 지난 값)."""
     note = _checked(body)
-    _begin_write(session)
     opportunity = _opportunity(session, opp_id)
+    # 단계·성사율 계산(읽기만, 회사 기록 전체를 읽는다)은 쓰기 잠금을 잡기 전에 끝낸다.
+    # 잠금 안에서 하면 그동안 다른 기록 저장이 기다린다.
+    info = _stage_info(session, opportunity)
+    _begin_write(session)
     now = utcnow()
     session.add(
         DealEstimate(
@@ -428,7 +466,7 @@ def add_deal_estimate(
     )
     session.flush()
     return Envelope[DealEstimatesData](
-        data=_estimates_data(session, opportunity), meta=_meta(opportunity, now)
+        data=_estimates_data(session, opportunity, info), meta=_meta(opportunity, now)
     )
 
 
@@ -443,8 +481,9 @@ def delete_deal_estimate(
     staff: StaffDep,
 ):
     """잘못 적은 줄을 숨긴다. 행은 남기고 지운 시각·지운 사람을 채운다."""
-    _begin_write(session)
     opportunity = _opportunity(session, opp_id)
+    info = _stage_info(session, opportunity)
+    _begin_write(session)
     row = session.get(DealEstimate, estimate_id)
     if row is None or row.opp_id != opp_id or row.deleted_at is not None:
         raise NotFoundError("지울 금액 줄이 없습니다.", "화면을 새로 고쳐 다시 봐 주세요.")
@@ -453,7 +492,7 @@ def delete_deal_estimate(
     row.deleted_by = staff
     session.flush()
     return Envelope[DealEstimatesData](
-        data=_estimates_data(session, opportunity), meta=_meta(opportunity, now)
+        data=_estimates_data(session, opportunity, info), meta=_meta(opportunity, now)
     )
 
 
@@ -478,7 +517,7 @@ def deal_numbers(
     settings = _settings(session)
     dataset_kind = runtime_for(session).app_settings.active_dataset_kind
     now = utcnow()
-    current = _current_amounts(session, dataset_kind.value)
+    current = _current_amounts(session, dataset_kind.value == _VIRTUAL_DATASET_KIND)
     result = build_deal_numbers(
         _companies(session),
         {opp_id: _amount(row) for opp_id, row in current.items()},
