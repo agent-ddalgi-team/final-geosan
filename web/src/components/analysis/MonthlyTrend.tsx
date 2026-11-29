@@ -2,7 +2,8 @@
 // 기간 선택과 상관없고 AI를 쓰지 않는다. 옛 서버(칸 없음)면 그리지 않는다.
 // #972(새 시안): 달마다 막대 셋 → 접촉한 회사 수의 선 + 옅은 면. 성사·거절 값은 그리지 않고, 달에 손을 올리면 뜨는 글과
 // 화면 읽기용 글("11월: 접촉 5 · 성사 1 · 거절 2"), 그림 아래 요약 문장으로 그대로 전한다.
-// 영업 홈도 이 부품을 그대로 쓰므로 이름과 props({ rows })는 바꾸지 않는다(#983: 그림 높이만 고르는 height를 더했다).
+// #983에서 영업 홈 카드가 낮춰 쓰려고 그림 높이를 고르는 height를 더했다. #1027(PM 결정 2026-11-30)로 영업 홈 카드는
+// 없앴고 지금은 영업 분석만 쓴다(기본 높이). height는 고를 수 있는 값으로 남겨 둔다.
 import type { MonthTrendRow } from '../../api/salesAnalysis';
 import { monthlyTrendTexts as t } from '../../labels/ko';
 import { accent } from '../../theme/tokens';
@@ -52,7 +53,7 @@ function trendAreaPath(points: TrendPoint[]): string {
   return `${trendLinePath(points)} L${last.x} ${VIEW.height} L${first.x} ${VIEW.height} Z`;
 }
 
-/** 영업 홈(#983)이 쓰는 낮춘 그림 높이: 기본(170)의 절반쯤. 화면 모양값이다. */
+/** 낮춘 그림 높이: 기본(170)의 절반쯤. 화면 모양값이다(#983 영업 홈 카드가 썼고, #1027 뒤로는 쓰는 화면이 없다). */
 export const TREND_HEIGHT_SHORT = 88;
 
 /**
@@ -136,7 +137,7 @@ export default function MonthlyTrend({
   height,
 }: {
   rows?: MonthTrendRow[];
-  /** 그림 높이(px). 영업 홈이 낮춰 쓴다(#983). 안 주면 기본 높이. */
+  /** 그림 높이(px). 안 주면 기본 높이. */
   height?: number;
 }) {
   if (!rows || rows.length === 0) return null;

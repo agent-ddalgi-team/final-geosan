@@ -25,11 +25,8 @@ vi.mock('../../api/dayMemos', async (importOriginal) => ({
   postDayMemo: vi.fn(),
   deleteDayMemo: vi.fn(),
 }));
-// 이 시험의 관심사가 아닌 칸(지도 · 월별 추세 · 메뉴 숫자)은 응답이 오지 않게 막아 둔다.
+// 이 시험의 관심사가 아닌 칸(지도 · 메뉴 숫자)은 응답이 오지 않게 막아 둔다.
 vi.mock('../../api/dashboardMap', () => ({ getDashboardMap: vi.fn(() => new Promise(() => {})) }));
-vi.mock('../../api/salesAnalysis', () => ({
-  getSalesAnalysis: vi.fn(() => new Promise(() => {})),
-}));
 vi.mock('../../api/menuBadges', async (importOriginal) => ({
   ...(await importOriginal<typeof import('../../api/menuBadges')>()),
   getMenuBadges: vi.fn(() => new Promise(() => {})),
