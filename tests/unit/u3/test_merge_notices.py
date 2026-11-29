@@ -180,3 +180,49 @@ def test_serve_startup_reports_the_count(team, capsys):
     )
     _notify_merge_pairs()
     assert capsys.readouterr().out == ""
+
+
+def _bookmark_off(opp_id):
+    """후보 찾기로 들어온 회사처럼 관심이 꺼진 상태로 만든다(마지막 관심 행을 끔)."""
+    from sqlalchemy import func
+
+    from geosan.records.models import Bookmark
+    from geosan.storage.base import new_id, utcnow
+
+    with session_scope() as session:
+        version = session.scalar(
+            select(func.max(Bookmark.version)).where(Bookmark.opp_id == opp_id)
+        )
+        last = session.scalar(
+            select(Bookmark).where(Bookmark.opp_id == opp_id, Bookmark.version == version)
+        )
+        session.add(
+            Bookmark(
+                bookmark_id=new_id("bookmark"),
+                opp_id=opp_id,
+                active=False,
+                staff_key="park-lee",
+                source="MANUAL",
+                version=version + 1,
+                created_at=utcnow(),
+                created_by="park-lee",
+                dataset_kind=last.dataset_kind,
+                is_virtual=last.is_virtual,
+            )
+        )
+
+
+def test_home_shows_the_system_notice_even_when_the_company_is_not_bookmarked(team):
+    """Given 시스템 알림이 붙은 회사가 관심이 아님(후보 찾기로 들어온 회사)
+    When 영업 담당이 영업 홈을 엶
+    Then "전달 사항"과 왼쪽 메뉴 숫자에 그 알림이 보인다. 사람이 남긴 전달 사항은 지금처럼
+    관심 회사에서만 보인다(실제 8000번 서버에서 2건이 상세에만 보였던 것을 재현)."""
+    client = team
+    _, newer = same_address_pair(client)
+    _bookmark_off(newer)
+    data = client.get("/api/v1/dashboard", headers=KIM).json()["data"]
+    rows = [row for row in data["todayChecks"] if row["kind"] == "HANDOFF_FOR_ME"]
+    items = [item for row in rows for item in row["items"] if item["oppId"] == newer]
+    assert len(items) == 1 and items[0]["note"].startswith("시스템 · ")
+    badges = client.get("/api/v1/menu-badges", headers=KIM).json()["data"]
+    assert badges["dashboard"] >= 1

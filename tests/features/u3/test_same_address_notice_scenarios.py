@@ -50,3 +50,15 @@ def noticed(context):
 def left_alone(context):
     assert support.pair_ids("회사명은 같고 공장주소가 달라 확인 필요")
     assert support.handoffs() == []
+
+
+@when("나중 회사의 주소를 먼저 회사와 같게 고치고 그 회사의 관심을 끄면")
+def same_address_not_bookmarked(context):
+    same_address(context)
+    support._bookmark_off(context["newer"])
+
+
+@then("영업 담당 영업 홈 전달 사항에 그 알림이 보인다")
+def shown_on_home(context):
+    [item] = _for_me(context["client"], context["newer"])
+    assert item["note"].startswith("시스템 · ")
