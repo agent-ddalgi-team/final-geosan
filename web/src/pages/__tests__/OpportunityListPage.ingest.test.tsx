@@ -142,14 +142,17 @@ describe('추천 목록 · 후보 찾기 카드 표시(#316)', () => {
 
   // (바뀜 #987) 예전 기대: 거래처 후보 줄에도 날짜 꼬리표가 보인다. 지금: 그 꼬리표는 관심 기업 줄에만 있다.
   // "마지막 회차인지와 무관하게 보인다"(#516)는 뜻은 꼬리표가 남은 관심 기업 줄에서 그대로 확인한다.
-  it('관심 기업 줄에서는 예전 회차에 들어온 회사도 날짜 꼬리표가 보인다(마지막 회차인지와 무관, #516)', async () => {
+  it('관심 기업 줄에도 들어온 날짜 꼬리표가 없다(#1010)', async () => {
+    // (바뀜 #1010, PM 지적 2026-11-29) 예전 기대: 관심 기업 줄에서는 예전 회차에 들어온 회사도 날짜 꼬리표가
+    // 보인다(#516). 지금: 거래처 후보 줄과 똑같이 날짜 꼬리표가 없다.
     mockedGet.mockResolvedValue(
       reply([{ ...found, isNewInLatestBatch: false, ingestedAt: '2026-11-09T02:19:00Z' }]),
     );
     renderPage('/opportunities?bookmarked=true');
     const row = await screen.findByTestId('opportunity-card');
     expect(row).toHaveAttribute('data-layout', 'bookmark');
-    expect(within(row).getByTestId('card-ingested-tag')).toHaveTextContent(/^11\/9 들어옴$/);
+    expect(within(row).queryByTestId('card-ingested-tag')).not.toBeInTheDocument();
+    expect(row).not.toHaveTextContent('들어옴');
   });
 
   it.each([

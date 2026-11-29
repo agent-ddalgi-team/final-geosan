@@ -140,10 +140,12 @@ describe('OpportunityListPage "관심 기업" 보기 (#357)', () => {
     expect(row).toHaveAttribute('data-layout', 'bookmark');
     expect(row.children).toHaveLength(3);
     expect(screen.queryByTestId('list-column-head')).not.toBeInTheDocument();
-    // 줄 안에서 의견을 고르고 관심 별을 누를 수 있고, [자세히 보기]는 주 단추다.
+    // 줄 안에서 의견을 고르고 관심 별을 누를 수 있다. (바뀜 #1010, PM 지적 2026-11-29) 예전 기대: [자세히 보기]는
+    // 주 단추다. 지금: 거래처 후보 줄과 똑같이 [자세히 보기]가 없고 회사 이름이 상세 링크다.
     expect(within(row).getByTestId('opinion-select')).toBeEnabled();
     expect(within(row).getByTestId('bookmark-button')).toHaveAttribute('data-variant', 'star');
-    expect(within(row).getByTestId('card-view-detail-link')).toHaveClass('ant-btn-primary');
+    expect(within(row).queryByTestId('card-view-detail-link')).not.toBeInTheDocument();
+    expect(within(row).getByTestId('card-title-link')).toBeInTheDocument();
     // 조건 칸과 줄은 흰 칸 하나에 담긴다.
     expect(screen.getByTestId('list-panel')).toContainElement(row);
     expect(screen.getByTestId('list-panel')).toContainElement(
