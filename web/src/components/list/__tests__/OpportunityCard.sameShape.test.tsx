@@ -286,8 +286,9 @@ describe('관심 기업 줄은 거래처 후보 줄과 같은 모양이다 (#100
       expect(opinionBottom).toHaveClass('cand-row__actions-main');
       expect(opinionBottom).toContainElement(within(actions).getByTestId('opinion-select'));
       expect(actions.lastElementChild).toBe(opinionBottom);
-      // 점수 · 관심 별 · 접촉 요약 칸은 의견보다 위, 맨 아래 묶음 밖에 있다.
-      for (const testId of ['card-score', 'bookmark-button', 'card-contact-box']) {
+      // 점수 · 관심 별은 의견보다 위, 맨 아래 묶음 밖에 있다. (바뀜 #1010) 예전에는 접촉 요약 칸도 여기서 봤는데,
+      // 지금 그 칸은 의견이 "영업 대상"인 줄에만 있다(아래 #1010 묶음에서 본다).
+      for (const testId of ['card-score', 'bookmark-button']) {
         const element = within(actions).getByTestId(testId);
         expect(opinionBottom).not.toContainElement(element);
         expect(comesBefore(element, opinionBottom)).toBe(true);
@@ -318,25 +319,41 @@ describe('관심 기업 줄은 거래처 후보 줄과 같은 모양이다 (#100
     });
   });
 
-  describe('관심 기업 줄에만 있는 것은 작은 영업 단계와 접촉 요약 · 다음 일정뿐이다 (#1010)', () => {
+  describe('관심 기업 줄에만 있는 것은 진행 중(의견 영업 대상)일 때의 "진행 중" · 단계 칸 · 접촉 요약 · 다음 일정뿐이다 (#1010)', () => {
+    const worthCompany: Partial<CardData> = {
+      ...company,
+      records: {
+        ...company.records,
+        opinion: {
+          version: 1,
+          updatedBy: 'park-lee',
+          updatedAt: '2026-11-20T01:00:00Z',
+          opinion: 'WORTH_REVIEW',
+        },
+      } as CardData['records'],
+    };
+
     it('Given 접촉 중이고 다음 일정이 있는 회사 When 관심 기업 줄 Then 점수 아래 작은 영업 단계 · 접촉 요약 · 다음 일정이 보이고, 거리 · "거래 확인 전" · 들어온 날짜 · "· 3/8" · [자세히 보기]는 없다', () => {
       // (바뀜 #1010, PM 지적 2026-11-29) 예전 기대(#1003): 관심 기업 줄에는 거리 · "거래 확인 전" · 들어온 날짜 ·
       // 점수의 "· 3/8" · [자세히 보기]와 가운데 꼬리표 묶음의 영업 단계가 보인다.
       // 지금: 거래처 후보 줄과 똑같이 그것들이 없고, 영업 단계만 오른쪽 칸 점수 아래 작은 한 줄로 보인다.
-      const { row, cells } = renderRow(company, 'bookmark');
-      const [, reason, actions] = cells;
+      const { row, cells } = renderRow(worthCompany, 'bookmark');
+      const [companyCell, reason, actions] = cells;
       const scoreLine = actions.querySelector('.cand-row__score-line') as HTMLElement;
-      // 오른쪽 칸 첫 줄: 적합도 · 점수(숫자만) · 관심 별. "거래 확인 전" 꼬리표는 없다.
-      expect(within(scoreLine).getByTestId('card-fit-level')).toHaveTextContent(/^적합도 상$/);
-      expect(within(scoreLine).getByTestId('card-score')).toHaveTextContent(/^50점$/);
+      // 회사 이름 옆 보라 "진행 중". 오른쪽 칸 첫 줄: 적합도 · 점수 대신 단계 칸 · 관심 별. "거래 확인 전"도 없다.
+      expect(within(companyCell).getByTestId('card-progress-tag')).toHaveTextContent(/^진행 중$/);
+      expect(within(scoreLine).queryByTestId('card-fit-level')).not.toBeInTheDocument();
+      expect(within(scoreLine).queryByTestId('card-score')).not.toBeInTheDocument();
       expect(within(scoreLine).queryByTestId('card-score-pending-tag')).not.toBeInTheDocument();
+      const steps = within(scoreLine).getByTestId('card-stage-steps');
+      expect(steps.querySelector('[aria-current="step"]')).toHaveTextContent('접촉');
       expect(within(scoreLine).getByTestId('bookmark-button')).toHaveAttribute(
         'aria-pressed',
         'true',
       );
-      // 점수 아래: 작은 영업 단계 한 줄 → 연보라 칸(접촉 요약 · 다음 일정) → 의견 고르기.
-      const stage = within(actions).getByTestId('card-stage-line');
-      expect(stage).toHaveTextContent(/^영업 단계\s*접촉$/);
+      // 단계 칸 아래: 연보라 칸(접촉 요약 · 다음 일정) → 의견 고르기. 세부 단계가 없는 회사라 세부 줄은 없다.
+      const stage = steps;
+      expect(within(actions).queryByTestId('card-sub-step')).not.toBeInTheDocument();
       const box = within(actions).getByRole('group', { name: listTable.contactBoxLabel });
       expect(box).toHaveAttribute('data-testid', 'card-contact-box');
       expect(box).toHaveStyle({ background: accent.soft });
@@ -346,7 +363,6 @@ describe('관심 기업 줄은 거래처 후보 줄과 같은 모양이다 (#100
       expect(within(box).getByTestId('card-next-schedule')).toHaveTextContent(
         /^다음 일정 12\/1 · 전화$/,
       );
-      expect(comesBefore(scoreLine, stage)).toBe(true);
       expect(comesBefore(stage, box)).toBe(true);
       expect(comesBefore(box, within(actions).getByTestId('opinion-select'))).toBe(true);
       // 가운데 칸에는 영업 단계 · 들어온 날짜 · 거리 꼬리표가 없다.
@@ -382,6 +398,13 @@ describe('관심 기업 줄은 거래처 후보 줄과 같은 모양이다 (#100
           ...company,
           records: {
             ...company.records,
+            // #1010: 연보라 칸은 진행 중(의견 영업 대상)인 줄에만 있다.
+            opinion: {
+              version: 1,
+              updatedBy: 'park-lee',
+              updatedAt: '2026-11-20T01:00:00Z',
+              opinion: 'WORTH_REVIEW',
+            },
             outcome: {
               version: 1,
               updatedBy: 'park-lee',

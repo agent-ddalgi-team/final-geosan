@@ -1163,8 +1163,18 @@ export const listTable = {
   /** 좁은 화면과 화면 낭독기용 칸 이름. */
   scoreLabel: '점수',
   tagsLabel: '꼬리표',
-  /** (#1010) 관심 기업 줄 오른쪽 칸 점수 아래 작은 줄의 이름표. "영업 단계 접촉 · 수요 확인". */
-  stageLabel: '영업 단계',
+  /**
+   * (#1010, PM이 고른 시안 "4-수정안 3" 2026-11-29) 관심 기업 줄에서 의견이 "영업 대상"인 회사(진행 중):
+   * 회사 이름 옆 꼬리표, 점수 자리의 작은 영업 단계 칸(낭독용 글), 그 아래 세부 단계 한 줄.
+   */
+  progressTag: '진행 중',
+  /** "영업 단계 접촉 (4단계 중 2단계)" */
+  stageStepsAria: (label: string, at: number, total: number) =>
+    `영업 단계 ${label} (${total}단계 중 ${at}단계)`,
+  /** 보류 · 거절은 네 칸 밖이다. "영업 단계 보류" */
+  stageStepsOutside: (label: string) => `영업 단계 ${label}`,
+  /** "세부 · 수요 확인" */
+  subStep: (label: string) => `세부 · ${label}`,
   /**
    * 관심 기업 줄 오른쪽. "다음 일정 12/1 · 전화"(할 일 글이 없으면 날짜만).
    * 지난 일정은 영업 홈과 같은 말("지난 일정 11/21", dashboardTexts.tableOverdue)을 쓴다.

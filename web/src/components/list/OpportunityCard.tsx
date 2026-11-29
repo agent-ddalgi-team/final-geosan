@@ -9,11 +9,13 @@
 // #1003(PM 결정 2026-11-29): 관심 기업 줄도 거래처 후보 줄과 같은 모양이다(같은 칸 · 같은 이름표 줄 · 같은 자리).
 // 관심 기업 줄에만 있는 것(점수의 "· 4/8" · "거래 확인 전" · 접촉 요약과 다음 일정 · 거리 · 들어온 날짜 · [자세히 보기])은
 // 같은 원칙의 자리에 둔다: 꼬리표는 가운데 칸 맨 아래, 숫자와 영업 진행은 오른쪽 칸, 의견은 오른쪽 칸 맨 아래.
-// #1010(PM 지적 2026-11-29): 관심 기업 줄도 거래처 후보 줄과 똑같이 보인다. 점수의 "· 4/8", "거래 확인 전",
-// 들어온 날짜 · 거리 꼬리표, [자세히 보기]는 빼고(회사 이름을 누른다), 관심 기업 줄에만 오른쪽 칸 점수 아래에
-// 지금 영업 단계를 작은 글 한 줄로 더한다("영업 단계 접촉 · 수요 확인", 기록이 없으면 "미접촉").
+// #1010(PM이 고른 캔버스 시안 "4-수정안 3" 2026-11-29): 관심 기업 줄도 거래처 후보 줄과 똑같이 보인다. 점수의 "· 4/8",
+// "거래 확인 전", 들어온 날짜 · 거리 꼬리표, [자세히 보기]는 빼고(회사 이름을 누른다), 가운데 영업 단계 꼬리표도 없다.
+// 의견이 "영업 대상"인 회사(진행 중)만 다르다: 회사 이름 옆 보라 "● 진행 중" 꼬리표, 적합도 · 점수 자리에 작은 영업 단계
+// 칸(미접촉 · 접촉 · 견적·샘플 · 성사), 그 아래 세부 단계 한 줄과 연보라 칸(접촉 요약 · 다음 일정).
+// "검토 중" · "제외" · 의견 전은 거래처 후보 줄과 같다(적합도 · 점수, 단계 칸 · 연보라 칸 없음).
 // [관심](#357)은 영업 단계가 아니라 켜고 끄는 표시다. 카드에서 검토 의견을 저장하면 서버가 관심을 켜므로 그 뒤 관심 값을 다시 읽는다.
-import { Fragment } from 'react';
+import { Fragment, useState } from 'react';
 import type { CSSProperties, ReactNode } from 'react';
 import { Typography } from 'antd';
 import { useNavigate } from 'react-router-dom';
@@ -23,6 +25,7 @@ import StatusTag from '../common/StatusTag';
 import ScoreLine from '../common/ScoreLine';
 import { useBookmark } from '../common/useBookmark';
 import OpinionArea from '../opinion/OpinionArea';
+import MiniStageSteps from './MiniStageSteps';
 import {
   candidateSearch,
   cardRows,
@@ -80,8 +83,8 @@ export interface OpportunityCardProps {
   /**
    * 줄 모양(#972 → #981 → #1003). "table"(기본, 거래처 후보)과 "bookmark"(관심 기업)는 같은 세 칸 줄이다:
    * 회사 이름 + 품목 · 산업 · 지역 | 추천 이유 · 검토사항 + 꼬리표 | 적합도 · 점수 · 관심 별 + 의견 고르기.
-   * "bookmark"는 여기에 관심 기업에서만 쓰는 것을 더한다(#1010): 오른쪽 칸의 작은 영업 단계 한 줄과 접촉 요약 ·
-   * 다음 일정 칸. 영업 단계는 가운데 꼬리표 묶음이 아니라 이 한 줄로만 보인다.
+   * "bookmark"(#1010)는 의견이 "영업 대상"인 회사(진행 중)에만 회사 이름 옆 "진행 중" 꼬리표, 점수 자리의 작은 영업
+   * 단계 칸 · 세부 단계 한 줄 · 접촉 요약과 다음 일정 칸을 보인다. 나머지 의견은 거래처 후보 줄과 같다.
    */
   layout?: 'table' | 'bookmark';
 }
@@ -230,6 +233,10 @@ export default function OpportunityCard({
     </span>
   ) : null;
   const bookmarkRow = layout === 'bookmark';
+  // 이 줄에서 의견을 바꾸면 목록을 다시 읽기 전에도 바로 진행 중 모양으로 바뀌게, 저장된 의견을 줄 안에 들고 있는다.
+  const [opinionNow, setOpinionNow] = useState(card.records.opinion?.opinion ?? null);
+  // #1010: 관심 기업 줄 가운데 의견이 "영업 대상"인 회사 = 진행 중.
+  const progressRow = bookmarkRow && opinionNow === 'WORTH_REVIEW';
   // 제목(#981): 회사 이름만 굵게 한 줄, 품목은 그 아래 작은 글. 사이의 " · "는 눈에는 숨기고 화면 낭독기에는 읽힌다.
   const { name: companyName, item: itemName } = splitTitle(card.title);
   const titleEl = (
@@ -256,6 +263,32 @@ export default function OpportunityCard({
       >
         {companyName}
       </a>
+      {progressRow ? (
+        // #1010 가안: 진행 중인 회사는 이름 옆 보라 꼬리표로 색만 봐도 가른다(글자도 함께 있다).
+        <span
+          data-testid="card-progress-tag"
+          style={{
+            display: 'inline-flex',
+            alignItems: 'center',
+            gap: 5,
+            marginLeft: 8,
+            padding: '2px 9px',
+            borderRadius: 999,
+            background: accent.bg,
+            color: accent.onBg,
+            fontSize: typography.fontSizeSecondary - 1,
+            fontWeight: 600,
+            lineHeight: 1.5,
+            verticalAlign: 'middle',
+          }}
+        >
+          <span
+            aria-hidden="true"
+            style={{ width: 6, height: 6, borderRadius: '50%', background: accent.onBg }}
+          />
+          {listTable.progressTag}
+        </span>
+      ) : null}
       {itemName !== null ? (
         <>
           <span className="cand-row__sep"> · </span>
@@ -498,7 +531,8 @@ export default function OpportunityCard({
       oppId={card.oppId}
       evalId={card.evalId}
       record={card.records.opinion ?? null}
-      onSaved={() => {
+      onSaved={(record) => {
+        setOpinionNow(record.opinion);
         void bookmarkState.sync();
         onOpinionSaved?.();
       }}
@@ -525,23 +559,28 @@ export default function OpportunityCard({
       hideStaffHint
     />
   );
-  // #1010: 관심 기업 줄의 지금 영업 단계. 오른쪽 칸 점수 아래 작은 글 한 줄이다. 기록이 없으면 "미접촉".
-  const stageLineEl = bookmarkRow ? (
-    <div
-      data-testid="card-stage-line"
-      data-stage={stageStatus ?? 'NOT_EXECUTED'}
-      style={{ color: listTheme.bodyFg, fontSize: typography.fontSizeSecondary }}
-    >
-      <span style={{ ...labelStyle, marginRight: 6 }}>{listTable.stageLabel}</span>
-      <span data-testid="card-stage-tag">
-        {outcomeStatusLabels[stageStatus ?? 'NOT_EXECUTED']}
-        {card.salesStep ? ` · ${salesStepLabels[card.salesStep]}` : ''}
-      </span>
-    </div>
-  ) : null;
-  // 접촉 요약과 다음 일정(#976)은 관심 기업 줄에만 있다. 영업 진행을 말하는 숫자·날짜라 오른쪽 칸, 점수 줄 아래에 둔다.
+  // #1010: 진행 중인 관심 기업 줄은 적합도 · 점수 자리에 작은 영업 단계 칸, 그 아래 세부 단계 한 줄(있을 때만).
+  const stageStepsEl = progressRow ? <MiniStageSteps status={stageStatus} /> : null;
+  const subStepEl =
+    progressRow && card.salesStep ? (
+      <div
+        data-testid="card-sub-step"
+        style={{
+          color: listTheme.bodyFg,
+          fontSize: typography.fontSizeSecondary - 1,
+          textAlign: 'right',
+          // 별 단추 폭만큼 비워 단계 칸 아래에 맞춘다.
+          paddingRight: listTheme.starSize + 8,
+          marginTop: -4,
+        }}
+      >
+        {listTable.subStep(salesStepLabels[card.salesStep])}
+      </div>
+    ) : null;
+  // 접촉 요약과 다음 일정(#976)은 진행 중인 관심 기업 줄에만 있다(#1010). 영업 진행을 말하는 숫자·날짜라 오른쪽 칸,
+  // 단계 칸 아래에 둔다.
   let contactBoxEl: ReactNode = null;
-  if (bookmarkRow) {
+  if (progressRow) {
     // 다음 일정(영업 단계 기록의 nextScheduleAt): 응답에 있을 때만 보인다. 오늘(한국 날짜)보다 앞이면 "지난 일정"으로
     // 주의색 굵게. 값이 없으면 줄을 그리지 않는다(지어내지 않는다).
     const outcome = card.records.outcome ?? null;
@@ -656,29 +695,32 @@ export default function OpportunityCard({
       <div className="cand-row__cell cand-row__actions">
         <div className="cand-row__score-line">
           {/* 적합도는 점수 앞에 둔다(#981 PM 결정): 적합도가 없는 줄도 점수가 같은 자리(별 바로 왼쪽)에 온다. */}
-          <div
-            className="cand-row__score"
-            // 관심 기업 줄의 점수 묶음 이름(#972 "큰 점수" 때의 이름)은 그대로 둔다. 점수가 없는 줄에는 붙이지 않는다.
-            data-testid={bookmarkRow && score ? 'card-score-big' : undefined}
-          >
-            {fitTag ? (
-              <StatusTag
-                tone={card.fitLevel === 'HIGH' ? 'ask' : 'neutral'}
-                data-testid="card-fit-level"
-              >
-                {fitTag}
-              </StatusTag>
-            ) : null}
-            {score ? (
-              <span className="cand-row__label" style={labelStyle}>
-                {listTable.scoreLabel}
-              </span>
-            ) : null}
-            {score}
-          </div>
+          {/* #1010: 진행 중인 관심 기업 줄은 적합도 · 점수 대신 작은 영업 단계 칸이 이 자리에 온다. */}
+          {stageStepsEl ?? (
+            <div
+              className="cand-row__score"
+              // 관심 기업 줄의 점수 묶음 이름(#972 "큰 점수" 때의 이름)은 그대로 둔다. 점수가 없는 줄에는 붙이지 않는다.
+              data-testid={bookmarkRow && score ? 'card-score-big' : undefined}
+            >
+              {fitTag ? (
+                <StatusTag
+                  tone={card.fitLevel === 'HIGH' ? 'ask' : 'neutral'}
+                  data-testid="card-fit-level"
+                >
+                  {fitTag}
+                </StatusTag>
+              ) : null}
+              {score ? (
+                <span className="cand-row__label" style={labelStyle}>
+                  {listTable.scoreLabel}
+                </span>
+              ) : null}
+              {score}
+            </div>
+          )}
           {bookmarkEl}
         </div>
-        {stageLineEl}
+        {subStepEl}
         {contactBoxEl}
         <div className="cand-row__actions-main cand-row__bottom">{opinionEl}</div>
       </div>
