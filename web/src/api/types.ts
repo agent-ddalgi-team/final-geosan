@@ -983,6 +983,17 @@ export interface AnnualRevenue {
   sourceUrl: string;
 }
 
+export interface FinancialAmount extends AnnualRevenue {
+  statementScope: 'OFS' | 'CFS';
+}
+
+export interface FinancialMetrics {
+  operatingProfit: FinancialAmount | null;
+  netIncome: FinancialAmount | null;
+  totalAssets: FinancialAmount | null;
+  totalLiabilities: FinancialAmount | null;
+}
+
 export interface OpportunityDetail {
   header: DetailHeader;
   stage?: Record<string, unknown> | null;
@@ -995,6 +1006,7 @@ export interface OpportunityDetail {
   scores: Scores | null;
   records: DetailRecords;
   annualRevenue?: AnnualRevenue | null;
+  financialMetrics?: FinancialMetrics | null;
   /** 서버가 아직 안 주면 없음 → 화면은 예전처럼 1번 영역 안의 확인 질문을 보인다. */
   reviewItems?: ReviewItem[];
   recontact?: Record<string, unknown> | null;

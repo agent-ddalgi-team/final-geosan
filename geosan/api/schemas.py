@@ -1120,10 +1120,7 @@ class ScoreChange(_ApiModel):
     records: list[ScoreChangeRecord] = Field(default_factory=list)
 
 
-class AnnualRevenue(_ApiModel):
-    """공개 자료에서 확인한 법인의 연매출 한 건."""
-
-    amount_krw: str = Field(pattern=r"^(0|[1-9][0-9]{0,23})$")
+class FinancialSource(_ApiModel):
     fiscal_year: int = Field(ge=1900, le=9999, strict=True)
     source_name: str = Field(min_length=1, max_length=80)
     source_url: str = Field(
@@ -1132,6 +1129,24 @@ class AnnualRevenue(_ApiModel):
             r"|www\.data\.go\.kr/data/15043459/openapi\.do)$"
         )
     )
+
+
+class AnnualRevenue(FinancialSource):
+    """공개 자료에서 확인한 법인의 연매출 한 건."""
+
+    amount_krw: str = Field(pattern=r"^(0|[1-9][0-9]{0,23})$")
+
+
+class FinancialAmount(FinancialSource):
+    amount_krw: str = Field(pattern=r"^(0|-?[1-9][0-9]{0,23})$")
+    statement_scope: Literal["OFS", "CFS"]
+
+
+class FinancialMetrics(_ApiModel):
+    operating_profit: FinancialAmount | None = None
+    net_income: FinancialAmount | None = None
+    total_assets: FinancialAmount | None = None
+    total_liabilities: FinancialAmount | None = None
 
 
 class OpportunityDetail(_ApiModel):
@@ -1149,6 +1164,7 @@ class OpportunityDetail(_ApiModel):
     scores: Scores | None = Field(default=None, description="평가가 아직 없으면 null")
     records: DetailRecords = Field(default_factory=DetailRecords)
     annual_revenue: AnnualRevenue | None = None
+    financial_metrics: FinancialMetrics | None = None
     recontact: dict[str, Any] | None = None
     eval_id: str | None = None
     previous_eval_id: str | None = None

@@ -182,6 +182,7 @@ def test_detail_returns_verified_local_revenue_only_for_matching_company(api_env
 
     url = f"/api/v1/opportunities/{opp_id}"
     assert client.get(url).json()["data"]["annualRevenue"] is None
+    assert client.get(url).json()["data"]["financialMetrics"] is None
     revenue = {
         "amountKrw": "39234035756",
         "fiscalYear": 2025,
@@ -191,10 +192,32 @@ def test_detail_returns_verified_local_revenue_only_for_matching_company(api_env
     row = {"name": name, "address": address, "annualRevenue": revenue}
     snapshot.write_text(json.dumps({customer_id: row}), encoding="utf-8")
     assert client.get(url).json()["data"]["annualRevenue"] == revenue
+    assert client.get(url).json()["data"]["financialMetrics"] is None
+
+    operating_profit = {
+        **revenue,
+        "amountKrw": "-12345",
+        "statementScope": "OFS",
+    }
+    row["financialMetrics"] = {"operatingProfit": operating_profit}
+    snapshot.write_text(json.dumps({customer_id: row}), encoding="utf-8")
+    assert client.get(url).json()["data"]["financialMetrics"] == {
+        "operatingProfit": operating_profit,
+        "netIncome": None,
+        "totalAssets": None,
+        "totalLiabilities": None,
+    }
+
+    operating_profit["sourceUrl"] = "https://example.org/data"
+    snapshot.write_text(json.dumps({customer_id: row}), encoding="utf-8")
+    data = client.get(url).json()["data"]
+    assert data["annualRevenue"] == revenue and data["financialMetrics"] is None
+    operating_profit["sourceUrl"] = revenue["sourceUrl"]
 
     row["address"] = "다른 회사 주소"
     snapshot.write_text(json.dumps({customer_id: row}), encoding="utf-8")
-    assert client.get(url).json()["data"]["annualRevenue"] is None
+    data = client.get(url).json()["data"]
+    assert data["annualRevenue"] is None and data["financialMetrics"] is None
 
 
 def test_detail_relation_note_shows_unlinked_history_without_changing_scores(api_env):

@@ -350,6 +350,12 @@ paths:
     # 동일 회사로 확인한 연매출을 상세에 표시한다. 값이 없으면 null이며 화면에는 "매출 미확인"으로 표시한다.
     # 로컬 DB 옆 <DB 파일명에서 확장자 제외>.annual-revenue.json에서 고객 ID별 { name, address, annualRevenue }를 읽는다.
     # 고객 ID·회사명·주소가 같고 공개 실제 후보인 경우에만 값을 내보낸다. 상세를 열 때 외부 API를 호출하지 않는다.
+    # (2026-11-29 PM 승인, 로컬) 같은 응답의 data.financialMetrics는
+    # { operatingProfit, netIncome, totalAssets, totalLiabilities } 또는 null.
+    # 각 항목은 { amountKrw: string(부호 포함, 원 단위 정수), fiscalYear: integer, sourceName: string,
+    # sourceUrl: HTTPS URL, statementScope: OFS | CFS } 또는 확인되지 않았으면 null이다.
+    # 기존 로컬 스냅샷의 고객별 financialMetrics를 같은 회사 확인 규칙으로 읽는다.
+    # 상세의 공장 종업원 수와 자료 기준일은 기존 header.factoryProfile의 employeeCount·fileDate로 표시한다.
     get:
       summary: 근거 상세 (U1; U2·U4·U5·U6이 영역 구성 함수 등록)
       responses: { '200': { description: 'Envelope(OpportunityDetail)' }, '404': { description: 없는 기회 } }   # (추가 2026-11-16 #803 — PM 결정 2026-11-16 "좌표 칸 더해서 지도 넣어줘") OpportunityDetail에 `map: { center: { lat, lng }, company: { lat, lng } } | null`을 더한다(이름은 GET /dashboard/map의 center·lat·lng를 그대로 씀). center = 설정 geosan 좌표(대시보드 지도와 같은 값), company = 저장된 공공좌표(opp_customer.lat·lng, 출처 CSV·JUSO·MANUAL, #222 규칙 그대로 — 이 요청의 네이버 실시간 보완 좌표는 싣지 않고 저장도 하지 않는다). 설정 좌표가 없거나, 저장된 공공좌표가 없거나, 가상 사례·공개 등급이 아닌 회사면 null(화면은 지금처럼 거리 그림·지도 링크만). 대표번호·메모·주소는 이 칸에 없고 접속 보호 뒤에만. 화면은 screenMapRule대로 지도 SDK에 두 점 좌표와 두 점을 잇는 선만 넘긴다. 새 표·열·설정 없음. 더하는 변경 · (추가 2026-11-14 #742 — PM 결정) records.advice: [{ noteId, text, at: datetime, by: staffKey }] — 취소하지 않은 남긴 피드백(rec_note kind ADVICE), 최근 것부터. 회사 보고서(#565)의 "영업 방향" 칸이 이 값만 싣는다(보고서는 메모를 싣지 않는 규칙 그대로 — 메모 종류 가운데 ADVICE만 예외) (추가 2026-11-15 #750 — PM 결정 2026-11-15) records.callPrep: { noteId, lines: [string], at: datetime, by: staffKey }|null — 취소하지 않은 가장 최근 다음 통화 준비(rec_note kind CALL_PREP) 한 행, 글을 줄바꿈으로 나눈 줄. 상세 "기록 남기기" 맨 위 "영업 코치 · 통화 전" 칸이 AI 호출 없이 이 값을 보이고, 회사 보고서 "영업 방향"이 남긴 피드백 아래 "다음 통화에 물어볼 것"으로 싣는다 (추가 2026-11-16 #771 — PM 결정 2026-11-15·16, #756 하위) records.handoffs: [{ noteId, text, from: staffKey, to: staffKey, at: datetime, confirmedAt: datetime|null, confirmedBy: staffKey|null }] — 취소하지 않은 전달 사항, 확인 전이 먼저·최근 것부터 최대 10개. 상세 맨 위 노란 칸과 기록 칸 포스트잇이 이 값을 쓴다

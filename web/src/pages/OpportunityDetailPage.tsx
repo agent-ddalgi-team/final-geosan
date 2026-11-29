@@ -23,6 +23,7 @@ import type {
   CallPrepNote,
   ContactCount,
   ContactMethod,
+  FinancialMetrics,
   LearnedFactView,
   MemoFactView,
   Meta,
@@ -73,7 +74,7 @@ import {
   states,
 } from '../labels/ko';
 import { colors, detailLayout, detailTheme, spacing, typography } from '../theme/tokens';
-import { formatMonthDay } from '../utils/time';
+import { formatDate, formatMonthDay } from '../utils/time';
 
 /** 알아낸 것이 없는 응답(옛 서버 포함)에서 쓰는 빈 목록(그릴 때마다 새 배열을 만들지 않는다). */
 const NO_LEARNED: readonly LearnedFactView[] = [];
@@ -81,6 +82,13 @@ const NO_MEMO_FACTS: readonly MemoFactView[] = [];
 
 /** "담당자가 확인한 것" 제목 띠가 카드 좌우 끝까지 닿게 하는 값(카드 안쪽 좌우 여백, 아래 구분 띠와 같다). */
 const STAFF_FACTS_BLEED = 20;
+
+const FINANCIAL_METRICS = {
+  operatingProfit: '영업이익',
+  netIncome: '순이익',
+  totalAssets: '총자산',
+  totalLiabilities: '총부채',
+} satisfies Record<keyof FinancialMetrics, string>;
 
 /** "재평가됨" 띠가 보이는 시간(ms, interaction-spec 2.16). */
 export const REEVALUATED_BANNER_MS = 10_000;
@@ -509,6 +517,21 @@ export default function OpportunityDetailPage() {
                 ) : null
               }
             />
+            {data.header.purpose === 'NEW_PROPOSAL' && !data.header.isVirtual ? (
+              <DetailSection id="factory-employment" title="팩토리온 공장 종업원 수" dense>
+                <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'baseline', gap: 10 }}>
+                  <strong>
+                    {data.header.factoryProfile?.employeeCount &&
+                    data.header.factoryProfile.employeeCount > 0
+                      ? `약 ${data.header.factoryProfile.employeeCount.toLocaleString('ko-KR')}명`
+                      : '종업원 수 미확인'}
+                  </strong>
+                  {data.header.factoryProfile ? (
+                    <span>{formatDate(data.header.factoryProfile.fileDate)} 자료 기준</span>
+                  ) : null}
+                </div>
+              </DetailSection>
+            ) : null}
             {data.header.purpose === 'NEW_PROPOSAL' && data.annualRevenue !== undefined ? (
               <DetailSection id="annual-revenue" title="연매출" dense>
                 {data.annualRevenue ? (
@@ -529,6 +552,53 @@ export default function OpportunityDetailPage() {
                   </div>
                 ) : (
                   <span>매출 미확인</span>
+                )}
+              </DetailSection>
+            ) : null}
+            {data.header.purpose === 'NEW_PROPOSAL' && data.financialMetrics !== undefined ? (
+              <DetailSection id="financial-metrics" title="재무정보" dense>
+                {data.financialMetrics ? (
+                  <dl
+                    style={{
+                      display: 'grid',
+                      gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 200px), 1fr))',
+                      gap: 12,
+                      margin: 0,
+                    }}
+                  >
+                    {(Object.keys(FINANCIAL_METRICS) as (keyof FinancialMetrics)[]).map((key) => {
+                      const metric = data.financialMetrics?.[key];
+                      return (
+                        <div key={key}>
+                          <dt>{FINANCIAL_METRICS[key]}</dt>
+                          <dd style={{ display: 'grid', gap: 2, margin: 0 }}>
+                            {metric ? (
+                              <>
+                                <strong>
+                                  {BigInt(metric.amountKrw).toLocaleString('ko-KR')}원
+                                </strong>
+                                <span>
+                                  {metric.fiscalYear}년 결산 ·{' '}
+                                  {metric.statementScope === 'CFS' ? '연결' : '개별'} ·{' '}
+                                  <a
+                                    href={metric.sourceUrl}
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                  >
+                                    {metric.sourceName} ↗
+                                  </a>
+                                </span>
+                              </>
+                            ) : (
+                              <span>미확인</span>
+                            )}
+                          </dd>
+                        </div>
+                      );
+                    })}
+                  </dl>
+                ) : (
+                  <span>재무정보 미확인</span>
                 )}
               </DetailSection>
             ) : null}
