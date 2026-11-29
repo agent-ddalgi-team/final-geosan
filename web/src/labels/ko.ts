@@ -4195,4 +4195,8 @@ export const dealNumbersTexts = {
   tableWrite: '적기 →',
   /** [적기 →]를 읽어 주는 말: "K산업 예상 연 매출 적기" */
   tableWriteLabel: (name: string) => `${name} 예상 연 매출 적기`,
+  /** 표가 좁아 열 대신 단계 아래 둘째 줄로 보일 때: "예상 8,000만" */
+  tableLineAmount: (amount: string) => `예상 ${amount}`,
+  /** 표가 좁을 때 금액을 안 적은 회사의 둘째 줄 링크. */
+  tableLineWrite: '금액 적기 →',
 } as const;
