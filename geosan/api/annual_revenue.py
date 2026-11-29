@@ -14,28 +14,44 @@ from geosan.rules.codes import Purpose, SecurityGrade
 logger = logging.getLogger(__name__)
 
 
-def local_financials_for(
-    session: Session, opportunity: Opportunity, customer: Customer
+def load_financial_snapshot(session: Session) -> dict | None:
+    """DB 옆 재무 파일 전체(고객 ID → 행). 파일이 없거나 SQLite 파일 DB가 아니면 None.
+
+    여러 회사를 한 번에 볼 때(#1022 회사 찾기·비슷한 회사) 파일을 한 번만 읽으려고 나눴다.
+    """
+    url = session.get_bind().url
+    if url.get_backend_name() != "sqlite" or not url.database or url.database == ":memory:":
+        return None
+    revenue_path = Path(url.database).with_suffix(".annual-revenue.json")
+    try:
+        rows = json.loads(revenue_path.read_text(encoding="utf-8"))
+    except FileNotFoundError:
+        return None
+    except (OSError, ValueError):
+        logger.warning("financials.local_snapshot_invalid")
+        return None
+    if not isinstance(rows, dict):
+        logger.warning("financials.local_snapshot_invalid")
+        return None
+    return rows
+
+
+def financials_from_snapshot(
+    rows: dict | None, opportunity: Opportunity, customer: Customer
 ) -> tuple[AnnualRevenue | None, FinancialMetrics | None]:
+    """재무 파일 행 가운데 이 회사 것.
+
+    같은 회사 확인 규칙: 고객 ID·이름·주소가 같고 공개 실제 후보일 때만.
+    """
     if (
-        opportunity.is_virtual
+        rows is None
+        or opportunity.is_virtual
         or customer.is_virtual
         or opportunity.purpose != Purpose.NEW_PROPOSAL
         or customer.security_grade != SecurityGrade.PUBLIC
     ):
         return None, None
-    url = session.get_bind().url
-    if url.get_backend_name() != "sqlite" or not url.database or url.database == ":memory:":
-        return None, None
-    revenue_path = Path(url.database).with_suffix(".annual-revenue.json")
-    try:
-        rows = json.loads(revenue_path.read_text(encoding="utf-8"))
-        row = rows.get(customer.customer_id)
-    except FileNotFoundError:
-        return None, None
-    except (OSError, ValueError, AttributeError):
-        logger.warning("financials.local_snapshot_invalid")
-        return None, None
+    row = rows.get(customer.customer_id)
     if (
         not isinstance(row, dict)
         or row.get("name") != customer.name
@@ -59,3 +75,16 @@ def local_financials_for(
     except ValidationError:
         logger.warning("financials.local_metrics_invalid")
     return revenue, metrics
+
+
+def local_financials_for(
+    session: Session, opportunity: Opportunity, customer: Customer
+) -> tuple[AnnualRevenue | None, FinancialMetrics | None]:
+    if (
+        opportunity.is_virtual
+        or customer.is_virtual
+        or opportunity.purpose != Purpose.NEW_PROPOSAL
+        or customer.security_grade != SecurityGrade.PUBLIC
+    ):
+        return None, None
+    return financials_from_snapshot(load_financial_snapshot(session), opportunity, customer)

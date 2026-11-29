@@ -55,7 +55,9 @@ def lookup_instructions(opp_id: str, rounds: int, *, customers: bool = False) ->
         f"이 회사의 oppId는 {opp_id}이다. 이번 메모와 보낸 기록만으로 부족할 때만 "
         f"도구로 더 찾아본다(한 번에 하나, 최대 {rounds}번). "
         "예: 비슷한 회사가 왜 거절했는지(similar_lost), 지난 "
-        "영업 분석의 제안(past_analyses), 다른 회사의 기록(find_companies → company_records). "
+        "영업 분석의 제안(past_analyses), 다른 회사의 기록(find_companies → company_records), "
+        "이 회사의 규모(company_financials, 공시 재무). "
+        "규모는 물량·결제 조건을 통화에서 확인할 질문으로만 쓰고 단가·견적 금액은 말하지 않는다. "
         + extra
         + "찾아본 것에서 근거가 된 내용은 피드백에 회사 이름과 함께 짧게 쓴다. 찾은 기록에 없는 "
         "사실은 지어내지 않는다. 다 찾았으면 정해진 모양의 답만 낸다."
