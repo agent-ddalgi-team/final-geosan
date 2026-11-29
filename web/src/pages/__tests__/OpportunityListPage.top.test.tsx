@@ -1,5 +1,6 @@
 // 거래처 후보 화면 맨 위 "먼저 볼 후보"(#1027, PM 결정 2026-11-30): 영업 홈에 있던 3곳 카드가 이 화면 제목 아래 ·
-// 조건 줄 위에 놓인다. 아래 목록에서 무엇을 고르든 같은 3곳이고, 못 읽거나 후보가 없으면 이 칸만 안 보인다.
+// 조건 줄 위에 놓인다. 아래 목록에서 공정·지역·정렬을 무엇으로 고르든 같은 3곳이고, 못 읽거나 후보가 없으면 이 칸만 안 보인다.
+// #1036(PM 결정 2026-11-30): 검색 중 · 제외한 회사 보기에서는 이 칸이 없고, 목록에서 [관심]을 누른 회사는 바로 빠진다.
 // 다른 OpportunityListPage 시험 파일은 목록 요청의 횟수·순서를 보느라 이 칸을 비워 두므로, 여기서는 진짜 부품으로 본다.
 // 서버 호출(getOpportunities)은 가짜로 바꾼 확인이며 실제 서버 연결 확인이 아니다. 회사는 모두 가상이다.
 import { render, screen, waitFor, within } from '@testing-library/react';
@@ -7,7 +8,7 @@ import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router-dom';
 import OpportunityListPage, { PAGE_SIZE } from '../OpportunityListPage';
 import type { ListView } from '../OpportunityListPage';
-import { ApiError, getOpportunities } from '../../api/client';
+import { ApiError, getOpportunities, putBookmark } from '../../api/client';
 import type { Envelope, OpportunityCard } from '../../api/types';
 import { FrameContext } from '../../components/frame/FrameContext';
 import { TOP_COUNT } from '../../components/list/TopCandidates';
@@ -17,9 +18,11 @@ import listFixture from '../../test/fixtures/opportunities-apjeong.json';
 vi.mock('../../api/client', async (importOriginal) => ({
   ...(await importOriginal<typeof import('../../api/client')>()),
   getOpportunities: vi.fn(),
+  putBookmark: vi.fn(),
 }));
 
 const mockedGet = vi.mocked(getOpportunities);
+const mockedPut = vi.mocked(putBookmark);
 type ListReply = Envelope<OpportunityCard[]>;
 
 const apjeong = listFixture.data[0] as unknown as OpportunityCard;
@@ -85,6 +88,7 @@ describe('거래처 후보 › 맨 위 "먼저 볼 후보" (#1027)', () => {
   beforeEach(() => {
     window.localStorage.clear();
     mockedGet.mockReset();
+    mockedPut.mockReset();
   });
 
   it('Given 추천 순 맨 위 3곳이 있다 When 거래처 후보를 연다 Then 제목 아래 · 조건 줄과 목록 위에 01·02·03 카드가 보이고, 회사 이름은 기업 상세로 간다', async () => {
@@ -156,17 +160,61 @@ describe('거래처 후보 › 맨 위 "먼저 볼 후보" (#1027)', () => {
     expect(within(screen.getByTestId('list-top')).getAllByTestId('list-top-card')).toHaveLength(3);
   });
 
-  it('Given 회사 이름으로 검색한 주소다 When 화면이 열린다 Then 맨 위 3곳은 검색어 없이 같은 조건으로 부른다', async () => {
+  // #1036(PM 결정 2026-11-30)로 바뀐 시험: #1027 때는 검색해도 맨 위 3곳을 그대로 보였다(검색어 없이 부름).
+  // 검색 · 제외한 회사 보기는 "찾는 회사를 보는 중"이라 이제 이 칸을 그리지 않고 요청도 보내지 않는다.
+  it.each([
+    ['회사 이름으로 검색한 주소', '/opportunities?q=A정밀', { q: 'A정밀' }],
+    ['제외한 회사 보기 주소', '/opportunities?excluded=true', { opinion: 'NOT_TARGET' }],
+    ['예전 관심 기업 보기 주소', '/opportunities?bookmarked=true', { bookmarked: 'true' }],
+  ])(
+    'Given %s When 화면이 열린다 Then "먼저 볼 후보"는 없고 그 요청도 보내지 않으며 목록은 그 조건으로 부른다',
+    async (_name, address, listFilter) => {
+      serve(
+        () => Promise.resolve(reply(TOP_THREE)),
+        () => Promise.resolve(listReply()),
+      );
+      renderPage(address);
+      await screen.findByTestId('opportunity-card');
+      expect(listCalls()[0][3]).toMatchObject(listFilter);
+      expect(topCalls()).toHaveLength(0);
+      expect(screen.queryByTestId('list-top')).not.toBeInTheDocument();
+      // 제목 바로 아래가 목록 칸이다(빈 자리가 남지 않는다).
+      expect(screen.getByRole('heading', { level: 1 }).closest('header')?.nextElementSibling).toBe(
+        screen.getByTestId('list-panel'),
+      );
+    },
+  );
+
+  it('Given 맨 위 3곳이 보인다 When [제외한 회사 보기]를 누른다 Then 칸이 사라지고 그 요청을 더 보내지 않는다', async () => {
+    const user = userEvent.setup();
     serve(
       () => Promise.resolve(reply(TOP_THREE)),
       () => Promise.resolve(listReply()),
     );
-    renderPage('/opportunities?q=A정밀');
+    renderPage('/opportunities?view=all');
     await screen.findByTestId('list-top');
     await screen.findByTestId('opportunity-card');
+    await user.click(screen.getByTestId('list-excluded-on'));
+    await waitFor(() => expect(screen.queryByTestId('list-top')).not.toBeInTheDocument());
+    await waitFor(() => expect(listCalls().at(-1)?.[3]).toMatchObject({ opinion: 'NOT_TARGET' }));
     expect(topCalls()).toHaveLength(1);
-    expect(topCalls()[0][3]).toEqual({ sort: 'contact', hideBookmarked: 'true' });
-    expect(listCalls()[0][3]).toMatchObject({ q: 'A정밀' });
+  });
+
+  it('Given 맨 위 3곳이 보인다 When 회사 이름으로 검색했다가 [검색 풀기]를 누른다 Then 검색 중에는 칸이 없고, 풀면 다시 읽어 보인다', async () => {
+    const user = userEvent.setup();
+    serve(
+      () => Promise.resolve(reply(TOP_THREE)),
+      () => Promise.resolve(listReply()),
+    );
+    renderPage();
+    await screen.findByTestId('list-top');
+    await user.type(screen.getByTestId('list-search-input'), 'A정밀');
+    await user.click(screen.getByTestId('list-search-button'));
+    await waitFor(() => expect(screen.queryByTestId('list-top')).not.toBeInTheDocument());
+    expect(topCalls()).toHaveLength(1);
+    await user.click(await screen.findByTestId('list-search-clear'));
+    expect(await screen.findByTestId('list-top')).toBeInTheDocument();
+    expect(topCalls()).toHaveLength(2);
   });
 
   it('Given 맨 위 3곳을 못 읽는다 When 거래처 후보를 연다 Then 오류를 띄우지 않고 그 칸만 안 보이며 목록은 그대로 쓴다', async () => {
@@ -237,5 +285,141 @@ describe('거래처 후보 › 맨 위 "먼저 볼 후보" (#1027)', () => {
     await screen.findByTestId('list-panel');
     expect(topCalls()).toHaveLength(0);
     expect(screen.queryByTestId('list-top')).not.toBeInTheDocument();
+  });
+
+  describe('[관심]을 누른 회사는 바로 뺀다 (#1036)', () => {
+    const NEXT = topCard('opp-n', 'N정공(가상) · 샤프트');
+    /** 목록의 첫 줄이 맨 위 01번과 같은 회사다. */
+    const listWithTop = () =>
+      reply([{ ...apjeong, oppId: 'opp-k', title: 'K산업(가상) · 볼트' }], {
+        processCounts: TABS,
+      });
+    const saved = (active: boolean, version: number) =>
+      ({ data: { active, version, source: 'MANUAL' }, meta: {} }) as unknown as Awaited<
+        ReturnType<typeof putBookmark>
+      >;
+    const topNames = () =>
+      within(screen.getByTestId('list-top'))
+        .getAllByTestId('list-top-name')
+        .map((el) => el.textContent);
+
+    it('Given 목록의 한 줄이 맨 위 01번 회사다 When 그 줄의 [관심]을 누른다 Then 그 회사가 맨 위에서 바로 빠지고, 다시 읽은 답이 오면 다음 후보로 3곳이 찬다', async () => {
+      const user = userEvent.setup();
+      let answer: (value: ListReply) => void = () => {};
+      const tops = [
+        () => Promise.resolve(reply(TOP_THREE)),
+        () => new Promise<ListReply>((resolve) => (answer = resolve)),
+      ];
+      serve(
+        () => (tops.shift() ?? (() => Promise.resolve(reply([]))))(),
+        () => Promise.resolve(listWithTop()),
+      );
+      mockedPut.mockResolvedValue(saved(true, 1));
+      renderPage();
+      await screen.findByTestId('list-top');
+      expect(topNames()).toEqual(['K산업(가상)', 'V기공(가상)', 'AD산업(가상)']);
+
+      const row = await screen.findByTestId('opportunity-card');
+      await user.click(within(row).getByTestId('bookmark-button'));
+      await waitFor(() => expect(topCalls()).toHaveLength(2));
+      expect(mockedPut).toHaveBeenCalledWith(
+        'opp-k',
+        expect.objectContaining({ active: true }),
+        'park-lee',
+      );
+      // 다시 읽은 답이 아직 안 왔는데도 K산업은 없다. 번호는 01 · 02로 당겨진다.
+      expect(topNames()).toEqual(['V기공(가상)', 'AD산업(가상)']);
+      expect(screen.getByTestId('list-top')).toHaveTextContent('거래처 후보 추천 순 맨 위 2곳');
+      expect(topCalls()[1][3]).toEqual({ sort: 'contact', hideBookmarked: 'true' });
+
+      answer(reply([TOP_THREE[1], TOP_THREE[2], NEXT]));
+      await waitFor(() =>
+        expect(topNames()).toEqual(['V기공(가상)', 'AD산업(가상)', 'N정공(가상)']),
+      );
+      // 목록은 이 일로 다시 부르지 않는다(지금처럼 그 줄만 화면에서 뺀다).
+      expect(listCalls()).toHaveLength(1);
+    });
+
+    it('Given 다시 읽기가 실패한다 When [관심]을 누른다 Then 남은 2곳은 그대로 보이고 오류를 띄우지 않는다', async () => {
+      const user = userEvent.setup();
+      const tops = [
+        () => Promise.resolve(reply(TOP_THREE)),
+        () =>
+          Promise.reject(
+            new ApiError(500, {
+              message: '문제',
+              nextAction: '다시',
+              ref: 'r-top-again',
+              kind: 'INTERNAL_ERROR',
+            }),
+          ),
+      ];
+      serve(
+        () => (tops.shift() ?? (() => Promise.resolve(reply([]))))(),
+        () => Promise.resolve(listWithTop()),
+      );
+      mockedPut.mockResolvedValue(saved(true, 1));
+      renderPage();
+      await screen.findByTestId('list-top');
+      const row = await screen.findByTestId('opportunity-card');
+      await user.click(within(row).getByTestId('bookmark-button'));
+      await waitFor(() => expect(topCalls()).toHaveLength(2));
+      await waitFor(() => expect(topNames()).toEqual(['V기공(가상)', 'AD산업(가상)']));
+      expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+    });
+
+    it('Given [관심] 저장을 서버가 거부한다 When [관심]을 누른다 Then 맨 위 3곳은 그대로이고 다시 읽지 않는다', async () => {
+      const user = userEvent.setup();
+      serve(
+        () => Promise.resolve(reply(TOP_THREE)),
+        () => Promise.resolve(listWithTop()),
+      );
+      mockedPut.mockRejectedValue(
+        new ApiError(500, {
+          message: '저장하지 못했습니다.',
+          nextAction: '다시 시도해 주세요.',
+          ref: 'r-put',
+          kind: 'INTERNAL_ERROR',
+        }),
+      );
+      renderPage();
+      await screen.findByTestId('list-top');
+      const row = await screen.findByTestId('opportunity-card');
+      await user.click(within(row).getByTestId('bookmark-button'));
+      await waitFor(() => expect(mockedPut).toHaveBeenCalledTimes(1));
+      await within(row).findByTestId('bookmark-error');
+      expect(topNames()).toEqual(['K산업(가상)', 'V기공(가상)', 'AD산업(가상)']);
+      expect(topCalls()).toHaveLength(1);
+    });
+
+    it('Given 관심 기업 함께 보기에서 [관심]을 눌렀다 When 같은 줄의 [관심]을 다시 눌러 푼다 Then 맨 위 칸을 다시 읽어 그 회사가 돌아온다', async () => {
+      const user = userEvent.setup();
+      const tops = [
+        () => Promise.resolve(reply(TOP_THREE)),
+        () => Promise.resolve(reply([TOP_THREE[1], TOP_THREE[2], NEXT])),
+        () => Promise.resolve(reply(TOP_THREE)),
+      ];
+      serve(
+        () => (tops.shift() ?? (() => Promise.resolve(reply([]))))(),
+        () => Promise.resolve(listWithTop()),
+      );
+      mockedPut.mockResolvedValueOnce(saved(true, 1)).mockResolvedValueOnce(saved(false, 2));
+      renderPage('/opportunities?process=ANODIZING&withBookmarked=true');
+      await screen.findByTestId('list-top');
+      const row = await screen.findByTestId('opportunity-card');
+      await user.click(within(row).getByTestId('bookmark-button'));
+      await waitFor(() =>
+        expect(topNames()).toEqual(['V기공(가상)', 'AD산업(가상)', 'N정공(가상)']),
+      );
+      // 함께 보기라 그 줄은 목록에 남아 있다. 다시 눌러 관심을 푼다.
+      await user.click(
+        within(screen.getByTestId('opportunity-card')).getByTestId('bookmark-button'),
+      );
+      await waitFor(() => expect(mockedPut).toHaveBeenCalledTimes(2));
+      await waitFor(() => expect(topCalls()).toHaveLength(3));
+      await waitFor(() =>
+        expect(topNames()).toEqual(['K산업(가상)', 'V기공(가상)', 'AD산업(가상)']),
+      );
+    });
   });
 });

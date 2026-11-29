@@ -78,6 +78,8 @@ export interface OpportunityCardProps {
    * "관심 기업으로 옮겼습니다" 안내를 보이는 데 쓴다. 끌 때와 검토 의견 저장으로 켜질 때는 알리지 않는다.
    */
   onBookmarkedOn?: (card: CardData) => void;
+  /** [관심]을 풀었을 때(#1036: 맨 위 "먼저 볼 후보"를 다시 읽는다). */
+  onBookmarkedOff?: (card: CardData) => void;
   /** 이 줄에서 검토 의견을 저장했을 때 알린다(#981). 관심 기업 화면이 "의견 전" 띠의 곳 수를 다시 읽는 데 쓴다. */
   onOpinionSaved?: () => void;
   /**
@@ -95,6 +97,7 @@ export default function OpportunityCard({
   processNames,
   showRank = true,
   onBookmarkedOn,
+  onBookmarkedOff,
   onOpinionSaved,
   layout = 'table',
 }: OpportunityCardProps) {
@@ -553,6 +556,7 @@ export default function OpportunityCard({
       onChanged={(next) => {
         bookmarkState.change(next);
         if (next.active) onBookmarkedOn?.(card);
+        else onBookmarkedOff?.(card);
       }}
       // #972: 줄에서는 별 그림 단추. "담당자를 고르면" 안내는 의견 칸 아래 한 줄과 별의 손 올림 글이 대신한다.
       variant="star"

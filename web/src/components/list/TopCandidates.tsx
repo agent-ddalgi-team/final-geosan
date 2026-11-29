@@ -1,7 +1,9 @@
 // 거래처 후보 화면 맨 위 "먼저 볼 후보"(#972에서 영업 홈에 생겼고, #1027 PM 결정 2026-11-30으로 이 화면 맨 위로 옮겼다:
 // 후보는 후보 화면에서 보고, 영업 홈은 오늘 할 일과 진행 중인 회사에 집중한다).
 // 거래처 후보 목록이 처음 열릴 때와 같은 조건·정렬(추천 순, 관심으로 고른 회사 빼기)로 목록 응답을 한 번 불러
-// 맨 위 3곳을 카드로 보인다. 아래 목록에서 무엇을 고르든(공정·지역·검색·정렬) 이 칸은 늘 같은 3곳이다.
+// 맨 위 3곳을 카드로 보인다. 아래 목록에서 공정·지역·정렬을 무엇으로 고르든 이 칸은 같은 3곳이다.
+// #1036(PM 결정 2026-11-30): 목록에서 [관심]을 누른 회사는 이 칸에서 바로 빼고(hiddenIds), 다음 후보를 다시 읽어
+// 3곳을 채운다(refreshKey). 검색 중 · 제외한 회사 보기에서는 목록 화면이 이 칸을 아예 그리지 않는다.
 // 목록 화면의 API 함수(getOpportunities)·카드 타입을 그대로 쓰고 새 서버 경로는 없다.
 //   01  회사 이름(누르면 상세)  /  품목 · 확정된 공정  /  추천 근거 한 줄  /  꼬리표 1개
 // 이 칸은 곁들이는 칸이다(명세 3장): 못 읽거나 후보가 없으면 오류를 띄우지 않고 이 칸만 그리지 않는다.
@@ -54,7 +56,16 @@ export function topTag(card: OpportunityCard): string | null {
   return null;
 }
 
-export default function TopCandidates() {
+interface Props {
+  /** 이 화면에서 방금 [관심]을 누른 회사. 다시 읽은 응답이 오기 전에도 바로 뺀다. */
+  hiddenIds?: readonly string[];
+  /** 값이 바뀌면 맨 위 3곳을 다시 읽는다([관심]을 누르거나 풀었을 때). */
+  refreshKey?: number;
+}
+
+const NO_IDS: readonly string[] = [];
+
+export default function TopCandidates({ hiddenIds = NO_IDS, refreshKey = 0 }: Props) {
   const [loaded, setLoaded] = useState<Loaded | null>(null);
 
   useEffect(() => {
@@ -70,13 +81,15 @@ export default function TopCandidates() {
         });
       })
       .catch(() => {
-        // 못 읽으면 이 칸만 숨긴다(위 설명). 값을 지어내지 않고, 거래처 후보 화면 전체를 오류로 만들지 않는다.
-        if (!controller.signal.aborted) setLoaded(null);
+        // 처음에 못 읽으면 읽은 것이 없어 이 칸만 숨는다(위 설명). 값을 지어내지 않고, 거래처 후보 화면 전체를
+        // 오류로 만들지 않는다. 다시 읽기(#1036)가 실패하면 앞서 읽은 카드를 그대로 둔다 — [관심]을 누른 회사는
+        // 아래에서 이미 뺐으므로 틀린 회사가 보이지 않고, 빈자리만 채워지지 않는다.
       });
     return () => controller.abort();
-  }, []);
+  }, [refreshKey]);
 
-  if (!loaded || loaded.items.length === 0) return null;
+  const items = (loaded?.items ?? []).filter((card) => !hiddenIds.includes(card.oppId));
+  if (!loaded || items.length === 0) return null;
 
   return (
     <section
@@ -101,7 +114,7 @@ export default function TopCandidates() {
           {t.title}
         </h2>
         <span style={{ color: homePalette.muted, fontSize: typography.fontSizeSecondary }}>
-          {t.hint(loaded.items.length)}
+          {t.hint(items.length)}
         </span>
       </div>
       <ol
@@ -124,7 +137,7 @@ export default function TopCandidates() {
         aria-label={t.title}
         data-testid="list-top-row"
       >
-        {loaded.items.map((card, index) => {
+        {items.map((card, index) => {
           const { company, item } = splitTitle(card.title);
           // 공정은 확정된 것만(목록 카드의 공정 꼬리표와 같은 규칙, #659). AI가 제안만 한 공정은 적지 않는다.
           const processes = (card.confirmedProcessCodes ?? [])
