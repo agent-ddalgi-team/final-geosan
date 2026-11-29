@@ -36,10 +36,11 @@ from geosan.config.sales_questions import (
     SalesQuestion,
     SalesQuestions,
 )
+from geosan.config.validators import find_contact
 from geosan.dashboard.sales_analysis import LINK_CONFIRMED
 from geosan.evaluation.inputs import AI_PROPOSED
 from geosan.evidence.assistant_llm import CoachReading
-from geosan.evidence.contacts import scrub_contacts, scrub_person_names_wide
+from geosan.evidence.contacts import NAME_MARK, scrub_contacts, scrub_person_names_wide
 from geosan.evidence.sales_record_gate import ScrubbedRecordText, scrub_sales_records
 from geosan.opportunity.models import Customer, Opportunity, OppProcessLink
 from geosan.records.models import Note, Outcome
@@ -50,6 +51,9 @@ MAX_FEEDBACK_LINES = 3  # 계약 C1: 피드백 0~3줄
 MAX_NEXT_CALL_LINES = 3  # 계약 C1(#750): 다음 통화에 물어볼 것 0~3줄
 MAX_SIMILAR_LINES = 2  # 계약 C1(#915): 비슷한 성사 사례에서 온 제안 0~2줄
 _SPACES = re.compile(r"\s+")
+# #1004 지운 자리표시. 일정 내용에 이것만 남으면 내용이 없는 글로 본다.
+_SCRUB_MARKS = (NAME_MARK, "[연락처 제거]")
+_WORD = re.compile(r"\w")
 # 피드백에서 버리는 줄(계약 C1·CON-23): 금액, 할인·가격 깎기 제안, 납기 확정·약속 제안.
 _FORBIDDEN_FEEDBACK = (
     re.compile(r"\d[\d,.]*\s*(?:(?:만|천|억)\s*)?원(?!하|해|래|했)|\d[\d,.]*\s*(?:%|퍼센트|억)"),
@@ -78,7 +82,12 @@ _INSTRUCTIONS = (
     "요일. 알 수 없으면 null. 날짜를 넣으면 actionId도 반드시 넣는다. 만나자·식사하자·밥 "
     "먹자·들르겠다·와 달라처럼 만나기로 한 말이 있으면 방문에 해당하는 보기를 actionId로 쓰고, "
     "'다음 할 일은?' 질문에도 그 보기를 채운다(만날 날짜가 없으면 date는 null). 식사·만남 "
-    "제안은 '다음 할 일'일 뿐이니 '방문이나 샘플 요청' 같은 다른 질문의 답으로 채우지 않는다.\n"
+    "제안은 '다음 할 일'일 뿐이니 '방문이나 샘플 요청' 같은 다른 질문의 답으로 채우지 않는다. "
+    "nextSchedule.note에는 다음 일정이 있으면 그 일정에서 무엇을 할지를 '이번 메모'에 적힌 말로 "
+    "짧은 한 문장으로 적는다(예: '샘플 결과 설명하러 방문'). 날짜·요일은 넣지 않는다. "
+    "메모에 그런 내용이 없으면 null(지어내지 않는다). note에는 사람 이름·연락처와 '[이름]'·"
+    "'[연락처 제거]' 같은 지운 자리표시, 단가·견적 금액을 쓰지 않는다. actionId가 null이면 note도 "
+    "null.\n"
     "[피드백] feedback은 0~3줄. 핵심만 한 문장으로 짧게 쓴다(한 줄 35자 안팎, 길어도 45자). "
     "첫 줄에는 가장 중요한 아직 풀리지 않은 건을 쓴다. 이 회사의 이전 기록을 근거로 아직 답을 못 "
     "받은 것, 바뀐 것, 다음에 할 것을 짚되 지난 경과를 다시 설명하지 않는다(날짜는 꼭 필요할 때만 "
@@ -132,6 +141,9 @@ class CoachPlan:
     cases: object = None
     # #958 지금 확정 공정에 적용된 소재(같은 값이면 코치 답을 버린다).
     confirmed_materials: tuple[str, ...] = ()
+    # #1004 일정 내용(nextSchedule.note) 글자 상한 = 설정 records.noteMaxLength(화면의 일정 내용
+    # 칸과 같은 값). None이면 상한을 알 수 없어 일정 내용을 주지 않는다(숫자를 지어내지 않는다).
+    schedule_note_max: int | None = None
 
     @property
     def texts(self) -> list[ScrubbedRecordText]:
@@ -159,6 +171,8 @@ class CheckedAdvice:
 class CheckedCoaching:
     answers: list[CheckedAnswer]
     next_schedule: tuple[str, date | None] | None
+    # #1004 그 일정의 내용으로 쓸 짧은 한 문장. 일정이 없거나 검증에 걸리면 None.
+    schedule_note: str | None
     feedback: list[str]
     next_call: list[str]
     summary: str
@@ -387,7 +401,8 @@ def build_coach(
     customer = session.get(Customer, opportunity.customer_id)
     questions = sales_questions(session)
     catalog = choice_catalog(session)
-    industries = runtime_for(session).app_settings.industries
+    app_settings = runtime_for(session).app_settings
+    industries = app_settings.industries
     state = sales_step_state(session, opp_id, status=None)
     before = state.code or SalesStep.NOT_REACHED
     prior, answer_lines = _prior_answers(session, opp_id)
@@ -483,6 +498,7 @@ def build_coach(
         today=today,
         cases=cases,
         confirmed_materials=tuple(sorted(materials)),
+        schedule_note_max=app_settings.records.note_max_length,
     )
 
 
@@ -610,6 +626,36 @@ def _clean_line(plan: CoachPlan, text: str) -> str | None:
     return line
 
 
+def _schedule_note(
+    plan: CoachPlan, reading: CoachReading, schedule: tuple[str, date | None] | None
+) -> str | None:
+    """#1004 일정 내용 한 줄 검증. 걸리면 None만 돌려준다(일정 제안은 그대로 둔다).
+
+    일정이 없거나, AI가 읽은 할 일이 NEXT_ACTION 답과 달라 답 쪽 할 일로 바뀐 일정이면 None이다
+    (그 글은 버린 할 일의 내용이다). 피드백 줄과 같은 검사(연락처·금지 내용·이름 지우기)를 거치고,
+    자리표시만 남은 글·상한을 넘는 글·저장 창구의 연락처 검사에 걸리는 글은 버린다.
+    """
+    if schedule is None or schedule[0] != (reading.next_schedule.action_id or "").strip():
+        return None
+    if plan.schedule_note_max is None:
+        return None
+    line = _clean_line(plan, _SPACES.sub(" ", reading.next_schedule.note or ""))
+    if line is None:
+        return None
+    rest = line
+    for mark in _SCRUB_MARKS:
+        rest = rest.replace(mark, "")
+    if not _WORD.search(rest):
+        return None
+    if len(line) > plan.schedule_note_max:
+        return None
+    # 저장 창구(/outcomes)가 nextScheduleNote를 막는 것과 같은 검사.
+    # 화면이 이 글을 그대로 저장해도 400이 나지 않게 한다.
+    if find_contact(line) is not None:
+        return None
+    return line
+
+
 def _similar_advice(plan: CoachPlan, reading: CoachReading) -> list[CheckedAdvice]:
     """#915 사례 제안 검증: 모르는 사례 번호·연락처·금지 내용·같은 글은 버린다."""
     if not plan.cases or not plan.cases.cases:
@@ -659,6 +705,7 @@ def check_coaching(
     return CheckedCoaching(
         answers=kept,
         next_schedule=schedule,
+        schedule_note=_schedule_note(plan, reading, schedule),
         feedback=feedback,
         next_call=next_call,
         summary=summary,

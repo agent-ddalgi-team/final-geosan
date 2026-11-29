@@ -2,7 +2,8 @@
 // 예: "자동차 부품 (AI 제안) [확정] [고치기]" → 확정하면 "자동차 부품 ✓ 담당자 확정 [고치기]".
 // 초록 ✓는 사람이 확인한 값(사례 파일·담당자 확정)에만 붙는다(PM 결정 2026-11-13).
 // 저장하면 서버가 꼬리 질문의 산업 확정(#652)과 같은 칸에 적고 활동 이력에 한 줄을 남긴다. 다시 평가하지 않는다.
-// 적는 것이라 구분 줄 아래(적는 곳)에 둔다. 모달 없이 인라인이고, 담당자를 고르기 전·보기 전용은 단추가 잠긴다.
+// 모달 없이 인라인이고, 담당자를 고르기 전·보기 전용은 단추가 잠긴다.
+// 자리: #803부터 "한눈에" 산업 칸, #996(2026-11-29)부터 머리 요약 줄의 [정보 고치기]를 펴면 나오는 산업 줄(bare).
 import { useState } from 'react';
 import type { ReactNode } from 'react';
 import { Button, Checkbox, Space } from 'antd';
@@ -90,7 +91,7 @@ export default function IndustryChips({
                 alignItems: 'center',
                 gap: 4,
                 padding: '0 10px',
-                borderRadius: radius.pill,
+                borderRadius: radius.tag,
                 background: (confirmed ? statusPalette.ok : statusPalette.neutral).bg,
                 color: (confirmed ? statusPalette.ok : statusPalette.neutral).fg,
                 fontWeight: confirmed ? 600 : 400,
@@ -121,6 +122,8 @@ export default function IndustryChips({
             ) : null}
             <Button
               size="small"
+              type="link"
+              style={{ padding: '0 4px', height: 'auto' }}
               disabled={!canRecord || saving !== null || options.length === 0}
               onClick={() => {
                 setError(null);

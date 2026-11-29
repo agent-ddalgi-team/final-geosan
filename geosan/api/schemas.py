@@ -14,6 +14,8 @@ brand.demoLabel.
 (약속 C1과 같음).
 바꾼 것(2026-11-06 PM 결정, #356, 계약 v3): 영업 단계에서 INTERESTED 삭제, 관심(찜) 모델
 BookmarkRecord·BookmarkRequest·BookmarkResponse 추가, records.bookmark를 그 모양으로.
+더하는 변경(2026-11-29 PM 결정, #997): records.learnedFacts(선택 칸)와 그 한 줄 LearnedFactView.
+더하는 변경(2026-11-29 PM 결정, #997 2단계): records.memoFacts(선택 칸)와 그 한 줄 MemoFactView.
 """
 
 from __future__ import annotations
@@ -28,11 +30,13 @@ from geosan.rules.codes import (
     Certainty,
     CheckDisplay,
     ClassificationCode,
+    ContactMethod,
     DatasetKind,
     DiscoverySource,
     FilterState,
     FitLevel,
     JudgmentCheck,
+    LearnedFactDecision,
     LostReasonCode,
     NeededStage,
     Opinion,
@@ -376,9 +380,27 @@ class BookmarkRecord(RecordMeta):
 
 
 class CardOutcome(_ApiModel):
-    """카드용 최신 영업 단계만 공개한다(2026-11-04 PM 결정 #242)."""
+    """카드용 최신 영업 단계만 공개한다(2026-11-04 PM 결정 #242).
+
+    #976(PM 결정 2026-11-28): 관심 기업 줄이 다음 일정을 보이도록 일정 날짜와 일정 할 일 한 줄을
+    더한다. 상세 records.outcome의 같은 칸과 같은 값이고 영업 메모 글이 아니다.
+    """
 
     status: SalesOutcomeStatus
+    next_schedule_at: date | None = Field(
+        default=None, description="#976 최신 영업 기록의 다음 일정 날짜. 일정이 없으면 null"
+    )
+    next_schedule_note: str | None = Field(
+        default=None, description="#976 다음 일정 할 일 한 줄. 일정이 없으면 null"
+    )
+
+
+class CardContactByMethod(_ApiModel):
+    """#976 목록 한 줄의 방법별 접촉 시도 수. 세 값의 합이 contactCount다."""
+
+    call: int = 0
+    email: int = 0
+    visit: int = 0
 
 
 class CardRecords(_ApiModel):
@@ -490,6 +512,14 @@ class OpportunityCard(_ApiModel):
         description="#659 checkPoints 각 줄의 종류(같은 순서·같은 개수). 카드가 낱말로 줄일 때",
     )
     contact_count: int = 0
+    contact_by_method: CardContactByMethod = Field(
+        default_factory=CardContactByMethod,
+        description="#976 방법별 접촉 시도 수(취소된 행 제외). 상세 records.contactCount와 같은 값",
+    )
+    last_contact_at: date | None = Field(
+        default=None,
+        description="#976 가장 늦은 접촉 날짜. 상세 records.lastContactAt과 같은 값, 없으면 null",
+    )
     sales_step: SalesStep | None = Field(default=None, description="#607 세부 단계")
     opp_id: str
     rank: int
@@ -688,10 +718,14 @@ class DetailHeader(_ApiModel):
     address: str
     distance_km: float | None = None
     main_phone: str | None = None
-    main_phone_source: Literal["HOMEPAGE", "CSV"] | None = None
+    # #980: FACTORYON = 팩토리온 공장조회 전화번호, MANUAL = 담당자가 [고치기]로 적음(또는 지움).
+    main_phone_source: Literal["HOMEPAGE", "CSV", "FACTORYON", "MANUAL"] | None = None
     main_phone_source_url: str | None = None
     main_phone_confirmed_at: datetime | None = None
     main_phone_confirmed_by: str | None = None
+    # #980: 회사 대표명. REGISTRY = 공장등록 조회, MANUAL = 담당자 입력. 밖으로 내보내지 않는다.
+    representative_name: str | None = None
+    representative_name_source: Literal["REGISTRY", "MANUAL"] | None = None
     summary_line: str | None = None
     highlights: list[str] = Field(default_factory=list, max_length=3)
     researched_at: datetime | None = None
@@ -900,6 +934,55 @@ class HandoffConfirmResponse(_ApiModel):
     confirmed_by: str
 
 
+class LearnedFactView(_ApiModel):
+    """#997 통화로 알아낸 것 한 줄(상세 records.learnedFacts, 계약 C1).
+
+    대상 질문(단계별 사실 질문)의 지금 답과, 그 답을 기업 정보에 올릴지에 대한 담당자 결정이다.
+    결정 전이면 decision·decidedAt·decidedBy가 null이다.
+    answerId·answer는 기업 정보에 보일 값이다(담당자가 고쳤으면 고친 보기, 아니면 들은 답).
+    heardAnswerId·heardAnswer는 통화에서 들은 답 그대로다.
+    """
+
+    question_id: str
+    question: str
+    keyword: str | None = None
+    answer_id: str
+    answer: str
+    corrected: bool = False
+    heard_answer_id: str
+    heard_answer: str
+    day: date
+    method: ContactMethod | None = None
+    # 그 접촉의 활동 이력 줄 번호(/activity recordKind OUTCOME · recordId와 같은 값).
+    record_id: str
+    staff_key: str
+    staff_name: str | None = None
+    decision: LearnedFactDecision | None = None
+    decided_at: datetime | None = None
+    decided_by: str | None = None
+
+
+class MemoFactView(_ApiModel):
+    """#997 2단계: 메모 글에서 뽑아 담당자가 확인해 올린 사실 한 줄(records.memoFacts, 계약 C1).
+
+    지금 올라 있는(SHOWN) 사실만 싣는다. 근거 메모가 취소되면 싣지 않는다.
+    sourceRecordKind·sourceRecordId는 활동 이력(/activity) 줄의 recordKind·recordId와 같은 값이다.
+    """
+
+    fact_key: str
+    text: str
+    source_record_kind: Literal["NOTE", "OUTCOME"]
+    source_record_id: str
+    # 근거 기록의 날짜: 접촉이면 접촉 날짜(없으면 저장한 날), 메모면 저장한 날(한국 날짜).
+    day: date
+    # 지금 글이 처음 올린 글과 다르면 true.
+    edited: bool = False
+    # 마지막으로 정한 담당자와 시각.
+    staff_key: str
+    staff_name: str | None = None
+    decided_at: datetime
+
+
 class DetailRecords(_ApiModel):
     contact_count: ContactCount = Field(default_factory=ContactCount)
     sales_step: SalesStepView = Field(default_factory=SalesStepView)
@@ -915,6 +998,10 @@ class DetailRecords(_ApiModel):
     call_prep: CallPrepNote | None = None
     # #771: 전달 사항(확인 전이 먼저, 최근 것부터 최대 10개).
     handoffs: list[HandoffNote] = Field(default_factory=list)
+    # #997: 통화로 알아낸 것(대상 질문의 지금 답)과 올릴지에 대한 담당자 결정. 질문 파일 순서.
+    learned_facts: list[LearnedFactView] = Field(default_factory=list)
+    # #997 2단계: 메모 글에서 뽑아 담당자가 확인해 올린 사실. 처음 올린 것이 최근인 것부터.
+    memo_facts: list[MemoFactView] = Field(default_factory=list)
 
 
 class ReviewItemNote(_ApiModel):
@@ -1212,6 +1299,9 @@ class ActivityItem(_ApiModel):
     # 메모 줄(recordKind NOTE)만 채운다. text는 앞머리 없는 저장 글이고 잘못 입력 행은 null.
     note_kind: str | None = None
     text: str | None = None
+    # #980: summary·text의 전화·이메일을 가렸으면 true.
+    # 가리지 않은 글은 POST /notes/{noteId}/reveal로만 준다.
+    text_masked: bool = False
 
 
 class RecordCancelRequest(_RequestModel):

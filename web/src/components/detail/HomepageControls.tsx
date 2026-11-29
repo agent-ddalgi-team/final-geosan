@@ -11,6 +11,7 @@ import type { ErrorBody, HomepageRequest } from '../../api/types';
 import { errorTexts, homepageControls } from '../../labels/ko';
 import { colors, typography } from '../../theme/tokens';
 import MonthSpendLine from '../common/MonthSpendLine';
+import PaidTag from '../common/PaidTag';
 import { useFrame } from '../frame/FrameContext';
 
 /** 다시 눌러도 풀리지 않는 실패 종류. 조사 단추를 잠근다. */
@@ -41,6 +42,11 @@ export interface HomepageControlsProps {
   suggestDays?: number | null;
   /** #803: 상세 머리가 "담당자를 고르면" 안내를 한 번만 보일 때 true. */
   hideStaffHint?: boolean;
+  /**
+   * #996(PM 결정 2026-11-29): "이번 달 AI 사용 $… / $…" 글을 단추 옆에 그리지 않는다.
+   * 기업 상세 머리가 그 글을 맨 위 줄 오른쪽 끝에 따로 보일 때 true.
+   */
+  hideSpend?: boolean;
 }
 
 type Busy = 'research' | null;
@@ -50,6 +56,7 @@ export default function HomepageControls({
   onReload,
   suggestDays = null,
   hideStaffHint = false,
+  hideSpend = false,
 }: HomepageControlsProps) {
   const { staffKey, canRecord, config } = useFrame();
   const [busy, setBusy] = useState<Busy>(null);
@@ -134,14 +141,14 @@ export default function HomepageControls({
           onClick={() => void send({}, 'research')}
           data-testid="homepage-rerun-button"
         >
-          {homepageControls.rerunButton}
+          {homepageControls.rerunButton} <PaidTag onPrimary={suggestDays !== null} />
         </Button>
         {aiOff ? (
           <span style={secondary} data-testid="homepage-ai-off">
             {homepageControls.aiOff}
           </span>
         ) : null}
-        {canRecord ? <MonthSpendLine /> : null}
+        {canRecord && !hideSpend ? <MonthSpendLine /> : null}
         {!canRecord && !hideStaffHint ? (
           <span style={secondary} data-testid="homepage-pick-staff">
             {homepageControls.pickStaffFirst}

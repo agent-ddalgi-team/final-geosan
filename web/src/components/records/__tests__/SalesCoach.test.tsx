@@ -1,4 +1,7 @@
 // 영업 코치(#742, PM 결정 2026-11-14): 확인사항 → 메모 [보내기] → 확인 화면 → [이대로 저장]/[고치기].
+// #985(PM 결정 2026-11-29)부터 결과("연결됨")를 먼저 고르지 않는다: 종류 하나 + 메모만으로 [보내기]가 된다.
+// 그래서 이 파일의 흐름 시험은 "연결됨을 누른 뒤" 대신 "메모를 적은 뒤"로 시작한다(지키는 뜻은 그대로).
+// 새 흐름의 나머지(부재 · 연락처 알림 · 건너뛰기 · 기타 · 메모 종류)는 QuickRecord.test.tsx · CoachReview.test.tsx에 있다.
 // 서버 호출(getSalesQuestions·postCoach·postOutcome·postNote)은 가짜로 바꾼 확인이며 실제 서버·실제 AI 연결 확인이 아니다.
 import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
@@ -11,9 +14,11 @@ import type { CoachResult } from '../../../api/coach';
 import type { ConfigUi, OutcomeRecord, SalesQuestions, SalesStepView } from '../../../api/types';
 import { FrameContext } from '../../frame/FrameContext';
 import type { FrameValue } from '../../frame/FrameContext';
-import { coachTexts } from '../../../labels/ko';
+import { coachTexts, recordsArea } from '../../../labels/ko';
 import { todayKst } from '../../../utils/time';
 import { addDays } from '../../../test/pickCalendarDate';
+import { chipOf, chipValueOf } from '../../../test/chipOf';
+import { warn } from '../../../theme/tokens';
 
 vi.mock('../../../api/client', async (importOriginal) => ({
   ...(await importOriginal<typeof import('../../../api/client')>()),
@@ -195,7 +200,6 @@ function renderArea(enabled = true, props: Partial<React.ComponentProps<typeof R
 }
 
 async function reachAndSend(user: ReturnType<typeof userEvent.setup>) {
-  await user.selectOptions(screen.getByTestId('records-contact-result'), '연결됨');
   await user.type(
     await screen.findByTestId('records-contact-memo'),
     '김 과장 통화. 외주 줌. 금요일 다시 전화',
@@ -288,16 +292,19 @@ describe('코치 확인 화면의 단계 (#748, 규칙)', () => {
 });
 
 describe('상세 › 기록 남기기 › 영업 코치 (#742)', () => {
-  it('스위치가 켜져 있고 "연결됨"이면 꼬리 질문 대신 확인사항·메모·[보내기]가 보인다', async () => {
+  it('스위치가 켜져 있으면 결과를 고르지 않아도 꼬리 질문 대신 확인사항·메모·[보내기]가 보인다 (#985)', async () => {
     const user = userEvent.setup();
     renderArea();
-    await user.selectOptions(screen.getByTestId('records-contact-result'), '연결됨');
     expect(await screen.findByTestId('coach-checklist')).toHaveTextContent(
       '확인사항: 지금 도금 방식 · 다음 할 일',
     );
     expect(screen.queryByTestId('sales-question-PLATING_NOW')).not.toBeInTheDocument();
     expect(screen.queryByTestId('records-contact-save-button')).not.toBeInTheDocument();
+    // #985: 결과 칸이 처음 모습에 없다.
+    expect(screen.queryByTestId('records-contact-result')).not.toBeInTheDocument();
     expect(screen.getByTestId('coach-send')).toBeDisabled();
+    // 코치에 보내면 AI 비용이 들어 글 뒤 "유료" 꼬리표가 붙는다(#981, 💰 대신).
+    expect(screen.getByTestId('coach-send')).toHaveAccessibleName('보내기 유료');
     await user.type(screen.getByTestId('records-contact-memo'), '외주 줌');
     expect(screen.getByTestId('coach-send')).toBeEnabled();
   });
@@ -318,7 +325,8 @@ describe('상세 › 기록 남기기 › 영업 코치 (#742)', () => {
     expect(within(review).getByTestId('coach-filled-PLATING_NOW')).toHaveTextContent(
       `외주 줌 ${coachTexts.filledMark}`,
     );
-    expect(within(review).getByTestId('coach-schedule')).toHaveTextContent('다시 연락');
+    // #985: 다음 일정은 사실 줄 "다음"으로 보인다(전에는 "다음 일정: …" 한 줄).
+    expect(within(review).getByTestId('coach-fact-next')).toHaveTextContent('다시 연락');
     // 제안은 미리 고르지 않는다.
     expect(within(review).getByTestId('coach-suggest-pick-CONFIRM_PROCESS')).toHaveAttribute(
       'aria-pressed',
@@ -363,6 +371,7 @@ describe('상세 › 기록 남기기 › 영업 코치 (#742)', () => {
       status: 'IN_PROGRESS',
       method: 'CALL',
       result: 'REACHED',
+      attemptedAt: todayKst(),
       memo: '김 과장 통화. 외주 줌. 금요일 다시 전화',
       nextScheduleAt: LATER,
       nextScheduleNote: '다시 연락',
@@ -388,6 +397,8 @@ describe('상세 › 기록 남기기 › 영업 코치 (#742)', () => {
     renderArea();
     const review = await reachAndSend(user);
     await user.click(within(review).getByTestId('coach-edit'));
+    // #985: 처음 모습에 결과 칸이 없으므로 [고치기]가 양식을 열 때 "연결됨"을 골라 둔다.
+    expect(chipValueOf('records-contact-result')).toBe('REACHED');
     const plating = await screen.findByTestId('sales-question-PLATING_NOW');
     expect(within(plating).getByRole('radio', { name: '외주 줌' })).toBeChecked();
     await user.click(within(plating).getByText('직접 함'));
@@ -440,7 +451,7 @@ describe('상세 › 기록 남기기 › 영업 코치 (#742)', () => {
   it('스위치가 꺼져 있으면 코치는 보이지 않고 지금 양식 그대로다(외부 AI를 부르지 않는다)', async () => {
     const user = userEvent.setup();
     renderArea(false);
-    await user.selectOptions(screen.getByTestId('records-contact-result'), '연결됨');
+    await user.click(chipOf('records-contact-result', '연결됨'));
     expect(await screen.findByTestId('sales-question-PLATING_NOW')).toBeInTheDocument();
     expect(screen.queryByTestId('coach-send')).not.toBeInTheDocument();
     expect(screen.queryByTestId('coach-checklist')).not.toBeInTheDocument();
@@ -452,12 +463,16 @@ describe('상세 › 기록 남기기 › 영업 코치 (#742)', () => {
     const user = userEvent.setup();
     vi.mocked(postCoach).mockRejectedValueOnce(new Error('network'));
     renderArea();
-    await user.selectOptions(screen.getByTestId('records-contact-result'), '연결됨');
     await user.type(await screen.findByTestId('records-contact-memo'), '외주 줌');
     await user.click(screen.getByTestId('coach-send'));
     expect(await screen.findByTestId('coach-error')).toHaveTextContent(coachTexts.failed);
+    // 그 자리에서 다시 보낼 수 있다(실패를 성공처럼 넘기지 않는다).
+    expect(screen.getByTestId('coach-send')).toBeEnabled();
     await user.click(screen.getByTestId('coach-direct'));
+    // #985: 직접 고르는 양식은 결과부터 고른다. 적던 메모는 그대로다.
+    await user.click(chipOf('records-contact-result', '연결됨'));
     expect(await screen.findByTestId('sales-question-PLATING_NOW')).toBeInTheDocument();
+    expect(screen.getByTestId('records-contact-memo')).toHaveValue('외주 줌');
     expect(postOutcome).not.toHaveBeenCalled();
   });
 
@@ -592,23 +607,80 @@ describe('영업 코치 칸 글 줄이기 (#847)', () => {
   it('Given 영업 코치 칸 When 종류에서 메모를 고르면 Then 메모 안내도 한 줄이다', async () => {
     const user = userEvent.setup();
     renderArea(true, { inCoach: true });
-    await user.selectOptions(await screen.findByTestId('records-kind'), '메모');
+    await screen.findByTestId('records-kind');
+    await user.click(chipOf('records-kind', '메모'));
     const hint = screen.getByTestId('records-note-hint');
     expect(hint).toHaveTextContent(coachTexts.noteHint);
     expect(hint).not.toHaveTextContent('덧붙이기만 되고');
   });
 
-  it('Given 왼쪽 영업 단계 아래 자리(sideSlot) When 기록 칸을 그리면 Then 들은 답·단계 고치기·다음 일정은 그 자리에 그려진다', async () => {
+  // #996(PM 결정 2026-11-29): 영업 단계 칸 아래 자리에는 "들은 답 · 단계 고치기"만 작은 링크 모양으로 그린다.
+  // [일정만 바꾸기]는 그 칸에서 뺐다(일정은 영업 코치 맨 위 "다음 일정 [바꾸기]"로 바꾼다). 그래서 전의 기대
+  // "다음 일정도 그 자리에(오른쪽 칸)"를 "그 자리에도 기록 칸에도 없다"로 바꿨다.
+  it('Given 왼쪽 영업 단계 아래 자리(sideSlot) When 기록 칸을 그리면 Then 들은 답·단계 고치기만 그 자리에 작은 링크로 그려지고 일정만 바꾸기는 없다', async () => {
+    const user = userEvent.setup();
     const slot = document.createElement('div');
     document.body.appendChild(slot);
     renderArea(true, { inCoach: true, sideSlot: slot });
     const side = await within(slot).findByTestId('records-side');
-    expect(within(side).getByTestId('records-stage-fix')).toBeInTheDocument();
-    expect(within(side).getByTestId('records-schedule-fix')).toBeInTheDocument();
     const area = screen.getByTestId('records-area');
     expect(within(area).queryByTestId('records-stage-fix')).not.toBeInTheDocument();
+    // 단계 고치기: 묻는 말("단계가 잘못됐나요?") 없이 링크 모양 단추 하나.
+    const stageFix = within(side).getByTestId('records-stage-fix');
+    expect(stageFix).not.toHaveTextContent(recordsArea.stageFixAsk);
+    const toggle = within(stageFix).getByTestId('records-stage-toggle');
+    expect(toggle).toHaveTextContent(recordsArea.stageFixOpen);
+    expect(toggle).toHaveClass('ant-btn-link');
+    // 누르면 지금처럼 그 자리에서 펼쳐진다.
+    expect(toggle).toHaveAttribute('aria-expanded', 'false');
+    await user.click(toggle);
+    expect(toggle).toHaveAttribute('aria-expanded', 'true');
+    expect(within(side).getByTestId('records-stage-body')).toBeVisible();
+    // 일정만 바꾸기는 어디에도 그리지 않는다.
+    expect(within(side).queryByTestId('records-schedule-fix')).not.toBeInTheDocument();
+    expect(within(side).queryByTestId('records-side-schedule')).not.toBeInTheDocument();
     expect(within(area).queryByTestId('records-schedule-fix')).not.toBeInTheDocument();
+    // 순서: 들은 답 → 단계 고치기.
+    const known = within(side).getByTestId('records-side-known');
+    const stage = within(side).getByTestId('records-side-stage');
+    expect(within(stage).getByTestId('records-stage-fix')).toBe(stageFix);
+    expect(known.compareDocumentPosition(stage) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     slot.remove();
+  });
+
+  it('Given 영업 단계 아래 자리가 없음(기록 칸 안에 그림) When 기록 칸 Then 단계 고치기는 묻는 말과 함께, 일정만 바꾸기도 전처럼 있다', () => {
+    renderArea(true, { inCoach: true });
+    const area = screen.getByTestId('records-area');
+    expect(within(area).getByTestId('records-stage-fix')).toHaveTextContent(
+      recordsArea.stageFixAsk,
+    );
+    expect(within(area).getByTestId('records-stage-toggle')).not.toHaveClass('ant-btn-link');
+    expect(within(area).getByTestId('records-schedule-fix')).toBeInTheDocument();
+  });
+
+  it('Given 다음 일정이 오늘보다 앞 When 일정 줄 Then 주의색 굵은 글자로 보이고, 앞으로의 일정은 보통 글자다 (#972)', () => {
+    const { unmount } = render(
+      <FrameContext.Provider value={frameWith(true)}>
+        <RecordsArea
+          oppId="opp-1"
+          salesStep={STEP}
+          outcome={{ ...CURRENT, nextScheduleAt: '2020-01-02', nextScheduleNote: '전화' }}
+          choiceMarks={NO_MARKS}
+        />
+      </FrameContext.Provider>,
+    );
+    const overdue = screen.getByTestId('records-schedule-current');
+    expect(overdue).toHaveAttribute('data-overdue', 'true');
+    expect(overdue).toHaveStyle({ color: warn.text, fontWeight: 600 });
+    expect(overdue).toHaveTextContent('1/2');
+    expect(overdue).toHaveTextContent('전화');
+    unmount();
+    renderArea(true, {
+      outcome: { ...CURRENT, nextScheduleAt: '2999-01-02', nextScheduleNote: '전화' },
+    });
+    const upcoming = screen.getByTestId('records-schedule-current');
+    expect(upcoming).not.toHaveAttribute('data-overdue');
+    expect(upcoming).not.toHaveStyle({ color: warn.text });
   });
 
   it('Given 오른쪽 영업 코치 칸 When 기록 칸을 열면 Then 머리 안내 줄이 없고 "기록 남기기" 제목은 화면에서만 숨는다', async () => {
@@ -619,10 +691,8 @@ describe('영업 코치 칸 글 줄이기 (#847)', () => {
     expect(heading).toHaveStyle({ position: 'absolute', overflow: 'hidden' });
   });
 
-  it('Given 코치 메모 칸 When "연결됨"을 고르면 Then 메모 안내는 한 줄(직함 · AI로 보냄)과 글자 수뿐이다', async () => {
-    const user = userEvent.setup();
+  it('Given 코치 메모 칸 When 종류가 통화면(결과를 고르지 않아도, #985) Then 메모 안내는 한 줄(직함 · AI로 보냄)과 글자 수뿐이다', async () => {
     renderArea(true, { inCoach: true });
-    await user.selectOptions(screen.getByTestId('records-contact-result'), '연결됨');
     const hint = await screen.findByTestId('records-contact-memo-hint');
     expect(hint).toHaveTextContent(coachTexts.sendHint);
     // AI로 나간다는 사실은 남긴다(개인정보 안내를 없애지 않는다).

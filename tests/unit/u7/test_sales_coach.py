@@ -5,13 +5,15 @@
 """
 
 import json
+from dataclasses import replace
 from datetime import timedelta
 
 import pytest
 from sqlalchemy import select
 
-from geosan.api.coach import missing_required, step_after
+from geosan.api.coach import build_coach, check_coaching, missing_required, step_after
 from geosan.config.sales_questions import SalesQuestions, check_sales_questions_file
+from geosan.evidence.assistant_llm import CoachReading
 from geosan.evidence.transfer import KST
 from geosan.opportunity.models import Customer, Opportunity
 from geosan.records.models import Note, OutcomeAnswer
@@ -32,6 +34,12 @@ FIRST_MEMO = "생산관리팀 김철수 과장 통화. 아연도금 외주 주�
 OLD_NOTE = "홍길동 대리가 납기 걱정을 함 010-0000-0000"
 MEMO = "김철수 과장 통화. 소개서 받아봤다고 함. 견적 요청함. 금요일에 다시 전화"
 PLANTED = ("김철수", "철수", "홍길동", "010-0000-0000", "park-lee")
+# #985(PM 결정 2026-11-29) 접촉마다 묻는 상대 반응 질문 셋(질문 파일 맨 앞).
+REACTION = "REACTION"
+REACTION_GOOD = "REACTION_GOOD"
+REACTION_BAD = "REACTION_BAD"
+# 상대 반응이 적힌 가상 메모(사람 이름·연락처 없음).
+REACTION_MEMO = "품질 인증은 좋게 봤다고 함. 납기는 어렵다는 반응. 지난 불량 클레임 얘기도 나옴"
 
 
 def day(offset):
@@ -50,6 +58,7 @@ def reading(
     summary="견적 요청을 받음",
     next_call=(),
     similar=(),
+    note=None,
 ):
     return json.dumps(
         {
@@ -57,7 +66,8 @@ def reading(
                 {"questionId": qid, "answerIds": list(ids), "quote": quote}
                 for qid, ids, quote in answers
             ],
-            "nextSchedule": {"actionId": action, "date": date},
+            # #1004 note: 그 일정의 내용 한 문장(없으면 null). 정해진 모양에서 필수 칸이다.
+            "nextSchedule": {"actionId": action, "date": date, "note": note},
             "feedback": list(feedback),
             "nextCall": list(next_call),
             "summary": summary,
@@ -212,11 +222,13 @@ def test_answer_is_checked_and_missing_required_is_computed_by_rule(coach_env):
             "fill": "SUGGEST",
         },
     ]
-    assert data["nextSchedule"] == {"actionId": "RECONTACT", "date": day(3)}
+    assert data["nextSchedule"] == {"actionId": "RECONTACT", "date": day(3), "note": None}
     # 수요 확인 → 자료·견적. 빠진 필수 질문은 통화 전 단계(수요 확인)와 접촉마다 묻는 것만이다
     # (바뀜 #742 PM 결정: 이번 메모로 넘어간 단계의 "답이 왔나"·"방문·샘플"은 묻지 않는다).
+    # (바뀜 #985 PM 결정 2026-11-29: 접촉마다 묻는 "상대 반응"이 생겼다. 이 메모에는 반응이 없어
+    # AI가 채우지 않았으므로 질문 파일 순서대로 맨 앞에 온다.)
     assert (data["stepBefore"], data["stepAfter"]) == ("DEMAND_CONFIRMED", "MATERIAL_QUOTE")
-    assert data["missingRequired"] == ["SWITCH_INTENT"]
+    assert data["missingRequired"] == ["REACTION", "SWITCH_INTENT"]
     assert data["aiGenerated"] is True
     assert data["removedNames"] == 1
 
@@ -326,7 +338,7 @@ def test_schedule_without_next_action_answer_fills_it_and_past_date_is_dropped(c
     client, opp_ids, fake = coach_env
     fake.answer = reading(action="SEND_MATERIAL", date=day(-1))
     data = coach(client, opp_ids[0]).json()["data"]
-    assert data["nextSchedule"] == {"actionId": "SEND_MATERIAL", "date": None}
+    assert data["nextSchedule"] == {"actionId": "SEND_MATERIAL", "date": None, "note": None}
     assert data["answers"] == [
         {"questionId": "NEXT_ACTION", "answerIds": ["SEND_MATERIAL"], "quote": "", "fill": "AI"}
     ]
@@ -337,9 +349,312 @@ def test_schedule_without_next_action_answer_fills_it_and_past_date_is_dropped(c
     assert coach(client, opp_ids[0]).json()["data"]["nextSchedule"] == {
         "actionId": "QUOTE",
         "date": None,
+        "note": None,
     }
     fake.answer = reading(action="END", date=day(2))
     assert coach(client, opp_ids[0]).json()["data"]["nextSchedule"] is None
+
+
+# ---------------------------------------------------------------------------
+# #1004(PM 결정 2026-11-29): 다음 일정과 함께 일정 내용으로 쓸 짧은 문장을 준다
+# ---------------------------------------------------------------------------
+
+VISIT_MEMO = "샘플 도금 결과 나옴. 금요일에 샘플 결과 설명하러 방문"
+VISIT_NOTE = "샘플 결과 설명하러 방문"
+
+
+def schedule_of(client, opp_id, fake, **reading_values):
+    """가짜 AI 답을 정해 두고 코치를 한 번 불러 응답의 nextSchedule만 돌려준다."""
+    fake.answer = reading(**reading_values)
+    response = coach(client, opp_id, memo=VISIT_MEMO)
+    assert response.status_code == 200, response.text
+    return response.json()["data"]["nextSchedule"]
+
+
+def schedule_note_limit(client):
+    """일정 내용 글자 상한 = 화면의 일정 내용 칸이 쓰는 설정 값(records.noteMaxLength)."""
+    return client.get("/api/v1/config/ui").json()["data"]["records"]["noteMaxLength"]
+
+
+def test_schedule_note_comes_with_the_schedule_in_the_same_call(coach_env):
+    """Given 메모에 방문해서 할 일이 적힘 / When 코치 한 번 / Then 일정과 함께 그 내용이 온다."""
+    client, opp_ids, fake = coach_env
+    schedule = schedule_of(client, opp_ids[0], fake, action="VISIT", date=day(3), note=VISIT_NOTE)
+    assert schedule == {"actionId": "VISIT", "date": day(3), "note": VISIT_NOTE}
+    # 외부 AI는 한 번만 불리고, 지시문과 정해진 모양에 일정 내용이 들어 있다.
+    # 엄격 모드라 모든 칸이 필수다.
+    (payload,) = fake.payloads
+    assert "nextSchedule.note" in payload["instructions"]
+    shape = payload["text"]["format"]["schema"]["$defs"]["CoachSchedule"]
+    assert shape["required"] == ["actionId", "date", "note"]
+    assert support.logs()[-1] == (opp_ids[0], "SALES_COACH", "ALLOWED", 1)
+
+
+def test_schedule_note_is_given_even_when_the_schedule_has_no_date(coach_env):
+    """Given 날짜 없이 할 일만 있는 일정 / When 코치 / Then 일정 내용은 그대로 온다."""
+    client, opp_ids, fake = coach_env
+    schedule = schedule_of(
+        client, opp_ids[0], fake, action="SEND_MATERIAL", date=None, note="시험 성적서 보내기"
+    )
+    assert schedule == {"actionId": "SEND_MATERIAL", "date": None, "note": "시험 성적서 보내기"}
+    # 지난 날짜는 날짜만 버린다(기존 규칙). 할 일이 남으므로 일정 내용도 남는다.
+    schedule = schedule_of(client, opp_ids[0], fake, action="VISIT", date=day(-1), note=VISIT_NOTE)
+    assert schedule == {"actionId": "VISIT", "date": None, "note": VISIT_NOTE}
+
+
+@pytest.mark.parametrize("empty", [None, "", "   ", "\n"])
+def test_empty_schedule_note_is_null_and_the_schedule_stays(coach_env, empty):
+    """Given 일정 내용이 없거나 빈 글 / When 코치 / Then 내용만 null이고 일정은 남는다."""
+    client, opp_ids, fake = coach_env
+    schedule = schedule_of(client, opp_ids[0], fake, action="VISIT", date=day(3), note=empty)
+    assert schedule == {"actionId": "VISIT", "date": day(3), "note": None}
+
+
+def test_schedule_note_line_breaks_and_spaces_become_one_line(coach_env):
+    """Given 줄바꿈·겹친 빈칸이 든 일정 내용 / When 코치 / Then 한 줄로 온다."""
+    client, opp_ids, fake = coach_env
+    schedule = schedule_of(
+        client, opp_ids[0], fake, action="VISIT", date=day(3), note="  샘플 결과\n설명하러   방문 "
+    )
+    assert schedule["note"] == VISIT_NOTE
+
+
+def test_schedule_note_over_the_limit_is_null_not_cut(coach_env):
+    """Given 상한을 넘는 일정 내용 / When 코치 / Then 자르지 않고 null, 일정은 남는다."""
+    client, opp_ids, fake = coach_env
+    limit = schedule_note_limit(client)
+    schedule = schedule_of(client, opp_ids[0], fake, action="VISIT", date=day(3), note="가" * limit)
+    assert schedule == {"actionId": "VISIT", "date": day(3), "note": "가" * limit}
+    schedule = schedule_of(
+        client, opp_ids[0], fake, action="VISIT", date=day(3), note="가" * (limit + 1)
+    )
+    assert schedule == {"actionId": "VISIT", "date": day(3), "note": None}
+
+
+def test_person_name_in_schedule_note_is_scrubbed(coach_env):
+    """Given 사람 이름이 든 일정 내용 / When 코치 / Then 이름은 지운 자리로 바뀌어 온다."""
+    client, opp_ids, fake = coach_env
+    schedule = schedule_of(
+        client, opp_ids[0], fake, action="VISIT", date=day(3), note="김철수 과장에게 샘플 결과 설명"
+    )
+    assert schedule["note"] == "[이름] 과장에게 샘플 결과 설명"
+
+
+@pytest.mark.parametrize(
+    "bad",
+    [
+        # 전화·이메일이 든 글(저장 창구가 일정 내용의 연락처를 400으로 막는다). 지어낸 값이다.
+        "010-0000-0000으로 샘플 결과 알려 주기",
+        "sample@example.com으로 시험 성적서 보내기",
+        # 지운 자리표시만 남는 글.
+        "[이름]",
+        "[이름] · [연락처 제거]",
+        # 금액·할인이 든 글(피드백 줄과 같은 검사).
+        "견적 500만원 설명하러 방문",
+        "단가 할인 조건 설명하러 방문",
+    ],
+)
+def test_schedule_note_with_contact_placeholder_only_or_money_is_null(coach_env, bad):
+    """Given 연락처·자리표시뿐·금액이 든 일정 내용 / When 코치 / Then 내용만 null, 일정은 남는다."""
+    client, opp_ids, fake = coach_env
+    schedule = schedule_of(client, opp_ids[0], fake, action="VISIT", date=day(3), note=bad)
+    assert schedule == {"actionId": "VISIT", "date": day(3), "note": None}
+
+
+def test_schedule_note_is_dropped_with_a_dropped_or_replaced_schedule(coach_env):
+    """Given 버려지는 일정·답 쪽 할 일로 바뀐 일정 / When 코치 / Then 일정 내용도 없다."""
+    client, opp_ids, fake = coach_env
+    # 끝(END)·보기 밖 할 일은 일정이 아니다: 일정 자체가 없으니 내용도 없다.
+    for action in ("END", "NO_SUCH_ACTION"):
+        assert (
+            schedule_of(client, opp_ids[0], fake, action=action, date=day(2), note=VISIT_NOTE)
+            is None
+        )
+    # AI가 읽은 할 일(방문)이 "다음 할 일" 답(견적)과 다르면 답 쪽 할 일만 남는다.
+    # 그 글은 버린 할 일(방문)의 내용이라 싣지 않는다.
+    schedule = schedule_of(
+        client,
+        opp_ids[0],
+        fake,
+        answers=[("NEXT_ACTION", ["QUOTE"], "샘플 결과 설명하러 방문")],
+        action="VISIT",
+        date=day(2),
+        note=VISIT_NOTE,
+    )
+    assert schedule == {"actionId": "QUOTE", "date": None, "note": None}
+
+
+def test_given_schedule_note_is_accepted_by_the_save_endpoint(coach_env):
+    """Given 코치가 준 일정 내용 / When 그대로 일정 내용으로 저장 / Then 저장되고 상세에 보인다."""
+    client, opp_ids, fake = coach_env
+    schedule = schedule_of(
+        client, opp_ids[0], fake, action="VISIT", date=day(3), note="김철수 과장에게 샘플 결과 설명"
+    )
+    record(
+        client,
+        opp_ids[0],
+        {
+            "status": "IN_PROGRESS",
+            "method": "CALL",
+            "result": "REACHED",
+            "memo": "샘플 결과 나옴",
+            "nextScheduleAt": schedule["date"],
+            "nextScheduleNote": schedule["note"],
+        },
+    )
+    outcome = client.get(f"/api/v1/opportunities/{opp_ids[0]}").json()["data"]["records"]["outcome"]
+    assert (outcome["nextScheduleAt"], outcome["nextScheduleNote"]) == (
+        day(3),
+        "[이름] 과장에게 샘플 결과 설명",
+    )
+
+
+def test_schedule_note_is_checked_again_with_the_save_endpoint_contact_check(
+    coach_env, monkeypatch
+):
+    """Given 지우기가 전화번호를 놓침 / When 답 검증 / Then 저장 창구와 같은 검사에 걸려 null.
+
+    저장 창구(/outcomes)는 일정 내용의 연락처를 400으로 막는다. 코치가 준 글을 화면이 그대로
+    저장해도 실패하지 않게, 지우기와 따로 같은 검사를 한 번 더 한다. 번호는 지어낸 것이다.
+    """
+    client, opp_ids, fake = coach_env
+    monkeypatch.setattr("geosan.api.coach.scrub_contacts", lambda text: (text, 0))
+    schedule = schedule_of(
+        client, opp_ids[0], fake, action="VISIT", date=day(3), note="010-0000-0000으로 결과 설명"
+    )
+    assert schedule == {"actionId": "VISIT", "date": day(3), "note": None}
+
+
+def test_schedule_note_is_not_given_when_the_limit_is_unknown(coach_env):
+    """Given 상한을 모르는 준비 값 / When 답 검증 / Then 일정 내용은 주지 않는다.
+
+    상한 숫자를 코드에서 지어내지 않는다(규칙 ⑩).
+    """
+    _client, opp_ids, _fake = coach_env
+    answer = CoachReading.model_validate_json(reading(action="VISIT", date=day(3), note=VISIT_NOTE))
+    with session_scope() as session:
+        today = utcnow().astimezone(KST).date()
+        plan = build_coach(session, opp_ids[0], VISIT_MEMO, today, prior_limit=5)
+    assert check_coaching(plan, answer).schedule_note == VISIT_NOTE
+    checked = check_coaching(replace(plan, schedule_note_max=None), answer)
+    assert checked.next_schedule == ("VISIT", today + timedelta(days=3))
+    assert checked.schedule_note is None
+
+
+# ---------------------------------------------------------------------------
+# #985(PM 결정 2026-11-29): 접촉마다 상대 반응을 꼭 묻는다
+# ---------------------------------------------------------------------------
+
+
+def reaction_answers(data):
+    """코치 답 가운데 상대 반응 질문 셋의 (질문, 고른 보기, 채운 방식)."""
+    return [
+        (item["questionId"], item["answerIds"], item["fill"])
+        for item in data["answers"]
+        if item["questionId"].startswith(REACTION)
+    ]
+
+
+def test_memo_without_reaction_asks_it_first_even_under_the_limit(coach_env):
+    """Given 상한 3·반응이 안 적힌 메모라 AI가 아무 답도 못 채움 / When 코치
+    / Then 빠진 필수 질문 맨 앞이 상대 반응이고, 상한에 밀리는 것은 맨 뒤의 "다음 할 일"이다."""
+    client, opp_ids, fake = coach_env
+    support.change_assistant(coachMaxRequiredQuestions=3)
+    fake.answer = reading()
+    data = coach(client, opp_ids[0]).json()["data"]
+    assert data["answers"] == []
+    # 상한이 없으면 상대 반응 · 외주처 바꿀 생각 · 자료·견적 요청 · 다음 할 일 넷이다.
+    assert data["missingRequired"] == [REACTION, "SWITCH_INTENT", "QUOTE_REQUEST"]
+    # AI가 읽는 질문 목록에 세 질문과 꼬리 조건이 실린다(반응을 읽을 수 있게).
+    catalog = fake.payloads[-1]["instructions"]
+    assert (
+        "- REACTION | 상대 반응은 어땠나요? | 모든 단계 | "
+        "보기: POSITIVE=긍정적; NEUTRAL=보통; NEGATIVE=부정적"
+    ) in catalog
+    assert (
+        "- REACTION_GOOD | 어느 부분을 좋게 봤나요? | 모든 단계 | 조건: REACTION=POSITIVE | "
+        "보기: PROCESS_FIT=공정·기술; QUALITY_CERT=품질·인증;"
+    ) in catalog
+    assert (
+        "- REACTION_BAD | 어느 부분이 걸렸나요? | 모든 단계 | 조건: REACTION=NEGATIVE | "
+        "보기: PRICE=가격;"
+    ) in catalog
+    assert "CLAIM=클레임(불량·납기)" in catalog
+
+
+@pytest.mark.parametrize(
+    ("answer_id", "quote", "expected"),
+    [
+        # 긍정적 → "좋게 본 부분"을 묻는다
+        (
+            "POSITIVE",
+            "품질 인증은 좋게 봤다고 함",
+            [REACTION_GOOD, "SWITCH_INTENT", "QUOTE_REQUEST", "NEXT_ACTION"],
+        ),
+        # 부정적 → "걸린 부분"을 묻는다
+        (
+            "NEGATIVE",
+            "납기는 어렵다는 반응",
+            [REACTION_BAD, "SWITCH_INTENT", "QUOTE_REQUEST", "NEXT_ACTION"],
+        ),
+        # 보통 → 꼬리 질문은 둘 다 묻지 않는다
+        ("NEUTRAL", "납기는 어렵다는 반응", ["SWITCH_INTENT", "QUOTE_REQUEST", "NEXT_ACTION"]),
+    ],
+)
+def test_reaction_filled_by_ai_asks_only_the_matching_tail(coach_env, answer_id, quote, expected):
+    """Given AI가 메모에서 상대 반응만 읽음 / When 코치
+    / Then 상대 반응은 AI가 채운 답으로 오고 빠진 목록에서 빠지며, 그 답에 맞는 꼬리만 묻는다."""
+    client, opp_ids, fake = coach_env
+    support.change_assistant(coachMaxRequiredQuestions=10)
+    fake.answer = reading(answers=[(REACTION, [answer_id], quote)])
+    data = coach(client, opp_ids[0], memo=REACTION_MEMO).json()["data"]
+    assert reaction_answers(data) == [(REACTION, [answer_id], "AI")]
+    assert data["missingRequired"] == expected
+    # 상대 반응 답은 세부 단계를 옮기지 않는다.
+    assert (data["stepBefore"], data["stepAfter"]) == ("DEMAND_CONFIRMED", "DEMAND_CONFIRMED")
+
+
+@pytest.mark.parametrize(
+    ("tail", "tail_answer", "reaction", "quote"),
+    [
+        (REACTION_GOOD, "QUALITY_CERT", "POSITIVE", "품질 인증은 좋게 봤다고 함"),
+        (REACTION_BAD, "CLAIM", "NEGATIVE", "지난 불량 클레임 얘기도 나옴"),
+    ],
+)
+def test_reaction_and_its_tail_filled_by_ai_are_not_asked(
+    coach_env, tail, tail_answer, reaction, quote
+):
+    """Given AI가 상대 반응과 그 부분(좋게 본·걸린)을 다 읽음 / When 코치
+    / Then 둘 다 AI가 채운 답으로 오고 빠진 필수 질문에는 둘 다 없다."""
+    client, opp_ids, fake = coach_env
+    support.change_assistant(coachMaxRequiredQuestions=10)
+    fake.answer = reading(answers=[(REACTION, [reaction], quote), (tail, [tail_answer], quote)])
+    data = coach(client, opp_ids[0], memo=REACTION_MEMO).json()["data"]
+    assert reaction_answers(data) == [(REACTION, [reaction], "AI"), (tail, [tail_answer], "AI")]
+    assert data["missingRequired"] == ["SWITCH_INTENT", "QUOTE_REQUEST", "NEXT_ACTION"]
+
+
+def test_reaction_tail_that_does_not_match_the_reaction_is_dropped(coach_env):
+    """Given AI가 앞 답 없이 꼬리만, 또는 반응과 맞지 않는 꼬리를 줌 / When 코치
+    / Then 그 꼬리 답은 버리고(조건 불일치), 맞는 질문을 빠진 것으로 묻는다."""
+    client, opp_ids, fake = coach_env
+    support.change_assistant(coachMaxRequiredQuestions=10)
+    rest = ["SWITCH_INTENT", "QUOTE_REQUEST", "NEXT_ACTION"]
+    # 상대 반응 없이 "좋게 본 부분"만 → 버리고 상대 반응부터 묻는다.
+    fake.answer = reading(answers=[(REACTION_GOOD, ["QUALITY_CERT"], "품질 인증은 좋게 봤다고 함")])
+    data = coach(client, opp_ids[0], memo=REACTION_MEMO).json()["data"]
+    assert reaction_answers(data) == []
+    assert data["missingRequired"] == [REACTION, *rest]
+    # 부정적인데 "좋게 본 부분" → 그 답은 버리고 "걸린 부분"을 묻는다.
+    fake.answer = reading(
+        answers=[
+            (REACTION, ["NEGATIVE"], "납기는 어렵다는 반응"),
+            (REACTION_GOOD, ["QUALITY_CERT"], "품질 인증은 좋게 봤다고 함"),
+        ]
+    )
+    data = coach(client, opp_ids[0], memo=REACTION_MEMO).json()["data"]
+    assert reaction_answers(data) == [(REACTION, ["NEGATIVE"], "AI")]
+    assert data["missingRequired"] == [REACTION_BAD, *rest]
 
 
 # ---------------------------------------------------------------------------
@@ -403,13 +718,22 @@ def test_answer_changed_from_ai_is_kept_as_ai_changed(coach_env):
 
 
 def test_missing_required_is_capped_by_setting(coach_env):
-    """Given 설정 상한 1 / When 빠진 필수 질문이 둘 / Then 질문 파일 순서로 하나만 온다."""
+    """Given 설정 상한 1 / When 빠진 필수 질문이 여럿 / Then 질문 파일 순서로 하나만 온다."""
     client, opp_ids, fake = coach_env
     support.change_assistant(coachMaxRequiredQuestions=1)
+    # 상대 반응(#985)은 AI가 채웠다. 상한이 없으면 외주처 바꿀 생각 · 다음 할 일 두 개가 빠진다.
+    fake.answer = reading(
+        answers=[
+            ("REACTION", ["NEUTRAL"], "소개서 받아봤다고 함"),
+            ("QUOTE_REQUEST", ["QUOTE"], "견적 요청함"),
+        ]
+    )
+    data = coach(client, opp_ids[0]).json()["data"]
+    assert data["missingRequired"] == ["SWITCH_INTENT"]
+    # 상대 반응을 채우지 못하면(#985) 빠진 것이 셋이고, 파일 맨 앞인 상대 반응 하나만 온다.
     fake.answer = reading(answers=[("QUOTE_REQUEST", ["QUOTE"], "견적 요청함")])
     data = coach(client, opp_ids[0]).json()["data"]
-    # 상한이 없으면 외주처 바꿀 생각 · 다음 할 일 두 개다.
-    assert data["missingRequired"] == ["SWITCH_INTENT"]
+    assert data["missingRequired"] == ["REACTION"]
 
 
 def test_unknown_filled_by_is_rejected(coach_env):
@@ -554,14 +878,94 @@ def questions() -> SalesQuestions:
     ],
 )
 def test_missing_required_follows_the_question_file(questions, before, prior, now, expected):
-    assert missing_required(questions, prior, now, SalesStep(before)) == expected
+    """단계별 필수 질문 규칙. 표의 기대값은 상대 반응(#985)을 이번에 답한 경우다.
+
+    (바뀜 #985 PM 결정 2026-11-29) 접촉마다 묻는 "상대 반응"이 질문 파일 맨 앞에 생겼다. 다른 필수
+    질문의 규칙은 그대로이므로 상대 반응을 "보통"으로 답한 경우에 표의 기대값이 그대로 나오고,
+    답하지 않은 경우에는 그 앞에 상대 반응 하나가 더 온다.
+    """
+    answered = {REACTION: ["NEUTRAL"], **now}
+    assert missing_required(questions, prior, answered, SalesStep(before)) == expected
+    assert missing_required(questions, prior, now, SalesStep(before)) == [REACTION, *expected]
 
 
 def test_missing_required_keeps_file_order_up_to_the_limit(questions):
     prior = {"PLATING_NOW": ["OUTSOURCED"]}
     now = {"VISIT_OR_SAMPLE": ["SAMPLE"]}
     before = SalesStep.DEMAND_CONFIRMED
+    # 상대 반응(#985)을 답했으면 예전과 같다: 수요 확인 단계의 두 질문이 파일 순서로 온다.
+    answered = {REACTION: ["NEUTRAL"], **now}
+    assert missing_required(questions, prior, answered, before, limit=2) == [
+        "SWITCH_INTENT",
+        "QUOTE_REQUEST",
+    ]
+    # 답하지 않았으면 파일 맨 앞인 상대 반응이 먼저 자리를 차지한다.
     assert missing_required(questions, prior, now, before, limit=2) == [
+        REACTION,
+        "SWITCH_INTENT",
+    ]
+
+
+# ---------------------------------------------------------------------------
+# #985(PM 결정 2026-11-29): 접촉마다 상대 반응을 꼭 묻는다 — 빠진 필수 질문 규칙
+# ---------------------------------------------------------------------------
+
+
+@pytest.mark.parametrize(
+    ("now", "expected"),
+    [
+        # 반응을 모르면 상대 반응부터 묻는다. 꼬리(좋게 본·걸린 부분)는 아직 묻지 않는다.
+        ({}, [REACTION, "WHO_TALKED", "NEXT_ACTION"]),
+        # 긍정적 → 좋게 본 부분만, 부정적 → 걸린 부분만, 보통 → 꼬리 없음
+        ({REACTION: ["POSITIVE"]}, [REACTION_GOOD, "WHO_TALKED", "NEXT_ACTION"]),
+        ({REACTION: ["NEGATIVE"]}, [REACTION_BAD, "WHO_TALKED", "NEXT_ACTION"]),
+        ({REACTION: ["NEUTRAL"]}, ["WHO_TALKED", "NEXT_ACTION"]),
+        # 반응과 꼬리를 다 답했으면 둘 다 빠진 목록에 없다.
+        (
+            {REACTION: ["POSITIVE"], REACTION_GOOD: ["QUALITY_CERT"]},
+            ["WHO_TALKED", "NEXT_ACTION"],
+        ),
+        ({REACTION: ["NEGATIVE"], REACTION_BAD: ["CLAIM"]}, ["WHO_TALKED", "NEXT_ACTION"]),
+    ],
+)
+def test_reaction_questions_are_asked_by_the_answer_of_this_contact(questions, now, expected):
+    """Given 첫 통화(연결 전) / When 상대 반응 답이 없음·긍정·부정·보통
+    / Then 그 답에 맞는 질문만 묻는다."""
+    assert missing_required(questions, {}, now, SalesStep.NOT_REACHED) == expected
+
+
+def test_reaction_is_asked_again_at_every_contact(questions):
+    """Given 지난 접촉에서 반응(긍정적)과 좋게 본 부분을 이미 답함 / When 이번 접촉의 답이 없음
+    / Then 상대 반응을 다시 묻고(접촉마다), 지난 답만으로 "좋게 본 부분"을 묻지는 않는다."""
+    prior = {
+        "WHO_TALKED": ["RIGHT_PERSON"],
+        "PLATING_NOW": ["IN_HOUSE"],
+        "NEED_PROCESS": ["NO"],
+        REACTION: ["POSITIVE"],
+        REACTION_GOOD: ["PRICE"],
+    }
+    assert missing_required(questions, prior, {}, SalesStep.REACHED) == [REACTION, "NEXT_ACTION"]
+
+
+def test_reaction_questions_stay_ahead_of_step_questions_under_the_limit(questions):
+    """Given 수요 확인 단계에서 빠진 필수 질문이 넷 / When 상한 3
+    / Then 상대 반응(또는 그 꼬리)이 맨 앞에 남고, 밀려나는 것은 파일 맨 뒤의 "다음 할 일"이다."""
+    prior = {"PLATING_NOW": ["OUTSOURCED"]}
+    before = SalesStep.DEMAND_CONFIRMED
+    assert missing_required(questions, prior, {}, before) == [
+        REACTION,
+        "SWITCH_INTENT",
+        "QUOTE_REQUEST",
+        "NEXT_ACTION",
+    ]
+    assert missing_required(questions, prior, {}, before, limit=3) == [
+        REACTION,
+        "SWITCH_INTENT",
+        "QUOTE_REQUEST",
+    ]
+    negative = {REACTION: ["NEGATIVE"]}
+    assert missing_required(questions, prior, negative, before, limit=3) == [
+        REACTION_BAD,
         "SWITCH_INTENT",
         "QUOTE_REQUEST",
     ]

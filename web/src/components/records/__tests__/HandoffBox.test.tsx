@@ -7,6 +7,7 @@ import { confirmHandoff, postNote } from '../../../api/client';
 import type { ConfigUi, HandoffNote } from '../../../api/types';
 import { FrameContext } from '../../frame/FrameContext';
 import fixture from '../../../test/fixtures/config-ui.json';
+import { detailTheme, warn } from '../../../theme/tokens';
 
 vi.mock('../../../api/client', async (original) => ({
   ...(await original<typeof import('../../../api/client')>()),
@@ -112,6 +113,18 @@ it('보기 전용이면 남기기·확인 단추가 없다', () => {
 });
 
 // #853(PM 결정 2026-11-17): 역할 묶음(영업·검수·운영)으로 보낸 전달 사항.
+describe('전달 사항 쪽지 모양 (#972 새 시안)', () => {
+  it('확인 전 쪽지는 주의 바탕(연한 주황)이고, 확인한 쪽지는 옅은 중립 바탕이다', () => {
+    renderBox('park-lee');
+    const notes = screen.getAllByTestId('handoff-note');
+    const waiting = notes.find((note) => note.getAttribute('data-confirmed') === 'false');
+    const done = notes.find((note) => note.getAttribute('data-confirmed') === 'true');
+    expect(waiting).toHaveStyle({ background: warn.bg });
+    expect(done).not.toHaveStyle({ background: warn.bg });
+    expect(done).toHaveStyle({ background: detailTheme.cellBg });
+  });
+});
+
 describe('역할 묶음으로 받은 전달 사항 (#853)', () => {
   const teamConfig: ConfigUi = {
     ...config,
@@ -159,5 +172,20 @@ describe('역할 묶음으로 받은 전달 사항 (#853)', () => {
     renderTeam('kim-gwajang');
     expect(screen.queryByTestId('handoff-confirm')).not.toBeInTheDocument();
     expect(screen.getByTestId('handoff-waiting-for')).toHaveTextContent('영업 확인 전');
+  });
+
+  it('Given 시스템이 "영업"으로 남긴 같은 회사 알림(#998) When 영업 담당이 열면 Then 보낸 쪽은 "시스템"이고 [확인했어요]가 있다', () => {
+    teamRow.from = 'system';
+    teamRow.text =
+      "같은 회사일 수 있습니다: '가상주소회사'과(와) 공장주소가 같고 회사명이 다릅니다.";
+    try {
+      renderTeam('park-lee');
+      expect(screen.getByTestId('handoff-note')).toHaveTextContent('시스템 → 영업');
+      expect(screen.getByTestId('handoff-note')).not.toHaveTextContent('system');
+      expect(screen.getByTestId('handoff-confirm')).toBeInTheDocument();
+    } finally {
+      teamRow.from = 'kim-gwajang';
+      teamRow.text = '가상 전달: 도금 두께 가능';
+    }
   });
 });

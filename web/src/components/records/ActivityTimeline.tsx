@@ -7,10 +7,19 @@
 // 남의 기록·이미 취소된 줄·취소 줄 자체에는 단추가 없다(설정으로 허용하면 남의 기록에도 보임). 취소하면 단계·횟수가 바뀌므로 부르는 쪽에 알린다.
 // #849(PM 결정 2026-11-17): 흐름 줄(단계·다음 일정이 바뀐 때만) · 접촉 카드 · AI 피드백(같은 묶음 접촉 카드 안에 접힘) 3층.
 // 날짜 구분선, 거르기 6개(전체·흐름·접촉·메모·AI 피드백·확인한 사실·의견), [잘못 입력]은 ··· 메뉴 안으로. 저장은 그대로다.
-import { useEffect, useState } from 'react';
+// #997(PM 결정 2026-11-29) 기록으로 가기: 기업 정보의 "기록 보기 →" · "기록 ↓" · "메모 보기 →"를 누르면 상세 화면이 그 줄을
+// 가리키는 값(focus)을 넘긴다. 그 줄이 거르기에 걸렸으면 "전체"로 돌리고, "더 보기" 뒤에 접혀 있으면 펼친 뒤
+// 그 줄로 스크롤 · 초점을 옮기고 잠깐 강조한다. 그 줄을 찾지 못하면 조용히 넘기지 않고 "그 기록을 찾지 못했습니다"를 알린다.
+import { useEffect, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 import { Button, Input } from 'antd';
-import { ApiError, getActivity, getSalesQuestions, postRecordCancel } from '../../api/client';
+import {
+  ApiError,
+  getActivity,
+  getSalesQuestions,
+  postRecordCancel,
+  revealNote,
+} from '../../api/client';
 import type { ActivityItem } from '../../api/types';
 import {
   activityKindLabels,
@@ -18,15 +27,18 @@ import {
   contactResultLabels,
   errorTexts,
   labelFor,
+  learnedFactTexts,
   lostReasonLabels,
   opinionLabels,
   outcomeStatusLabels,
   salesQuestionTexts,
   timelineArea,
   timelineLayers,
+  revealTexts,
 } from '../../labels/ko';
-import { colors, detailTheme, radius, typography } from '../../theme/tokens';
+import { colors, detailTheme, radius, staffFact, typography } from '../../theme/tokens';
 import StatusTag from '../common/StatusTag';
+import { choiceChipStyle } from './ChoiceChips';
 import { activityGroupTone, groupOf } from './activityGroups';
 import {
   TIMELINE_LAYERS,
@@ -44,6 +56,17 @@ import type { FlowChange, TimelineLayer } from './activityLayers';
 import { formatMonthDay, formatMonthDayTime, todayKst } from '../../utils/time';
 import { useFrame } from '../frame/FrameContext';
 import { contactQuestionsOf } from './SalesQuestions';
+import RevealConfirm from '../detail/RevealConfirm';
+import { recordLineId } from '../detail/factRows';
+import type { RecordTarget } from '../detail/factRows';
+
+/** #997 "기록 보기 →"로 간 줄을 강조해 두는 시간(ms). */
+export const TIMELINE_FLASH_MS = 3_000;
+
+/** #997 가서 보일 줄. 같은 줄을 다시 눌러도 다시 가도록 누를 때마다 seq가 달라진다. */
+export interface TimelineFocus extends RecordTarget {
+  seq: number;
+}
 
 export interface ActivityTimelineProps {
   oppId: string;
@@ -51,6 +74,20 @@ export interface ActivityTimelineProps {
   refreshKey?: number;
   /** 기록을 잘못 입력으로 표시한 직후 알린다(현재 단계·횟수가 되돌아가므로 상세를 다시 불러오게). */
   onCancelled?: () => void;
+  /** #997 가서 보일 줄(기업 정보의 "기록 보기 →" 등). 없으면 아무 데도 가지 않는다. */
+  focus?: TimelineFocus | null;
+}
+
+/** 그 줄이 가리키는 저장 행인가. */
+function isRecord(item: ActivityItem, target: RecordTarget): boolean {
+  return item.recordKind === target.recordKind && item.recordId === target.recordId;
+}
+
+/** 줄의 id("기록 보기 →"가 찾아가는 값). 저장 행 번호가 없는 줄은 id가 없다. */
+function lineId(item: ActivityItem): string | undefined {
+  return item.recordId && (item.recordKind === 'NOTE' || item.recordKind === 'OUTCOME')
+    ? recordLineId({ recordKind: item.recordKind, recordId: item.recordId })
+    : undefined;
 }
 
 /** 줄 하나를 가리키는 값. 같은 저장 행이 여러 줄이어도 시각까지 합쳐 구분한다. */
@@ -154,24 +191,14 @@ export function sortRecentFirst(items: ActivityItem[]): ActivityItem[] {
     .map((entry) => entry.item);
 }
 
-const groupButtonStyle = (selected: boolean) =>
-  ({
-    minHeight: 32,
-    padding: '0 12px',
-    borderRadius: radius.md,
-    border: `1px solid ${selected ? colors.text : colors.border}`,
-    background: selected ? colors.text : colors.bgContainer,
-    color: selected ? colors.bgContainer : colors.text,
-    font: 'inherit',
-    fontSize: typography.fontSizeSecondary,
-    fontWeight: selected ? 700 : 400,
-    cursor: 'pointer',
-  }) as const;
+// #972: 거르기 단추는 기록 칸의 선택 단추와 같은 모양(고르면 강조 연한 바탕 + 강조 테두리 + 굵은 강조 글자).
+const groupButtonStyle = (selected: boolean) => choiceChipStyle(selected);
 
 export default function ActivityTimeline({
   oppId,
   refreshKey = 0,
   onCancelled,
+  focus = null,
 }: ActivityTimelineProps) {
   const { config, staffKey, canRecord } = useFrame();
   const [retry, setRetry] = useState(0);
@@ -182,6 +209,9 @@ export default function ActivityTimeline({
   const [cancelError, setCancelError] = useState<{ key: string; text: string } | null>(null);
   /** #849 ··· 메뉴: 한 번에 한 줄만 연다. */
   const [menuKey, setMenuKey] = useState<string | null>(null);
+  // #980: 가린 메모 열기. 연 글은 이 화면에서만 보이고 저장하지 않는다.
+  const [revealingId, setRevealingId] = useState<string | null>(null);
+  const [revealed, setRevealed] = useState<Record<string, string>>({});
   /** #849 접촉 카드 안 접힌 AI 피드백을 편 카드. */
   const [openAi, setOpenAi] = useState<Set<string>>(() => new Set());
   /** 고른 층. null이면 전체. 기업이 바뀌면 부르는 쪽이 key로 새로 만들어 전체로 돌아간다. */
@@ -280,6 +310,52 @@ export default function ActivityTimeline({
   const struck = { textDecoration: 'line-through', color: colors.textSecondary } as const;
 
   const changes = flowChanges(items ?? []);
+
+  // #997 기록으로 가기: 새 요청이 오면(seq가 달라지면) 그 줄이 보이도록 거르기와 펼침을 맞춘다.
+  // 필요할 때만 바꾼다: 그 줄이 지금 거르기에 안 걸리면 "전체"로, "더 보기" 뒤에 있으면 펼친다.
+  // 활동 이력을 아직 못 받았으면 어디 있는지 몰라 둘 다 푼다.
+  const [focusSeq, setFocusSeq] = useState<number | null>(null);
+  const [focusNow, setFocusNow] = useState<TimelineFocus | null>(null);
+  const [flashedSeq, setFlashedSeq] = useState<number | null>(null);
+  if (focus && focus.seq !== focusSeq) {
+    setFocusSeq(focus.seq);
+    setFocusNow(focus);
+    const wanted = items?.find((item) => isRecord(item, focus));
+    if (items === null) {
+      setLayer(null);
+      setShowAll(true);
+    } else if (wanted) {
+      // 흐름만 볼 때는 접촉 카드를 숨기므로 그때도 "전체"로 돌린다.
+      const nextLayer =
+        layer !== null && layer !== 'FLOW' && inLayer(wanted, layer, changes) ? layer : null;
+      if (nextLayer !== layer) setLayer(nextLayer);
+      const order = displayBlocks(
+        items.filter((item) => inLayer(item, nextLayer, changes)),
+        groupSameMoment,
+      ).blocks.findIndex((block) => block.includes(wanted));
+      if (order < 0 || order >= TIMELINE_SHOWN) setShowAll(true);
+    }
+  }
+  const focusItem = focusNow && items ? items.find((item) => isRecord(item, focusNow)) : undefined;
+  const focusMissing = focusNow !== null && items !== null && focusItem === undefined;
+  const flashing = focusNow !== null && focusItem !== undefined && flashedSeq !== focusNow.seq;
+  const missingId = `timeline-focus-missing-${oppId}`;
+  // 한 요청에 한 번만 옮긴다(활동 이력을 다시 불러와도 또 튀지 않게). 그 줄이 아직 안 그려졌으면 다음 그리기에서 다시 본다.
+  const movedSeq = useRef<number | null>(null);
+  useEffect(() => {
+    if (!focusNow || items === null || movedSeq.current === focusNow.seq) return;
+    const node = document.getElementById(focusItem ? recordLineId(focusNow) : missingId);
+    if (!node) return;
+    movedSeq.current = focusNow.seq;
+    node.scrollIntoView?.({ behavior: 'smooth', block: 'center' });
+    node.focus({ preventScroll: true });
+  });
+  useEffect(() => {
+    if (!focusNow) return undefined;
+    const timer = setTimeout(() => setFlashedSeq(focusNow.seq), TIMELINE_FLASH_MS);
+    return () => clearTimeout(timer);
+  }, [focusNow]);
+
   const visible = items === null ? null : items.filter((item) => inLayer(item, layer, changes));
   // #803: 같은 시각 줄을 묶고, 처음에는 최근 5묶음만 보인다.
   // #849: 접촉 줄은 실제 접촉한 날 아래로, AI 피드백은 저장 묶음대로 접촉 카드 안에(카드를 따라간다).
@@ -572,12 +648,64 @@ export default function ActivityTimeline({
           {labelFor(activityKindLabels, item.kind)}
         </StatusTag>
         <span data-testid="timeline-summary" style={item.cancelled === true ? struck : undefined}>
-          {summaryText(item)}
+          {item.recordId && revealed[item.recordId] !== undefined
+            ? revealed[item.recordId]
+            : summaryText(item)}
         </span>
+        {maskedNote(item)}
         {cancelledNote(item)}
         {menu(item)}
         {cancelArea(item, index)}
       </>
+    );
+  }
+
+  /** #980: 전화·이메일을 가린 메모 줄의 [가린 번호 보기]. 확인 문구에 체크해야 서버가 원문을 준다. */
+  function maskedNote(item: ActivityItem): ReactNode {
+    const noteId = item.recordId;
+    if (!item.textMasked || !noteId || item.recordKind !== 'NOTE' || !canRecord || !staffKey) {
+      return null;
+    }
+    if (revealed[noteId] !== undefined) {
+      return (
+        <Button
+          size="small"
+          type="link"
+          onClick={() =>
+            setRevealed((current) => {
+              const next = { ...current };
+              delete next[noteId];
+              return next;
+            })
+          }
+          data-testid="timeline-hide-note"
+        >
+          {revealTexts.hideAgain}
+        </Button>
+      );
+    }
+    if (revealingId !== noteId) {
+      return (
+        <Button
+          size="small"
+          type="link"
+          onClick={() => setRevealingId(noteId)}
+          data-testid="timeline-reveal-note"
+        >
+          {revealTexts.openNote}
+        </Button>
+      );
+    }
+    return (
+      <RevealConfirm
+        testId="timeline-reveal"
+        onCancel={() => setRevealingId(null)}
+        onReveal={async () => {
+          const envelope = await revealNote(noteId, staffKey);
+          setRevealed((current) => ({ ...current, [noteId]: envelope.data.text }));
+          setRevealingId(null);
+        }}
+      />
     );
   }
 
@@ -594,6 +722,31 @@ export default function ActivityTimeline({
           {timelineArea.loadFailed}{' '}
           <Button type="link" onClick={() => setRetry((n) => n + 1)} style={{ padding: 0 }}>
             {timelineArea.retry}
+          </Button>
+        </div>
+      ) : null}
+      {focusMissing ? (
+        <div
+          id={missingId}
+          role="alert"
+          tabIndex={-1}
+          data-testid="timeline-focus-missing"
+          style={{
+            display: 'flex',
+            flexWrap: 'wrap',
+            gap: 8,
+            alignItems: 'center',
+            marginBottom: 8,
+            color: colors.error,
+          }}
+        >
+          <span>{learnedFactTexts.recordMissing}</span>
+          <Button
+            size="small"
+            onClick={() => setFocusNow(null)}
+            data-testid="timeline-focus-missing-close"
+          >
+            {timelineArea.cancelClose}
           </Button>
         </div>
       ) : null}
@@ -686,7 +839,7 @@ export default function ActivityTimeline({
                           style={{
                             width: 24,
                             height: 24,
-                            borderRadius: radius.pill,
+                            borderRadius: '50%',
                             display: 'grid',
                             placeItems: 'center',
                             fontSize: 12,
@@ -715,21 +868,35 @@ export default function ActivityTimeline({
                           const index = itemIndex.get(item) ?? inner;
                           const structuredOutcome = isStructuredOutcome(item);
                           const structuredAdvice = isStructuredAdvice(item);
+                          // #997: "기록 보기 →"로 온 줄은 잠깐 연보라 바탕 + 테두리로 강조한다(초점도 이 줄에 온다).
+                          const flashed = flashing && item === focusItem;
                           return (
                             <div
                               key={`${item.at}-${index}`}
+                              id={lineId(item)}
+                              // "기록 보기 →"가 초점을 옮겨 올 수 있게 한다(Tab 순서에는 넣지 않는다).
+                              tabIndex={lineId(item) ? -1 : undefined}
                               data-testid="timeline-item"
                               data-cancelled={item.cancelled === true ? 'true' : undefined}
-                              style={
-                                structuredOutcome || structuredAdvice
+                              data-flash={flashed ? 'true' : undefined}
+                              style={{
+                                ...(structuredOutcome || structuredAdvice
                                   ? { display: 'grid', gap: 4 }
                                   : {
                                       display: 'flex',
                                       flexWrap: 'wrap',
                                       gap: 8,
                                       alignItems: 'center',
+                                    }),
+                                ...(flashed
+                                  ? {
+                                      background: staffFact.flashBg,
+                                      outline: `2px solid ${staffFact.flashBorder}`,
+                                      outlineOffset: 2,
+                                      borderRadius: radius.md,
                                     }
-                              }
+                                  : {}),
+                              }}
                             >
                               {structuredOutcome
                                 ? outcomeLine(item, nestedAdvice.get(item) ?? [], index)

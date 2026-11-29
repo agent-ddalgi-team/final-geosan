@@ -39,16 +39,21 @@ def _failed(message: str) -> AppError:
 
 
 class MemoProposal(FileModel):
-    """메모 읽기(#720)에서 AI가 주는 변경 제안 하나. 값이 목록에 있는지는 창구가 검증한다."""
+    """메모 읽기(#720)에서 AI가 주는 제안 하나. 값이 목록에 있는지는 창구가 검증한다.
 
-    kind: Literal["PROCESS", "INDUSTRY", "NEXT_SCHEDULE"]
+    #997 2단계: kind FACT(메모에서 새로 알게 된 사실 한 문장)와 그 글 text를 더했다. 응답은 정해진
+    모양(strict)으로 받으므로 text도 늘 있어야 하는 칸이고, FACT가 아니면 null이다.
+    """
+
+    kind: Literal["PROCESS", "INDUSTRY", "NEXT_SCHEDULE", "FACT"]
     values: list[str]
     date: str | None
     quote: str
+    text: str | None
 
 
 class MemoReading(FileModel):
-    """메모 읽기(#720)의 구조화된 응답: 한 줄 요약과 변경 제안 0개 이상."""
+    """메모 읽기(#720)의 구조화된 응답: 한 줄 요약과 제안(변경·새로 알게 된 사실) 0개 이상."""
 
     summary: str
     proposals: list[MemoProposal]
@@ -63,10 +68,14 @@ class CoachAnswer(FileModel):
 
 
 class CoachSchedule(FileModel):
-    """영업 코치가 읽은 다음 일정. actionId는 "다음 할 일은?"의 보기 id."""
+    """영업 코치가 읽은 다음 일정. actionId는 "다음 할 일은?"의 보기 id.
+
+    #1004: note는 그 일정의 내용으로 쓸 짧은 한 문장(메모에 없으면 null). 검증은 창구가 한다.
+    """
 
     action_id: str | None
     date: str | None
+    note: str | None
 
 
 class CoachSimilarAdvice(FileModel):

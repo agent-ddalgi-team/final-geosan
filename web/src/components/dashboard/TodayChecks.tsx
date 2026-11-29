@@ -15,6 +15,8 @@
 //   part="work"    "오늘 할 일" — 운영 알림 · 지난 일정 · 오늘 일정 · 확인할 것이 남은 관심 기업
 //   part="handoff" "전달 사항"  — 나에게 온 것 · 내가 보낸 것(확인 전). 아래(footer)에 한 달 달력.
 //   part="all"(기본)은 예전처럼 한 칸에 모두.
+// #972(새 디자인, 2026-11-27): 내용·동작은 그대로, 색만 새 톤. 지난 일정 = 주의색, 오늘 = 보라, [완료]는 주 단추,
+//   확인할 회사 칩은 흰 바탕 + 얇은 테두리(모서리 8), 받은 전달 = 주의 바탕 상자, 보낸 전달 = 옅은 바탕 상자.
 import { useState } from 'react';
 import type { ReactNode } from 'react';
 import { Link } from 'react-router-dom';
@@ -36,6 +38,7 @@ const ORDER: TodayCheckKind[] = [
   'SCHEDULE_TODAY',
   'CHECK_LEFT',
   'HANDOFF_FROM_ME',
+  'CONTACT_RETENTION_DUE',
 ];
 const WEEKDAYS = '일월화수목금토';
 
@@ -112,6 +115,7 @@ function OverdueItem({
     <span style={{ display: 'flex', flexWrap: 'wrap', gap: 6, alignItems: 'center' }}>
       <Button
         size="small"
+        type="primary"
         disabled={busy}
         onClick={() => void send('DONE')}
         data-testid="dashboard-today-done"
@@ -239,8 +243,8 @@ function ScheduleLine({
         style={{
           textAlign: 'center',
           fontSize: typography.fontSizeSecondary - 1,
-          fontWeight: 700,
-          borderRadius: 6,
+          fontWeight: 600,
+          borderRadius: radius.tag,
           padding: '2px 6px',
           background: palette.bg,
           color: palette.fg,
@@ -249,7 +253,10 @@ function ScheduleLine({
         {tone === 'overdue' ? dashboardTexts.scheduleTagOverdue : dashboardTexts.scheduleTagToday}
       </span>
       <span style={{ minWidth: 0 }}>
-        <Link to={`/opportunities/${encodeURIComponent(item.oppId)}`} style={{ fontWeight: 700 }}>
+        <Link
+          to={`/opportunities/${encodeURIComponent(item.oppId)}`}
+          style={{ fontWeight: 600, color: colors.text }}
+        >
           {item.customerName}
         </Link>
         {item.note ? <span style={{ color: colors.textSecondary }}> · {item.note}</span> : null}
@@ -358,21 +365,31 @@ function Group({
   const hidden = row.items.length - items.length;
   // #925(PM 요청 2026-11-25): 받은 전달 사항은 색 상자로 눈에 띄게(다른 묶음은 선으로만 나눈다).
   const received = kind === 'HANDOFF_FOR_ME';
+  // #972(시안): 내가 보낸 전달 사항(확인 전)은 옅은 바탕 상자.
+  const sent = kind === 'HANDOFF_FROM_ME';
   return (
     <li
       data-testid="dashboard-today-row"
       data-highlight={received ? 'true' : undefined}
+      data-box={sent ? 'sent' : undefined}
       style={
         received
           ? {
-              // #929(시안 v3): 연노랑 상자 + 노랑 테두리.
+              // #929(시안 v3) → #972: 주의 바탕 상자 + 얇은 주의 테두리.
               background: homePalette.yellowBg,
               border: `1px solid ${homePalette.yellowBorder}`,
-              borderRadius: 10,
+              borderRadius: radius.control,
               padding: '10px 12px',
               margin: '8px 0',
             }
-          : { borderTop: `1px solid ${colors.borderSecondary}`, padding: '10px 0' }
+          : sent
+            ? {
+                background: colors.bgLayout,
+                borderRadius: radius.control,
+                padding: '10px 12px',
+                margin: '8px 0',
+              }
+            : { borderTop: `1px solid ${colors.borderSecondary}`, padding: '10px 0' }
       }
     >
       <h3
@@ -431,9 +448,10 @@ function Group({
                 style={{
                   display: 'inline-block',
                   border: `1px solid ${colors.borderSecondary}`,
-                  borderRadius: 14,
+                  borderRadius: radius.controlSm,
                   padding: '3px 10px',
-                  background: '#FAFAFA',
+                  background: colors.bgContainer,
+                  color: colors.textSecondary,
                   textDecoration: 'none',
                   fontSize: typography.fontSizeSecondary,
                 }}
@@ -441,6 +459,15 @@ function Group({
                 {item.customerName}
               </Link>
             </li>
+          ) : kind === 'CONTACT_RETENTION_DUE' ? (
+            // #980: 회사 이름(누르면 상세의 상대 담당자 연락처)과 보관 기한만. 이름·번호는 오지 않는다.
+            <PlainItem
+              key={itemKey(item)}
+              item={{
+                ...item,
+                note: item.dueAt ? dashboardTexts.todayRetentionUntil(dayLabel(item.dueAt)) : null,
+              }}
+            />
           ) : (
             <PlainItem key={itemKey(item)} item={item} />
           ),
@@ -464,7 +491,7 @@ function Group({
 /** #921 칸마다 그리는 묶음. */
 const PART_KINDS: Record<'all' | 'work' | 'handoff', TodayCheckKind[]> = {
   all: ORDER,
-  work: ['SCHEDULE_OVERDUE', 'SCHEDULE_TODAY', 'CHECK_LEFT'],
+  work: ['SCHEDULE_OVERDUE', 'SCHEDULE_TODAY', 'CHECK_LEFT', 'CONTACT_RETENTION_DUE'],
   handoff: ['HANDOFF_FOR_ME', 'HANDOFF_FROM_ME'],
 };
 
@@ -475,6 +502,13 @@ export interface TodayChecksProps {
   badge?: ReactNode;
   /** #921 칸 맨 아래에 붙일 것(전달 사항 칸의 한 달 달력). */
   footer?: ReactNode;
+  /** #981 목록 아래 알림 한 줄(오늘 할 일 칸의 "의견 전" 알림). */
+  notice?: ReactNode;
+  /**
+   * #984 오늘 날짜의 달력 메모 줄(오늘 할 일 칸). 일정 줄 바로 아래, 확인할 회사 묶음 위에 그린다.
+   * 메모가 없으면 넘기지 않는다(null). 제목 옆 건수에는 넣지 않는다.
+   */
+  memoLines?: ReactNode;
   /** 서버의 줄 목록. 옛 서버라 칸이 없으면(undefined) 구역을 그리지 않는다. */
   rows: TodayCheckRow[] | undefined;
   /**
@@ -545,6 +579,8 @@ export default function TodayChecks({
   part = 'all',
   badge = null,
   footer = null,
+  notice = null,
+  memoLines = null,
 }: TodayChecksProps) {
   if (rows === undefined) return null;
   const known = rows.filter((row) => isKnownKind(row.kind) && row.count > 0);
@@ -556,6 +592,7 @@ export default function TodayChecks({
     part === 'work'
       ? ordered.filter((row) => scheduleKinds.includes(row.kind as TodayCheckKind))
       : [];
+  const scheduleCount = scheduleRows.reduce((sum, row) => sum + row.items.length, 0);
   const groupRows =
     part === 'work'
       ? ordered.filter((row) => !scheduleKinds.includes(row.kind as TodayCheckKind))
@@ -586,13 +623,27 @@ export default function TodayChecks({
         gap: 8,
         background: colors.bgContainer,
         border: `1px solid ${colors.borderSecondary}`,
-        borderRadius: radius.lg,
+        borderRadius: radius.card,
         padding: '16px 20px',
       }}
     >
       <h2 id={`${id}-title`} style={{ fontSize: typography.fontSizeCardTitle, margin: 0 }}>
         {badge}
         {title}
+        {part === 'work' && scheduleCount > 0 ? (
+          // #972(시안): 제목 옆 작은 건수 = 지난 일정 + 오늘 일정.
+          <small
+            data-testid="dashboard-today-work-count"
+            style={{
+              marginLeft: 8,
+              fontSize: typography.fontSizeSecondary,
+              color: colors.textDimmed,
+              fontWeight: 400,
+            }}
+          >
+            {dashboardTexts.workCount(scheduleCount)}
+          </small>
+        ) : null}
       </h2>
       {assistantSummary ? (
         <div data-testid="dashboard-today-assistant">{assistantSummary}</div>
@@ -608,9 +659,12 @@ export default function TodayChecks({
         </ul>
       ) : null}
       {ordered.length === 0 && alerts.length === 0 ? (
-        <p data-testid={`${id}-empty`} style={{ margin: 0, color: colors.textSecondary }}>
-          {empty}
-        </p>
+        <>
+          <p data-testid={`${id}-empty`} style={{ margin: 0, color: colors.textSecondary }}>
+            {empty}
+          </p>
+          {memoLines}
+        </>
       ) : (
         <ul style={{ listStyle: 'none', margin: 0, padding: 0 }}>
           {scheduleRows.length > 0 ? (
@@ -640,6 +694,7 @@ export default function TodayChecks({
               </ul>
             </li>
           ) : null}
+          {memoLines ? <li data-testid="dashboard-today-memo-slot">{memoLines}</li> : null}
           {groupRows.map((row) => (
             <Group
               key={row.kind}
@@ -650,6 +705,7 @@ export default function TodayChecks({
           ))}
         </ul>
       )}
+      {notice}
       {footer}
     </section>
   );

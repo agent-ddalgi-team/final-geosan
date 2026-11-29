@@ -30,6 +30,8 @@ from geosan.api.preferences import (
     preference_settings,
 )
 from geosan.api.process_catalog import load_process_catalog
+from geosan.api.routes.learned_facts import learned_facts_for
+from geosan.api.routes.memo_facts import memo_fact_views
 from geosan.api.routes.records import (
     bookmark_view,
     contact_counts,
@@ -42,12 +44,14 @@ from geosan.api.routes.records import (
     review_items_for_detail,
     sales_step_state,
 )
+from geosan.api.sales_step import SalesStepState
 from geosan.api.schemas import (
     AdviceLine,
     ApprovalEligibility,
     Blocker,
     BucketCounts,
     CallPrepNote,
+    CardContactByMethod,
     CardOutcome,
     CardRecords,
     DetailHeader,
@@ -113,6 +117,7 @@ from geosan.evaluation.models import (
     ReadinessCheck,
     RequirementCheck,
 )
+from geosan.evidence.contacts import mask_text
 from geosan.evidence.homepage import unofficial_page_kind
 from geosan.evidence.models import Evidence
 from geosan.evidence.queries import list_evidence
@@ -272,6 +277,8 @@ def _header(context: DetailContext) -> dict:
             main_phone_source_url=customer.main_phone_source_url,
             main_phone_confirmed_at=customer.main_phone_confirmed_at,
             main_phone_confirmed_by=customer.main_phone_confirmed_by,
+            representative_name=customer.representative_name,
+            representative_name_source=customer.representative_name_source,
             summary_line=customer.summary_line,
             highlights=customer.highlights or [],
             researched_at=customer.researched_at,
@@ -526,8 +533,22 @@ def _scores(context: DetailContext) -> dict:
     }
 
 
-def _sales_step_view(session, opp_id: str, status: str | None) -> SalesStepView:
-    state = sales_step_state(session, opp_id, status=status)
+def _card_outcome(outcome) -> CardOutcome | None:
+    """목록 한 줄의 최신 영업 기록: 큰 단계와 다음 일정(#976). 기록이 없으면 None.
+
+    일정 할 일 한 줄은 일정 날짜가 있을 때만 싣는다(영업 홈 진행 중인 회사 표와 같은 규칙).
+    """
+    if outcome is None:
+        return None
+    schedule = outcome.next_schedule_at
+    return CardOutcome(
+        status=outcome.status,
+        next_schedule_at=schedule,
+        next_schedule_note=(outcome.next_schedule_note or None) if schedule else None,
+    )
+
+
+def _sales_step_view(state: SalesStepState) -> SalesStepView:
     return SalesStepView(
         code=state.code,
         since=state.since,
@@ -539,13 +560,15 @@ def _sales_step_view(session, opp_id: str, status: str | None) -> SalesStepView:
 
 def _records(context: DetailContext) -> dict:
     outcome = latest_outcome(context.session, context.opportunity.opp_id)
+    # 세부 단계와 "통화로 알아낸 것"(#997)은 같은 계산 결과 하나를 쓴다.
+    state = sales_step_state(
+        context.session, context.opportunity.opp_id, status=outcome.status if outcome else None
+    )
     return {
         "records": DetailRecords(
             contact_count=contact_counts(context.session, context.opportunity.opp_id),
             last_contact_at=last_contact_at(context.session, context.opportunity.opp_id),
-            sales_step=_sales_step_view(
-                context.session, context.opportunity.opp_id, outcome.status if outcome else None
-            ),
+            sales_step=_sales_step_view(state),
             opinion=opinion_view(latest_opinion(context.session, context.opportunity.opp_id)),
             bookmark=bookmark_view(latest_bookmark(context.session, context.opportunity.opp_id)),
             approval=None,
@@ -553,6 +576,10 @@ def _records(context: DetailContext) -> dict:
             advice=_advice_lines(context.session, context.opportunity.opp_id),
             call_prep=_call_prep_note(context.session, context.opportunity.opp_id),
             handoffs=handoff_notes(context.session, context.opportunity.opp_id),
+            learned_facts=learned_facts_for(
+                context.session, context.opportunity.opp_id, state.known
+            ),
+            memo_facts=memo_fact_views(context.session, context.opportunity.opp_id),
         )
     }
 
@@ -569,7 +596,9 @@ def _advice_lines(session: Session, opp_id: str) -> list[AdviceLine]:
         .order_by(Note.version.desc())
     )
     return [
-        AdviceLine(note_id=row.note_id, text=row.text, at=row.created_at, by=row.staff_key)
+        AdviceLine(
+            note_id=row.note_id, text=mask_text(row.text), at=row.created_at, by=row.staff_key
+        )
         for row in rows
     ]
 
@@ -588,7 +617,7 @@ def _call_prep_note(session: Session, opp_id: str) -> CallPrepNote | None:
     ).first()
     if row is None:
         return None
-    lines = [line.strip() for line in row.text.split("\n") if line.strip()]
+    lines = [mask_text(line.strip()) for line in row.text.split("\n") if line.strip()]
     return CallPrepNote(note_id=row.note_id, lines=lines, at=row.created_at, by=row.staff_key)
 
 
@@ -612,7 +641,7 @@ def handoff_notes(session: Session, opp_id: str) -> list[HandoffNote]:
     return [
         HandoffNote(
             note_id=row.note_id,
-            text=row.text,
+            text=mask_text(row.text),
             from_=row.staff_key,
             to=row.to_staff_key or "",
             to_team=row.to_team,
@@ -1181,6 +1210,8 @@ def list_opportunities(
         visible_rows, start=start + 1
     ):
         outcome = latest_outcome(session, opportunity.opp_id)
+        # #976: 관심 기업 줄의 접촉 요약. 상세와 같은 함수로 세어 값이 늘 같다.
+        contacts = contact_counts(session, opportunity.opp_id)
         linked = codes_by_opportunity.get(opportunity.opp_id, set())
         confirmed = confirmed_by_opportunity.get(opportunity.opp_id, set())
         process_codes = [row.code for row in processes if row.code in linked]
@@ -1204,7 +1235,11 @@ def list_opportunities(
                 relation_status=customer.relation_status,
                 region=_address_region(customer.address),
                 industries=customer.industries or [],
-                contact_count=contact_counts(session, opportunity.opp_id).total,
+                contact_count=contacts.total,
+                contact_by_method=CardContactByMethod(
+                    call=contacts.call, email=contacts.email, visit=contacts.visit
+                ),
+                last_contact_at=last_contact_at(session, opportunity.opp_id),
                 sales_step=sales_step_state(
                     session, opportunity.opp_id, status=outcome.status if outcome else None
                 ).code,
@@ -1247,7 +1282,7 @@ def list_opportunities(
                 records=CardRecords(
                     opinion=opinion_view(latest_opinion(session, opportunity.opp_id)),
                     bookmark=bookmark_view(latest_bookmark(session, opportunity.opp_id)),
-                    outcome=CardOutcome(status=outcome.status) if outcome is not None else None,
+                    outcome=_card_outcome(outcome),
                 ),
                 stage=None,
                 is_virtual=current.is_virtual,

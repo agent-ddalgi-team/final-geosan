@@ -218,6 +218,11 @@
               }
             ],
             "title": "Text"
+          },
+          "textMasked": {
+            "default": false,
+            "title": "Textmasked",
+            "type": "boolean"
           }
         },
         "required": [
@@ -1054,9 +1059,56 @@
         "title": "CallPrepNote",
         "type": "object"
       },
-      "CardOutcome": {
-        "description": "카드용 최신 영업 단계만 공개한다(2026-11-04 PM 결정 #242).",
+      "CardContactByMethod": {
+        "description": "#976 목록 한 줄의 방법별 접촉 시도 수. 세 값의 합이 contactCount다.",
         "properties": {
+          "call": {
+            "default": 0,
+            "title": "Call",
+            "type": "integer"
+          },
+          "email": {
+            "default": 0,
+            "title": "Email",
+            "type": "integer"
+          },
+          "visit": {
+            "default": 0,
+            "title": "Visit",
+            "type": "integer"
+          }
+        },
+        "title": "CardContactByMethod",
+        "type": "object"
+      },
+      "CardOutcome": {
+        "description": "카드용 최신 영업 단계만 공개한다(2026-11-04 PM 결정 #242).\n\n#976(PM 결정 2026-11-28): 관심 기업 줄이 다음 일정을 보이도록 일정 날짜와 일정 할 일 한 줄을\n더한다. 상세 records.outcome의 같은 칸과 같은 값이고 영업 메모 글이 아니다.",
+        "properties": {
+          "nextScheduleAt": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "#976 최신 영업 기록의 다음 일정 날짜. 일정이 없으면 null",
+            "title": "Nextscheduleat"
+          },
+          "nextScheduleNote": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "#976 다음 일정 할 일 한 줄. 일정이 없으면 null",
+            "title": "Nextschedulenote"
+          },
           "status": {
             "$ref": "#/components/schemas/OutcomeStatus"
           }
@@ -1356,6 +1408,17 @@
               }
             ],
             "title": "Date"
+          },
+          "note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Note"
           }
         },
         "required": [
@@ -1526,6 +1589,30 @@
               }
             ],
             "title": "Companyname"
+          },
+          "mainPhone": {
+            "anyOf": [
+              {
+                "maxLength": 40,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Mainphone"
+          },
+          "representativeName": {
+            "anyOf": [
+              {
+                "maxLength": 40,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Representativename"
           }
         },
         "title": "CompanyInfoRequest",
@@ -1547,6 +1634,50 @@
           "companyName": {
             "title": "Companyname",
             "type": "string"
+          },
+          "mainPhone": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Mainphone"
+          },
+          "mainPhoneSource": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Mainphonesource"
+          },
+          "representativeName": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Representativename"
+          },
+          "representativeNameSource": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Representativenamesource"
           }
         },
         "required": [
@@ -1843,6 +1974,41 @@
         "title": "ContactCount",
         "type": "object"
       },
+      "ContactDeleted": {
+        "properties": {
+          "contactId": {
+            "title": "Contactid",
+            "type": "string"
+          },
+          "deletedAt": {
+            "format": "date-time",
+            "title": "Deletedat",
+            "type": "string"
+          }
+        },
+        "required": [
+          "contactId",
+          "deletedAt"
+        ],
+        "title": "ContactDeleted",
+        "type": "object"
+      },
+      "ContactList": {
+        "properties": {
+          "contacts": {
+            "items": {
+              "$ref": "#/components/schemas/ContactPersonView"
+            },
+            "title": "Contacts",
+            "type": "array"
+          }
+        },
+        "required": [
+          "contacts"
+        ],
+        "title": "ContactList",
+        "type": "object"
+      },
       "ContactMethod": {
         "enum": [
           "CALL",
@@ -1851,6 +2017,93 @@
         ],
         "title": "ContactMethod",
         "type": "string"
+      },
+      "ContactPersonView": {
+        "properties": {
+          "contactId": {
+            "title": "Contactid",
+            "type": "string"
+          },
+          "createdAt": {
+            "format": "date-time",
+            "title": "Createdat",
+            "type": "string"
+          },
+          "createdBy": {
+            "title": "Createdby",
+            "type": "string"
+          },
+          "personNameMasked": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Personnamemasked"
+          },
+          "phoneMasked": {
+            "title": "Phonemasked",
+            "type": "string"
+          },
+          "retainUntil": {
+            "format": "date",
+            "title": "Retainuntil",
+            "type": "string"
+          },
+          "retentionDue": {
+            "title": "Retentiondue",
+            "type": "boolean"
+          },
+          "role": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Role"
+          },
+          "updatedAt": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Updatedat"
+          },
+          "updatedBy": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Updatedby"
+          }
+        },
+        "required": [
+          "contactId",
+          "personNameMasked",
+          "role",
+          "phoneMasked",
+          "createdBy",
+          "createdAt",
+          "retainUntil",
+          "retentionDue"
+        ],
+        "title": "ContactPersonView",
+        "type": "object"
       },
       "ContactReach": {
         "description": "방법별 시도(tried)와 그중 연결(reached). 키는 계약의 대문자 코드 그대로다.",
@@ -1873,6 +2126,45 @@
         "title": "ContactReach",
         "type": "object"
       },
+      "ContactRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "personName": {
+            "anyOf": [
+              {
+                "maxLength": 20,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Personname"
+          },
+          "phone": {
+            "maxLength": 40,
+            "title": "Phone",
+            "type": "string"
+          },
+          "role": {
+            "anyOf": [
+              {
+                "maxLength": 30,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Role"
+          }
+        },
+        "required": [
+          "phone"
+        ],
+        "title": "ContactRequest",
+        "type": "object"
+      },
       "ContactResult": {
         "enum": [
           "REACHED",
@@ -1881,6 +2173,104 @@
         ],
         "title": "ContactResult",
         "type": "string"
+      },
+      "ContactRevealLine": {
+        "description": "#980 가린 연락처·메모를 연 기록. 연 이름·번호·글은 없다.",
+        "properties": {
+          "at": {
+            "format": "date-time",
+            "title": "At",
+            "type": "string"
+          },
+          "customerName": {
+            "title": "Customername",
+            "type": "string"
+          },
+          "kind": {
+            "enum": [
+              "CONTACT",
+              "NOTE"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "oppId": {
+            "title": "Oppid",
+            "type": "string"
+          },
+          "staffKey": {
+            "title": "Staffkey",
+            "type": "string"
+          },
+          "staffName": {
+            "title": "Staffname",
+            "type": "string"
+          }
+        },
+        "required": [
+          "at",
+          "staffKey",
+          "staffName",
+          "oppId",
+          "customerName",
+          "kind"
+        ],
+        "title": "ContactRevealLine",
+        "type": "object"
+      },
+      "ContactRevealed": {
+        "properties": {
+          "contactId": {
+            "title": "Contactid",
+            "type": "string"
+          },
+          "personName": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Personname"
+          },
+          "phone": {
+            "title": "Phone",
+            "type": "string"
+          },
+          "role": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Role"
+          }
+        },
+        "required": [
+          "contactId",
+          "personName",
+          "role",
+          "phone"
+        ],
+        "title": "ContactRevealed",
+        "type": "object"
+      },
+      "ContactSaved": {
+        "properties": {
+          "contact": {
+            "$ref": "#/components/schemas/ContactPersonView"
+          }
+        },
+        "required": [
+          "contact"
+        ],
+        "title": "ContactSaved",
+        "type": "object"
       },
       "CurrentStaff": {
         "description": "계정 방식에서 지금 로그인한 사람(#754). 표시 이름은 첫 로그인 설정 전이면 null.",
@@ -2047,6 +2437,13 @@
           },
           "counts": {
             "$ref": "#/components/schemas/DashboardCounts"
+          },
+          "enteredThisWeek": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "title": "Enteredthisweek",
+            "type": "object"
           },
           "progressCompanies": {
             "additionalProperties": {
@@ -2268,6 +2665,108 @@
         ],
         "title": "DatasetKind",
         "type": "string"
+      },
+      "DayMemoDeleted": {
+        "properties": {
+          "deleted": {
+            "default": true,
+            "title": "Deleted",
+            "type": "boolean"
+          },
+          "memoId": {
+            "title": "Memoid",
+            "type": "string"
+          }
+        },
+        "required": [
+          "memoId"
+        ],
+        "title": "DayMemoDeleted",
+        "type": "object"
+      },
+      "DayMemoRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "day": {
+            "format": "date",
+            "title": "Day",
+            "type": "string"
+          },
+          "text": {
+            "title": "Text",
+            "type": "string"
+          }
+        },
+        "required": [
+          "day",
+          "text"
+        ],
+        "title": "DayMemoRequest",
+        "type": "object"
+      },
+      "DayMemoView": {
+        "description": "날짜 메모 한 줄. staffName은 지금 담당자 표의 표시 이름이고 표에 없으면 null이다.",
+        "properties": {
+          "createdAt": {
+            "format": "date-time",
+            "title": "Createdat",
+            "type": "string"
+          },
+          "day": {
+            "format": "date",
+            "title": "Day",
+            "type": "string"
+          },
+          "memoId": {
+            "title": "Memoid",
+            "type": "string"
+          },
+          "staffKey": {
+            "title": "Staffkey",
+            "type": "string"
+          },
+          "staffName": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Staffname"
+          },
+          "text": {
+            "title": "Text",
+            "type": "string"
+          }
+        },
+        "required": [
+          "memoId",
+          "day",
+          "text",
+          "staffKey",
+          "staffName",
+          "createdAt"
+        ],
+        "title": "DayMemoView",
+        "type": "object"
+      },
+      "DeleteRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "reason": {
+            "default": "STAFF",
+            "enum": [
+              "STAFF",
+              "RETENTION"
+            ],
+            "title": "Reason",
+            "type": "string"
+          }
+        },
+        "title": "DeleteRequest",
+        "type": "object"
       },
       "DetailHeader": {
         "properties": {
@@ -2517,7 +3016,9 @@
               {
                 "enum": [
                   "HOMEPAGE",
-                  "CSV"
+                  "CSV",
+                  "FACTORYON",
+                  "MANUAL"
                 ],
                 "type": "string"
               },
@@ -2650,6 +3151,32 @@
           },
           "relationStatus": {
             "$ref": "#/components/schemas/RelationStatus"
+          },
+          "representativeName": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Representativename"
+          },
+          "representativeNameSource": {
+            "anyOf": [
+              {
+                "enum": [
+                  "REGISTRY",
+                  "MANUAL"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Representativenamesource"
           },
           "researchSource": {
             "anyOf": [
@@ -2897,6 +3424,20 @@
             ],
             "title": "Lastcontactat"
           },
+          "learnedFacts": {
+            "items": {
+              "$ref": "#/components/schemas/LearnedFactView"
+            },
+            "title": "Learnedfacts",
+            "type": "array"
+          },
+          "memoFacts": {
+            "items": {
+              "$ref": "#/components/schemas/MemoFactView"
+            },
+            "title": "Memofacts",
+            "type": "array"
+          },
           "opinion": {
             "anyOf": [
               {
@@ -3073,6 +3614,66 @@
         "title": "Envelope[ConfigUi]",
         "type": "object"
       },
+      "Envelope_ContactDeleted_": {
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/ContactDeleted"
+          },
+          "meta": {
+            "$ref": "#/components/schemas/Meta"
+          }
+        },
+        "required": [
+          "data"
+        ],
+        "title": "Envelope[ContactDeleted]",
+        "type": "object"
+      },
+      "Envelope_ContactList_": {
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/ContactList"
+          },
+          "meta": {
+            "$ref": "#/components/schemas/Meta"
+          }
+        },
+        "required": [
+          "data"
+        ],
+        "title": "Envelope[ContactList]",
+        "type": "object"
+      },
+      "Envelope_ContactRevealed_": {
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/ContactRevealed"
+          },
+          "meta": {
+            "$ref": "#/components/schemas/Meta"
+          }
+        },
+        "required": [
+          "data"
+        ],
+        "title": "Envelope[ContactRevealed]",
+        "type": "object"
+      },
+      "Envelope_ContactSaved_": {
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/ContactSaved"
+          },
+          "meta": {
+            "$ref": "#/components/schemas/Meta"
+          }
+        },
+        "required": [
+          "data"
+        ],
+        "title": "Envelope[ContactSaved]",
+        "type": "object"
+      },
       "Envelope_CustomerSuggestions_": {
         "properties": {
           "data": {
@@ -3131,6 +3732,36 @@
           "data"
         ],
         "title": "Envelope[Dashboard]",
+        "type": "object"
+      },
+      "Envelope_DayMemoDeleted_": {
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/DayMemoDeleted"
+          },
+          "meta": {
+            "$ref": "#/components/schemas/Meta"
+          }
+        },
+        "required": [
+          "data"
+        ],
+        "title": "Envelope[DayMemoDeleted]",
+        "type": "object"
+      },
+      "Envelope_DayMemoView_": {
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/DayMemoView"
+          },
+          "meta": {
+            "$ref": "#/components/schemas/Meta"
+          }
+        },
+        "required": [
+          "data"
+        ],
+        "title": "Envelope[DayMemoView]",
         "type": "object"
       },
       "Envelope_FeedbackHistory_": {
@@ -3268,6 +3899,21 @@
         "title": "Envelope[IngestPreview]",
         "type": "object"
       },
+      "Envelope_LearnedFactsData_": {
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/LearnedFactsData"
+          },
+          "meta": {
+            "$ref": "#/components/schemas/Meta"
+          }
+        },
+        "required": [
+          "data"
+        ],
+        "title": "Envelope[LearnedFactsData]",
+        "type": "object"
+      },
       "Envelope_MainPhoneConfirmResponse_": {
         "properties": {
           "data": {
@@ -3296,6 +3942,21 @@
           "data"
         ],
         "title": "Envelope[MaterialResponse]",
+        "type": "object"
+      },
+      "Envelope_MemoFactsData_": {
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/MemoFactsData"
+          },
+          "meta": {
+            "$ref": "#/components/schemas/Meta"
+          }
+        },
+        "required": [
+          "data"
+        ],
+        "title": "Envelope[MemoFactsData]",
         "type": "object"
       },
       "Envelope_MemoReadAnswer_": {
@@ -3341,6 +4002,21 @@
           "data"
         ],
         "title": "Envelope[NoteResponse]",
+        "type": "object"
+      },
+      "Envelope_NoteRevealed_": {
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/NoteRevealed"
+          },
+          "meta": {
+            "$ref": "#/components/schemas/Meta"
+          }
+        },
+        "required": [
+          "data"
+        ],
+        "title": "Envelope[NoteRevealed]",
         "type": "object"
       },
       "Envelope_Operations_": {
@@ -3583,6 +4259,21 @@
         "title": "Envelope[SalesQuestionsView]",
         "type": "object"
       },
+      "Envelope_SalesReactions_": {
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/SalesReactions"
+          },
+          "meta": {
+            "$ref": "#/components/schemas/Meta"
+          }
+        },
+        "required": [
+          "data"
+        ],
+        "title": "Envelope[SalesReactions]",
+        "type": "object"
+      },
       "Envelope_list_ActivityItem__": {
         "properties": {
           "data": {
@@ -3600,6 +4291,25 @@
           "data"
         ],
         "title": "Envelope[list[ActivityItem]]",
+        "type": "object"
+      },
+      "Envelope_list_DayMemoView__": {
+        "properties": {
+          "data": {
+            "items": {
+              "$ref": "#/components/schemas/DayMemoView"
+            },
+            "title": "Data",
+            "type": "array"
+          },
+          "meta": {
+            "$ref": "#/components/schemas/Meta"
+          }
+        },
+        "required": [
+          "data"
+        ],
+        "title": "Envelope[list[DayMemoView]]",
         "type": "object"
       },
       "Envelope_list_OpportunityCard__": {
@@ -5454,6 +6164,216 @@
         "title": "LatestIngest",
         "type": "object"
       },
+      "LearnedFactDecision": {
+        "description": "#997: 통화로 알아낸 것(꼬리 질문 답)을 기업 정보에 올릴지에 대한 담당자 결정(계약 C0).\n\n결정 전은 값이 없다(None). 점수·분류에는 쓰지 않는다.",
+        "enum": [
+          "SHOWN",
+          "HIDDEN"
+        ],
+        "title": "LearnedFactDecision",
+        "type": "string"
+      },
+      "LearnedFactDecisionInput": {
+        "additionalProperties": false,
+        "description": "결정 하나. answerId는 언제나 통화에서 들은 답이다(고친 값이 아니다).",
+        "properties": {
+          "answerId": {
+            "maxLength": 40,
+            "minLength": 1,
+            "title": "Answerid",
+            "type": "string"
+          },
+          "correctedAnswerId": {
+            "anyOf": [
+              {
+                "maxLength": 40,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Correctedanswerid"
+          },
+          "decision": {
+            "$ref": "#/components/schemas/LearnedFactDecision"
+          },
+          "questionId": {
+            "maxLength": 40,
+            "minLength": 1,
+            "title": "Questionid",
+            "type": "string"
+          }
+        },
+        "required": [
+          "questionId",
+          "answerId",
+          "decision"
+        ],
+        "title": "LearnedFactDecisionInput",
+        "type": "object"
+      },
+      "LearnedFactView": {
+        "description": "#997 통화로 알아낸 것 한 줄(상세 records.learnedFacts, 계약 C1).\n\n대상 질문(단계별 사실 질문)의 지금 답과, 그 답을 기업 정보에 올릴지에 대한 담당자 결정이다.\n결정 전이면 decision·decidedAt·decidedBy가 null이다.\nanswerId·answer는 기업 정보에 보일 값이다(담당자가 고쳤으면 고친 보기, 아니면 들은 답).\nheardAnswerId·heardAnswer는 통화에서 들은 답 그대로다.",
+        "properties": {
+          "answer": {
+            "title": "Answer",
+            "type": "string"
+          },
+          "answerId": {
+            "title": "Answerid",
+            "type": "string"
+          },
+          "corrected": {
+            "default": false,
+            "title": "Corrected",
+            "type": "boolean"
+          },
+          "day": {
+            "format": "date",
+            "title": "Day",
+            "type": "string"
+          },
+          "decidedAt": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Decidedat"
+          },
+          "decidedBy": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Decidedby"
+          },
+          "decision": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/LearnedFactDecision"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "heardAnswer": {
+            "title": "Heardanswer",
+            "type": "string"
+          },
+          "heardAnswerId": {
+            "title": "Heardanswerid",
+            "type": "string"
+          },
+          "keyword": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Keyword"
+          },
+          "method": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ContactMethod"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "question": {
+            "title": "Question",
+            "type": "string"
+          },
+          "questionId": {
+            "title": "Questionid",
+            "type": "string"
+          },
+          "recordId": {
+            "title": "Recordid",
+            "type": "string"
+          },
+          "staffKey": {
+            "title": "Staffkey",
+            "type": "string"
+          },
+          "staffName": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Staffname"
+          }
+        },
+        "required": [
+          "questionId",
+          "question",
+          "answerId",
+          "answer",
+          "heardAnswerId",
+          "heardAnswer",
+          "day",
+          "recordId",
+          "staffKey"
+        ],
+        "title": "LearnedFactView",
+        "type": "object"
+      },
+      "LearnedFactsData": {
+        "properties": {
+          "learnedFacts": {
+            "items": {
+              "$ref": "#/components/schemas/LearnedFactView"
+            },
+            "title": "Learnedfacts",
+            "type": "array"
+          }
+        },
+        "required": [
+          "learnedFacts"
+        ],
+        "title": "LearnedFactsData",
+        "type": "object"
+      },
+      "LearnedFactsRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "decisions": {
+            "items": {
+              "$ref": "#/components/schemas/LearnedFactDecisionInput"
+            },
+            "maxItems": 20,
+            "minItems": 1,
+            "title": "Decisions",
+            "type": "array"
+          }
+        },
+        "required": [
+          "decisions"
+        ],
+        "title": "LearnedFactsRequest",
+        "type": "object"
+      },
       "LostReasonCode": {
         "description": "#250 PM 승인: 계약 C0의 거절 이유 코드 6종.",
         "enum": [
@@ -5641,6 +6561,155 @@
         "title": "MaterialResponse",
         "type": "object"
       },
+      "MemoFactInput": {
+        "additionalProperties": false,
+        "description": "올릴 글 하나. factKey가 없으면 새로 올리기, 있으면 올린 것을 고치기·내리기·다시 올리기.",
+        "properties": {
+          "decision": {
+            "$ref": "#/components/schemas/LearnedFactDecision"
+          },
+          "factKey": {
+            "anyOf": [
+              {
+                "maxLength": 40,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Factkey"
+          },
+          "sourceRecordId": {
+            "maxLength": 40,
+            "minLength": 1,
+            "title": "Sourcerecordid",
+            "type": "string"
+          },
+          "sourceRecordKind": {
+            "enum": [
+              "NOTE",
+              "OUTCOME"
+            ],
+            "title": "Sourcerecordkind",
+            "type": "string"
+          },
+          "text": {
+            "title": "Text",
+            "type": "string"
+          }
+        },
+        "required": [
+          "text",
+          "sourceRecordKind",
+          "sourceRecordId",
+          "decision"
+        ],
+        "title": "MemoFactInput",
+        "type": "object"
+      },
+      "MemoFactView": {
+        "description": "#997 2단계: 메모 글에서 뽑아 담당자가 확인해 올린 사실 한 줄(records.memoFacts, 계약 C1).\n\n지금 올라 있는(SHOWN) 사실만 싣는다. 근거 메모가 취소되면 싣지 않는다.\nsourceRecordKind·sourceRecordId는 활동 이력(/activity) 줄의 recordKind·recordId와 같은 값이다.",
+        "properties": {
+          "day": {
+            "format": "date",
+            "title": "Day",
+            "type": "string"
+          },
+          "decidedAt": {
+            "format": "date-time",
+            "title": "Decidedat",
+            "type": "string"
+          },
+          "edited": {
+            "default": false,
+            "title": "Edited",
+            "type": "boolean"
+          },
+          "factKey": {
+            "title": "Factkey",
+            "type": "string"
+          },
+          "sourceRecordId": {
+            "title": "Sourcerecordid",
+            "type": "string"
+          },
+          "sourceRecordKind": {
+            "enum": [
+              "NOTE",
+              "OUTCOME"
+            ],
+            "title": "Sourcerecordkind",
+            "type": "string"
+          },
+          "staffKey": {
+            "title": "Staffkey",
+            "type": "string"
+          },
+          "staffName": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Staffname"
+          },
+          "text": {
+            "title": "Text",
+            "type": "string"
+          }
+        },
+        "required": [
+          "factKey",
+          "text",
+          "sourceRecordKind",
+          "sourceRecordId",
+          "day",
+          "staffKey",
+          "decidedAt"
+        ],
+        "title": "MemoFactView",
+        "type": "object"
+      },
+      "MemoFactsData": {
+        "properties": {
+          "memoFacts": {
+            "items": {
+              "$ref": "#/components/schemas/MemoFactView"
+            },
+            "title": "Memofacts",
+            "type": "array"
+          }
+        },
+        "required": [
+          "memoFacts"
+        ],
+        "title": "MemoFactsData",
+        "type": "object"
+      },
+      "MemoFactsRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/MemoFactInput"
+            },
+            "maxItems": 10,
+            "minItems": 1,
+            "title": "Items",
+            "type": "array"
+          }
+        },
+        "required": [
+          "items"
+        ],
+        "title": "MemoFactsRequest",
+        "type": "object"
+      },
       "MemoProposalView": {
         "properties": {
           "after": {
@@ -5673,7 +6742,8 @@
             "enum": [
               "PROCESS",
               "INDUSTRY",
-              "NEXT_SCHEDULE"
+              "NEXT_SCHEDULE",
+              "FACT"
             ],
             "title": "Kind",
             "type": "string"
@@ -5681,6 +6751,17 @@
           "quote": {
             "title": "Quote",
             "type": "string"
+          },
+          "text": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Text"
           },
           "values": {
             "items": {
@@ -5766,6 +6847,12 @@
         "properties": {
           "bookmarks": {
             "title": "Bookmarks",
+            "type": "integer"
+          },
+          "bookmarksNoOpinion": {
+            "default": 0,
+            "description": "#987 관심으로 켜 둔 기회 가운데 검토 의견이 없고 영업 단계도 아직 없는 곳 수. 영업 홈 '의견 전' 칸과 같은 계산",
+            "title": "Bookmarksnoopinion",
             "type": "integer"
           },
           "dashboard": {
@@ -6117,6 +7204,24 @@
         "title": "NoteResponse",
         "type": "object"
       },
+      "NoteRevealed": {
+        "properties": {
+          "noteId": {
+            "title": "Noteid",
+            "type": "string"
+          },
+          "text": {
+            "title": "Text",
+            "type": "string"
+          }
+        },
+        "required": [
+          "noteId",
+          "text"
+        ],
+        "title": "NoteRevealed",
+        "type": "object"
+      },
       "Operations": {
         "properties": {
           "blocked": {
@@ -6124,6 +7229,13 @@
               "$ref": "#/components/schemas/BlockedTransfer"
             },
             "title": "Blocked",
+            "type": "array"
+          },
+          "contactReveals": {
+            "items": {
+              "$ref": "#/components/schemas/ContactRevealLine"
+            },
+            "title": "Contactreveals",
             "type": "array"
           },
           "sources": {
@@ -6390,6 +7502,10 @@
             "title": "Confirmedprocesscodes",
             "type": "array"
           },
+          "contactByMethod": {
+            "$ref": "#/components/schemas/CardContactByMethod",
+            "description": "#976 방법별 접촉 시도 수(취소된 행 제외). 상세 records.contactCount와 같은 값"
+          },
           "contactCount": {
             "default": 0,
             "title": "Contactcount",
@@ -6532,6 +7648,19 @@
           "isVirtual": {
             "title": "Isvirtual",
             "type": "boolean"
+          },
+          "lastContactAt": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "#976 가장 늦은 접촉 날짜. 상세 records.lastContactAt과 같은 값, 없으면 null",
+            "title": "Lastcontactat"
           },
           "nextAction": {
             "title": "Nextaction",
@@ -9361,6 +10490,276 @@
         "title": "ReachRatios",
         "type": "object"
       },
+      "ReactionAnswerCount": {
+        "properties": {
+          "answerId": {
+            "title": "Answerid",
+            "type": "string"
+          },
+          "count": {
+            "title": "Count",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "answerId",
+          "count"
+        ],
+        "title": "ReactionAnswerCount",
+        "type": "object"
+      },
+      "ReactionBasis": {
+        "properties": {
+          "answeredCount": {
+            "title": "Answeredcount",
+            "type": "integer"
+          },
+          "contactCount": {
+            "title": "Contactcount",
+            "type": "integer"
+          },
+          "minSampleForRatio": {
+            "title": "Minsampleforratio",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "minSampleForRatio",
+          "contactCount",
+          "answeredCount"
+        ],
+        "title": "ReactionBasis",
+        "type": "object"
+      },
+      "ReactionContact": {
+        "description": "반응을 남긴 접촉 한 건. 회사 이름·코드값·날짜만 싣는다(메모 글·답 글 없음).",
+        "properties": {
+          "bad": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Bad"
+          },
+          "day": {
+            "format": "date",
+            "title": "Day",
+            "type": "string"
+          },
+          "good": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Good"
+          },
+          "industries": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Industries",
+            "type": "array"
+          },
+          "method": {
+            "$ref": "#/components/schemas/ContactMethod"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "oppId": {
+            "title": "Oppid",
+            "type": "string"
+          },
+          "processCodes": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Processcodes",
+            "type": "array"
+          },
+          "reaction": {
+            "title": "Reaction",
+            "type": "string"
+          }
+        },
+        "required": [
+          "oppId",
+          "name",
+          "day",
+          "method",
+          "reaction",
+          "good",
+          "bad",
+          "industries",
+          "processCodes"
+        ],
+        "title": "ReactionContact",
+        "type": "object"
+      },
+      "ReactionGroup": {
+        "description": "반응 묶음 하나(전체 · 산업 한 줄 · 공정 한 줄이 같은 모양). 세는 단위는 접촉 건이다.",
+        "properties": {
+          "answeredCount": {
+            "title": "Answeredcount",
+            "type": "integer"
+          },
+          "bad": {
+            "items": {
+              "$ref": "#/components/schemas/ReactionAnswerCount"
+            },
+            "title": "Bad",
+            "type": "array"
+          },
+          "good": {
+            "items": {
+              "$ref": "#/components/schemas/ReactionAnswerCount"
+            },
+            "title": "Good",
+            "type": "array"
+          },
+          "negative": {
+            "title": "Negative",
+            "type": "integer"
+          },
+          "neutral": {
+            "title": "Neutral",
+            "type": "integer"
+          },
+          "positive": {
+            "title": "Positive",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "answeredCount",
+          "positive",
+          "neutral",
+          "negative",
+          "good",
+          "bad"
+        ],
+        "title": "ReactionGroup",
+        "type": "object"
+      },
+      "ReactionIndustryRow": {
+        "properties": {
+          "answeredCount": {
+            "title": "Answeredcount",
+            "type": "integer"
+          },
+          "bad": {
+            "items": {
+              "$ref": "#/components/schemas/ReactionAnswerCount"
+            },
+            "title": "Bad",
+            "type": "array"
+          },
+          "good": {
+            "items": {
+              "$ref": "#/components/schemas/ReactionAnswerCount"
+            },
+            "title": "Good",
+            "type": "array"
+          },
+          "industry": {
+            "title": "Industry",
+            "type": "string"
+          },
+          "negative": {
+            "title": "Negative",
+            "type": "integer"
+          },
+          "neutral": {
+            "title": "Neutral",
+            "type": "integer"
+          },
+          "positive": {
+            "title": "Positive",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "answeredCount",
+          "positive",
+          "neutral",
+          "negative",
+          "good",
+          "bad",
+          "industry"
+        ],
+        "title": "ReactionIndustryRow",
+        "type": "object"
+      },
+      "ReactionProcessRow": {
+        "properties": {
+          "answeredCount": {
+            "title": "Answeredcount",
+            "type": "integer"
+          },
+          "bad": {
+            "items": {
+              "$ref": "#/components/schemas/ReactionAnswerCount"
+            },
+            "title": "Bad",
+            "type": "array"
+          },
+          "good": {
+            "items": {
+              "$ref": "#/components/schemas/ReactionAnswerCount"
+            },
+            "title": "Good",
+            "type": "array"
+          },
+          "negative": {
+            "title": "Negative",
+            "type": "integer"
+          },
+          "neutral": {
+            "title": "Neutral",
+            "type": "integer"
+          },
+          "positive": {
+            "title": "Positive",
+            "type": "integer"
+          },
+          "processCode": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Processcode"
+          },
+          "processName": {
+            "title": "Processname",
+            "type": "string"
+          }
+        },
+        "required": [
+          "answeredCount",
+          "positive",
+          "neutral",
+          "negative",
+          "good",
+          "bad",
+          "processCode",
+          "processName"
+        ],
+        "title": "ReactionProcessRow",
+        "type": "object"
+      },
       "Reasons": {
         "properties": {
           "nextAction": {
@@ -9676,6 +11075,20 @@
           "aiEnabled"
         ],
         "title": "ResearchUi",
+        "type": "object"
+      },
+      "RevealRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "acknowledged": {
+            "title": "Acknowledged",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "acknowledged"
+        ],
+        "title": "RevealRequest",
         "type": "object"
       },
       "ReviewCheckRequest": {
@@ -10293,6 +11706,52 @@
           "questions"
         ],
         "title": "SalesQuestionsView",
+        "type": "object"
+      },
+      "SalesReactions": {
+        "properties": {
+          "asOf": {
+            "format": "date-time",
+            "title": "Asof",
+            "type": "string"
+          },
+          "basis": {
+            "$ref": "#/components/schemas/ReactionBasis"
+          },
+          "byIndustry": {
+            "items": {
+              "$ref": "#/components/schemas/ReactionIndustryRow"
+            },
+            "title": "Byindustry",
+            "type": "array"
+          },
+          "byProcess": {
+            "items": {
+              "$ref": "#/components/schemas/ReactionProcessRow"
+            },
+            "title": "Byprocess",
+            "type": "array"
+          },
+          "contacts": {
+            "items": {
+              "$ref": "#/components/schemas/ReactionContact"
+            },
+            "title": "Contacts",
+            "type": "array"
+          },
+          "total": {
+            "$ref": "#/components/schemas/ReactionGroup"
+          }
+        },
+        "required": [
+          "asOf",
+          "basis",
+          "total",
+          "byIndustry",
+          "byProcess",
+          "contacts"
+        ],
+        "title": "SalesReactions",
         "type": "object"
       },
       "SalesShowWhen": {
@@ -11324,7 +12783,8 @@
               "HANDOFF_FROM_ME",
               "AI_USAGE_ALERT",
               "AI_LIMIT_REACHED",
-              "DATA_REFRESH_DUE"
+              "DATA_REFRESH_DUE",
+              "CONTACT_RETENTION_DUE"
             ],
             "title": "Kind",
             "type": "string"
@@ -11842,6 +13302,168 @@
         "summary": "Dashboard Map"
       }
     },
+    "/api/v1/day-memos": {
+      "get": {
+        "description": "그 기간(둘 다 포함)의 메모. 지운 메모는 빼고, 지금 활성 묶음에서 적은 것만 준다.",
+        "operationId": "list_day_memos_api_v1_day_memos_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "from",
+            "required": true,
+            "schema": {
+              "format": "date",
+              "title": "From",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "to",
+            "required": true,
+            "schema": {
+              "format": "date",
+              "title": "To",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope_list_DayMemoView__"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "List Day Memos"
+      },
+      "post": {
+        "description": "그 날짜에 메모 한 건을 남긴다. 지난 날짜도 된다. 글은 앞뒤 빈칸을 지우고 저장한다.",
+        "operationId": "add_day_memo_api_v1_day_memos_post",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "X-Staff-Key",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Staff-Key"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DayMemoRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope_DayMemoView_"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Add Day Memo"
+      }
+    },
+    "/api/v1/day-memos/{memoId}": {
+      "delete": {
+        "description": "쓴 사람만 지운다. 행은 남기고 지운 시각·지운 사람을 채워 읽기에서 숨긴다.",
+        "operationId": "delete_day_memo_api_v1_day_memos__memoId__delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "memoId",
+            "required": true,
+            "schema": {
+              "title": "Memoid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "X-Staff-Key",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Staff-Key"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope_DayMemoDeleted_"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Delete Day Memo"
+      }
+    },
     "/api/v1/existing-customers/suggestions": {
       "get": {
         "operationId": "customer_suggestions_api_v1_existing_customers_suggestions_get",
@@ -12322,6 +13944,71 @@
           }
         },
         "summary": "Confirm Handoff"
+      }
+    },
+    "/api/v1/notes/{noteId}/reveal": {
+      "post": {
+        "operationId": "reveal_note_api_v1_notes__noteId__reveal_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "noteId",
+            "required": true,
+            "schema": {
+              "title": "Noteid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "X-Staff-Key",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Staff-Key"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RevealRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope_NoteRevealed_"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Reveal Note"
       }
     },
     "/api/v1/operations": {
@@ -13028,6 +14715,417 @@
         "summary": "Save Company Info"
       }
     },
+    "/api/v1/opportunities/{oppId}/contacts": {
+      "get": {
+        "operationId": "list_contacts_api_v1_opportunities__oppId__contacts_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "oppId",
+            "required": true,
+            "schema": {
+              "title": "Oppid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "X-Staff-Key",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Staff-Key"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope_ContactList_"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "List Contacts"
+      },
+      "post": {
+        "operationId": "add_contact_api_v1_opportunities__oppId__contacts_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "oppId",
+            "required": true,
+            "schema": {
+              "title": "Oppid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "X-Staff-Key",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Staff-Key"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ContactRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope_ContactSaved_"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Add Contact"
+      }
+    },
+    "/api/v1/opportunities/{oppId}/contacts/{contactId}": {
+      "post": {
+        "operationId": "update_contact_api_v1_opportunities__oppId__contacts__contactId__post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "oppId",
+            "required": true,
+            "schema": {
+              "title": "Oppid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "contactId",
+            "required": true,
+            "schema": {
+              "title": "Contactid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "X-Staff-Key",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Staff-Key"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ContactRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope_ContactSaved_"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Update Contact"
+      }
+    },
+    "/api/v1/opportunities/{oppId}/contacts/{contactId}/delete": {
+      "post": {
+        "operationId": "delete_contact_api_v1_opportunities__oppId__contacts__contactId__delete_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "oppId",
+            "required": true,
+            "schema": {
+              "title": "Oppid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "contactId",
+            "required": true,
+            "schema": {
+              "title": "Contactid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "X-Staff-Key",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Staff-Key"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "anyOf": [
+                  {
+                    "$ref": "#/components/schemas/DeleteRequest"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "title": "Body"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope_ContactDeleted_"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Delete Contact"
+      }
+    },
+    "/api/v1/opportunities/{oppId}/contacts/{contactId}/keep": {
+      "post": {
+        "operationId": "keep_contact_api_v1_opportunities__oppId__contacts__contactId__keep_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "oppId",
+            "required": true,
+            "schema": {
+              "title": "Oppid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "contactId",
+            "required": true,
+            "schema": {
+              "title": "Contactid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "X-Staff-Key",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Staff-Key"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope_ContactSaved_"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Keep Contact"
+      }
+    },
+    "/api/v1/opportunities/{oppId}/contacts/{contactId}/reveal": {
+      "post": {
+        "operationId": "reveal_contact_api_v1_opportunities__oppId__contacts__contactId__reveal_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "oppId",
+            "required": true,
+            "schema": {
+              "title": "Oppid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "contactId",
+            "required": true,
+            "schema": {
+              "title": "Contactid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "X-Staff-Key",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Staff-Key"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RevealRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope_ContactRevealed_"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Reveal Contact"
+      }
+    },
     "/api/v1/opportunities/{oppId}/homepage": {
       "post": {
         "operationId": "save_homepage_api_v1_opportunities__oppId__homepage_post",
@@ -13166,6 +15264,72 @@
         "summary": "Save Industries"
       }
     },
+    "/api/v1/opportunities/{oppId}/learned-facts": {
+      "post": {
+        "description": "알아낸 것을 기업 정보에 올릴지 정한다. 결정마다 새 행, 한 요청은 한 트랜잭션이다.",
+        "operationId": "save_learned_facts_api_v1_opportunities__oppId__learned_facts_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "oppId",
+            "required": true,
+            "schema": {
+              "title": "Oppid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "X-Staff-Key",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Staff-Key"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LearnedFactsRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope_LearnedFactsData_"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Save Learned Facts"
+      }
+    },
     "/api/v1/opportunities/{oppId}/main-phone/confirm": {
       "post": {
         "operationId": "save_main_phone_confirmation_api_v1_opportunities__oppId__main_phone_confirm_post",
@@ -13295,6 +15459,72 @@
           }
         },
         "summary": "Save Material"
+      }
+    },
+    "/api/v1/opportunities/{oppId}/memo-facts": {
+      "post": {
+        "description": "메모에서 뽑은 사실을 올리고·고치고·내린다. 항목마다 새 행, 한 요청은 한 트랜잭션이다.",
+        "operationId": "save_memo_facts_api_v1_opportunities__oppId__memo_facts_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "oppId",
+            "required": true,
+            "schema": {
+              "title": "Oppid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "X-Staff-Key",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Staff-Key"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MemoFactsRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope_MemoFactsData_"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Save Memo Facts"
       }
     },
     "/api/v1/opportunities/{oppId}/notes": {
@@ -14462,6 +16692,69 @@
           }
         },
         "summary": "Sales Patterns"
+      }
+    },
+    "/api/v1/sales-analysis/reactions": {
+      "get": {
+        "description": "상대 반응 답을 접촉 건수로 센다(전체·산업별·공정별 묶음과 접촉 줄). 저장하지 않는다.\n\n영업 분석표와 같은 대상·기간 규칙. 질문 파일에 상대 반응 질문이 없으면 반응 건수는 모두 0이다.",
+        "operationId": "sales_reactions_api_v1_sales_analysis_reactions_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "from",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "From"
+            }
+          },
+          {
+            "in": "query",
+            "name": "to",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "To"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope_SalesReactions_"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Sales Reactions"
       }
     },
     "/api/v1/sales-questions": {

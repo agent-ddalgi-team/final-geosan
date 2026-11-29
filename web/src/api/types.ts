@@ -567,6 +567,13 @@ export interface OpportunityCard {
   relationStatus?: RelationStatus;
   /** 세부 단계(#607). 카드 단계 꼬리표 옆에 "접촉 · 수요 확인"처럼 붙는다. 없으면 큰 단계만. */
   salesStep?: SalesStep | null;
+  /**
+   * 방법별 접촉 시도 수(#976, PM 결정 2026-11-28). 상세 records.contactCount와 같은 값이고 취소한 기록은 세지 않는다.
+   * 없으면(옛 서버) 관심 기업 줄이 접촉 요약을 만들지 않는다.
+   */
+  contactByMethod?: { call: number; email: number; visit: number } | null;
+  /** 가장 늦은 접촉 날짜(#976). 접촉이 없으면 null. */
+  lastContactAt?: string | null;
   /** 세 묶음(#610). 없으면(옛 응답) 묶음 제목·꼬리표를 보이지 않는다. */
   bucket?: ContactBucket;
   bucketBasis?: BucketBasis;
@@ -634,10 +641,14 @@ export interface DetailHeader {
   distanceKm?: number | null;
   /** 회사 대표번호(내부 메모장용, 2026-11-03 PM 결정)와 출처·담당자 확인(#209). */
   mainPhone?: string | null;
-  mainPhoneSource?: 'HOMEPAGE' | 'CSV' | null;
+  /** #980: FACTORYON = 팩토리온 공장조회 전화번호, MANUAL = 담당자가 [고치기]로 적음(또는 지움). */
+  mainPhoneSource?: 'HOMEPAGE' | 'CSV' | 'FACTORYON' | 'MANUAL' | null;
   mainPhoneSourceUrl?: string | null;
   mainPhoneConfirmedAt?: string | null;
   mainPhoneConfirmedBy?: string | null;
+  /** #980: 회사 대표명과 출처(REGISTRY = 공장등록 조회, MANUAL = 담당자 입력). 밖으로 내보내지 않는다. */
+  representativeName?: string | null;
+  representativeNameSource?: 'REGISTRY' | 'MANUAL' | null;
   /** 기업 요약: 한 줄 소개, 특징(최대 3개), 조사 시각, 출처(AI 또는 사례 파일), 오래됨. */
   summaryLine?: string | null;
   highlights?: string[];
@@ -800,6 +811,56 @@ export interface DetailRecords {
   callPrep?: CallPrepNote | null;
   /** #771 전달 사항(확인 전이 먼저, 최근 것부터 최대 10개). 옛 응답에는 없다. */
   handoffs?: HandoffNote[];
+  /** #997 통화로 알아낸 것(단계별 사실 질문의 지금 답)과 기업 정보에 올릴지에 대한 담당자 결정. 옛 응답에는 없다. */
+  learnedFacts?: LearnedFactView[];
+  /** #997 메모 글에서 뽑아 담당자가 확인해 올린 사실(지금 올라 있는 것만). 옛 응답에는 없다. */
+  memoFacts?: MemoFactView[];
+}
+
+/** #997 알아낸 것을 기업 정보에 올릴지에 대한 담당자 결정(C0 learnedFactDecision). 결정 전은 null. */
+export type LearnedFactDecision = 'SHOWN' | 'HIDDEN';
+
+/**
+ * #997 통화로 알아낸 것 한 줄(상세 records.learnedFacts, `POST /learned-facts` 응답).
+ * answerId·answer는 기업 정보에 보일 값(담당자가 고쳤으면 고친 보기), heardAnswerId·heardAnswer는 통화에서 들은 답 그대로다.
+ */
+export interface LearnedFactView {
+  questionId: string;
+  question: string;
+  /** 질문 파일의 짧은 이름(예: "지금 도금 방식"). 없으면 null. */
+  keyword?: string | null;
+  answerId: string;
+  answer: string;
+  corrected?: boolean;
+  heardAnswerId: string;
+  heardAnswer: string;
+  /** 그 답을 들은 접촉 날짜(YYYY-MM-DD). */
+  day: string;
+  method?: ContactMethod | null;
+  /** 그 접촉의 활동 이력 줄 번호(/activity의 recordKind OUTCOME 줄 recordId와 같은 값). */
+  recordId: string;
+  staffKey: string;
+  staffName?: string | null;
+  decision?: LearnedFactDecision | null;
+  decidedAt?: string | null;
+  decidedBy?: string | null;
+}
+
+/** #997 메모 글에서 뽑아 담당자가 확인해 올린 사실 한 줄(상세 records.memoFacts, `POST /memo-facts` 응답). */
+export interface MemoFactView {
+  factKey: string;
+  text: string;
+  /** 근거 메모의 활동 이력 줄 종류와 번호(/activity의 recordKind·recordId와 같은 값). */
+  sourceRecordKind: 'NOTE' | 'OUTCOME';
+  sourceRecordId: string;
+  /** 근거 기록의 날짜(YYYY-MM-DD). */
+  day: string;
+  /** 지금 글이 처음 올린 글과 다르면 true. */
+  edited?: boolean;
+  /** 마지막으로 정한 담당자. */
+  staffKey: string;
+  staffName?: string | null;
+  decidedAt: string;
 }
 
 /** #771 전달 사항 한 행. from·to는 담당자 키(화면은 담당자 목록 이름으로 바꿔 보인다). */
@@ -1190,6 +1251,40 @@ export interface ActivityItem {
   /** #849: 메모 줄(recordKind NOTE)에만 오는 저장 종류와 앞머리 없는 글. 잘못 입력 행의 text는 null. */
   noteKind?: string | null;
   text?: string | null;
+  /** #980: summary·text의 전화·이메일을 가렸으면 true. 원문은 POST /notes/{noteId}/reveal로만 받는다. */
+  textMasked?: boolean;
+}
+
+// ---------- #980 상대 담당자 연락처(가린 값) ----------
+export interface ContactPersonView {
+  contactId: string;
+  /** 첫 글자 + ○. 예: "김○○". */
+  personNameMasked: string | null;
+  /** 부서·직함(가리지 않음). */
+  role: string | null;
+  /** 앞 번호만 남기고 *. 예: "010-****-****". */
+  phoneMasked: string;
+  createdBy: string;
+  createdAt: string;
+  updatedBy?: string | null;
+  updatedAt?: string | null;
+  /** 보관 기한(YYYY-MM-DD). */
+  retainUntil: string;
+  /** 지울지 물을 때인가(기한 − personalContacts.noticeDays가 지남). */
+  retentionDue: boolean;
+}
+
+export interface ContactPersonRevealed {
+  contactId: string;
+  personName: string | null;
+  role: string | null;
+  phone: string;
+}
+
+export interface ContactPersonRequest {
+  personName: string | null;
+  role: string | null;
+  phone: string;
 }
 
 // ---------- POST /opportunities/{oppId}/records/{recordId}/cancel (기록 취소 [잘못 입력], 2026-11-12) ----------

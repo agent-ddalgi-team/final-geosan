@@ -197,6 +197,9 @@ TODAY_SCHEDULE_OVERDUE = "SCHEDULE_OVERDUE"
 TODAY_CHECK_LEFT = "CHECK_LEFT"
 # #771: 지금 담당자에게 온 확인 전 전달 사항이 있는 회사.
 TODAY_HANDOFF_FOR_ME = "HANDOFF_FOR_ME"
+# #998 시스템이 남긴 전달 사항의 보낸 쪽(api.merge_notices.PROGRAM_STAFF와 같은 값). 이 부품은
+# api를 가져오지 않으므로(부품 의존 허용표) 글자로 둔다.
+PROGRAM_STAFF = "system"
 # #854: 지금 담당자가 보냈는데 받는 사람이 아직 확인하지 않은 전달 사항이 있는 회사.
 TODAY_HANDOFF_FROM_ME = "HANDOFF_FROM_ME"
 _KST = ZoneInfo("Asia/Seoul")
@@ -301,6 +304,63 @@ def _last_contacts(session: Session, opp_ids: list[str]) -> dict[str, LastContac
     return latest
 
 
+# #976 "이번 주에 들어온 회사 수"를 주는 칸. 미접촉은 들어온 날을 정할 영업 기록이 없어 뺀다.
+ENTERED_BAND_KEYS = ("IN_CONTACT", "QUOTE_SAMPLE", WON_KEY, "ON_HOLD")
+
+
+def week_start(today: date) -> date:
+    """그 날짜가 든 주의 월요일(한국 날짜 기준으로 받은 `today`를 그대로 쓴다)."""
+    return today - timedelta(days=today.weekday())
+
+
+def _stage_started(session: Session, opp_ids: Sequence[str]) -> dict[str, date]:
+    """기회마다 지금의 큰 단계가 시작된 날(#976).
+
+    취소 안 한 영업 기록을 버전 순으로 보아, 최신 기록과 같은 단계가 끊기지 않고 이어진 맨 앞
+    기록의 날짜다. 날짜는 접촉 날짜(attemptedAt), 없으면 저장한 날의 한국 날짜다
+    (마지막 접촉일과 같은 기준). 영업 기록이 없는 기회는 결과에 없다.
+    """
+    if not opp_ids:
+        return {}
+    rows = session.execute(
+        select(Outcome.opp_id, Outcome.status, Outcome.attempted_at, Outcome.created_at)
+        .where(Outcome.opp_id.in_(opp_ids), Outcome.cancelled_at.is_(None))
+        .order_by(Outcome.opp_id, Outcome.version)
+    ).all()
+    started: dict[str, date] = {}
+    status_now: dict[str, str] = {}
+    for opp_id, status, attempted_at, created_at in rows:
+        if status_now.get(opp_id) != status:
+            # 단계가 바뀐 첫 기록이다. 같은 단계가 이어지는 동안에는 이 날짜를 그대로 둔다.
+            status_now[opp_id] = status
+            started[opp_id] = attempted_at or created_at.astimezone(_KST).date()
+    return started
+
+
+def build_entered_this_week(
+    session: Session,
+    classified: Mapping[str, str],
+    won_ids: Sequence[str],
+    today: date,
+) -> dict[str, int]:
+    """칸마다 이번 주(월요일 ~ `today`)에 그 칸으로 들어온 관심 기업 수(#976).
+
+    대상은 지금 그 칸에 있는 회사뿐이다(진행 띠·건수와 같은 분류). 예전부터 그 단계였던 회사를
+    이번 주에 관심으로 켠 것은 세지 않고, 다른 칸에 갔다가 이번 주에 돌아온 회사는 센다.
+    """
+    bands: dict[str, list[str]] = {key: [] for key in ENTERED_BAND_KEYS}
+    for opp_id, key in classified.items():
+        if key in bands and key != WON_KEY:
+            bands[key].append(opp_id)
+    bands[WON_KEY] = list(won_ids)
+    started = _stage_started(session, sorted({opp_id for ids in bands.values() for opp_id in ids}))
+    monday = week_start(today)
+    return {
+        key: sum(1 for opp_id in ids if monday <= started.get(opp_id, date.min) <= today)
+        for key, ids in bands.items()
+    }
+
+
 def build_progress_companies(
     session: Session,
     population,
@@ -382,6 +442,8 @@ class Dashboard:
     today_checks: list[TodayCheckRow] = field(default_factory=list)
     # #800: 영업 진행 띠 칸별 회사(칸 숫자와 같은 분류). 옛 호출은 빈 값.
     progress_companies: dict[str, list[ProgressCompany]] = field(default_factory=dict)
+    # #976: 칸별 이번 주(월요일~오늘)에 그 칸으로 들어온 관심 기업 수. 미접촉 칸은 없다.
+    entered_this_week: dict[str, int] = field(default_factory=dict)
 
 
 @dataclass(frozen=True)
@@ -555,8 +617,12 @@ def _schedule(session: Session, population, today: date) -> tuple[list[ScheduleI
 HANDOFF_PREVIEW_CHARS = 80
 
 
-def _handoff_preview(text: str | None) -> str | None:
-    """#794 대시보드 한 줄용: 줄바꿈을 빈칸으로 모으고 앞 80자, 넘으면 끝에 "…"."""
+def handoff_preview(text: str | None) -> str | None:
+    """#794 대시보드 한 줄용: 줄바꿈을 빈칸으로 모으고 앞 80자, 넘으면 끝에 "…".
+
+    #980: 전화·이메일 가리기는 창구(api)가 이 함수보다 먼저 한다(자르기 전에 가려야 번호 일부가
+    남지 않는다). 그래서 이 표는 전달 글 전체(full_text)를 넘기고 창구가 가린 뒤 이 함수로 자른다.
+    """
     flat = " ".join((text or "").split())
     if not flat:
         return None
@@ -571,9 +637,20 @@ def _handoff_row(
     staff_key: str,
     staff_names: Mapping[str, str],
     staff_teams: Sequence[str] = (),
+    dataset_kind: str | None = None,
 ) -> TodayCheckRow:
     """#771 나에게 온 확인 전 전달 사항. 회사마다 한 줄(가장 최근 전달), 보낸 사람·날짜와
-    #794 전달 글 앞부분. 받는 사람 본인 화면에만 가므로 메모 화면 규칙(C4) 그대로다."""
+    #794 전달 글 앞부분. 받는 사람 본인 화면에만 가므로 메모 화면 규칙(C4) 그대로다.
+
+    #998 시스템이 남긴 전달 사항(같은 회사일 수 있는 쌍)은 후보 찾기로 들어와 관심을 아직 안 켠
+    회사에도 붙으므로, 관심 범위(population) 밖이어도 같은 묶음(dataset_kind)이면 보인다.
+    """
+    in_scope = Note.opp_id.in_(population)
+    if dataset_kind is not None:
+        in_scope = or_(
+            in_scope,
+            and_(Note.staff_key == PROGRAM_STAFF, Opportunity.dataset_kind == dataset_kind),
+        )
     rows = session.execute(
         select(Note.note_id, Note.opp_id, Note.staff_key, Note.created_at, Customer.name, Note.text)
         .join(Opportunity, Note.opp_id == Opportunity.opp_id)
@@ -588,7 +665,7 @@ def _handoff_row(
             ),
             Note.confirmed_at.is_(None),
             Note.cancelled_at.is_(None),
-            Note.opp_id.in_(population),
+            in_scope,
         )
         .order_by(Note.created_at.desc(), Note.note_id)
     ).all()
@@ -600,7 +677,7 @@ def _handoff_row(
             continue
         day = created_at.astimezone(_KST).date()
         note = f"{staff_names.get(sender, sender)} · {day.month}/{day.day}"
-        seen[opp_id] = TodayCheckItem(opp_id, name, None, note, text=_handoff_preview(text))
+        seen[opp_id] = TodayCheckItem(opp_id, name, None, note, text=text)
     items = [replace(item, note_ids=tuple(ids[item.opp_id])) for item in seen.values()]
     return TodayCheckRow(kind=TODAY_HANDOFF_FOR_ME, count=len(items), items=items)
 
@@ -640,7 +717,7 @@ def _handoff_from_me_row(
         else:
             to = staff_names.get(receiver or "", receiver or "")
         note = f"→ {to} · {day.month}/{day.day}"
-        seen[opp_id] = TodayCheckItem(opp_id, name, None, note, text=_handoff_preview(text))
+        seen[opp_id] = TodayCheckItem(opp_id, name, None, note, text=text)
     return TodayCheckRow(kind=TODAY_HANDOFF_FROM_ME, count=len(seen), items=list(seen.values()))
 
 
@@ -655,6 +732,7 @@ def build_today_checks(
     staff_names: Mapping[str, str] | None = None,
     staff_teams: Sequence[str] = (),
     team_names: Mapping[str, str] | None = None,
+    dataset_kind: str | None = None,
 ) -> list[TodayCheckRow]:
     """맨 위 "오늘 확인할 것" 줄 목록(#679). AI 없이 저장된 값으로만 만든다.
 
@@ -681,7 +759,11 @@ def build_today_checks(
         schedule_row(TODAY_SCHEDULE_OVERDUE, [row for row in schedule if row.overdue]),
     ]
     if staff_key and population is not None:
-        rows.append(_handoff_row(session, population, staff_key, staff_names or {}, staff_teams))
+        rows.append(
+            _handoff_row(
+                session, population, staff_key, staff_names or {}, staff_teams, dataset_kind
+            )
+        )
         rows.append(
             _handoff_from_me_row(
                 session, population, staff_key, staff_names or {}, team_names or {}
@@ -995,6 +1077,7 @@ def today_badge_count(
         population=population,
         staff_key=staff_key,
         staff_teams=staff_teams,
+        dataset_kind=dataset_kind,
     )
     return sum(row.count for row in rows if row.kind in MENU_BADGE_TODAY_KINDS)
 
@@ -1091,10 +1174,12 @@ def build_dashboard(
                 staff_names=staff_names,
                 staff_teams=staff_teams,
                 team_names=team_names,
+                dataset_kind=dataset_kind,
             ),
             progress_companies=build_progress_companies(
                 session, population, classified, won_ids, today, stalled_after_days, staff_names
             ),
+            entered_this_week=build_entered_this_week(session, classified, won_ids, today),
         ),
         has_virtual,
     )

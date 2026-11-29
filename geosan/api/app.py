@@ -207,11 +207,15 @@ def create_app(*, ingest_runner: Callable[[str], None] | None = None) -> FastAPI
         companies,
         company_info,
         config,
+        contacts,
         dashboard,
+        day_memos,
         existing_customers,
         export,
         homepage,
         industries,
+        learned_facts,
+        memo_facts,
         menu_badges,
         operations,
         opportunities,
@@ -220,6 +224,7 @@ def create_app(*, ingest_runner: Callable[[str], None] | None = None) -> FastAPI
         processes,
         records,
         sales_analysis,
+        sales_reactions,
         session,
     )
 
@@ -232,6 +237,7 @@ def create_app(*, ingest_runner: Callable[[str], None] | None = None) -> FastAPI
         homepage.router,
         export.router,
         sales_analysis.router,
+        sales_reactions.router,
         peers.router,
         industries.router,
         processes.router,
@@ -243,6 +249,10 @@ def create_app(*, ingest_runner: Callable[[str], None] | None = None) -> FastAPI
         preferences.router,
         companies.router,
         company_info.router,
+        contacts.router,
+        day_memos.router,
+        learned_facts.router,
+        memo_facts.router,
     ):
         app.include_router(router, prefix="/api/v1")
     # 실제 찾기는 회차 번호 하나를 받는 함수로 연결한다. 연결 전에는 회차를 만들지 않는다.

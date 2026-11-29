@@ -47,6 +47,9 @@ class CoachAnswerView(_ApiModel):
 class CoachScheduleView(_ApiModel):
     action_id: str
     date: datetime.date | None = None
+    # #1004: 이 일정의 내용으로 쓸 짧은 한 문장(메모에서 뽑은 것). 없거나 검증에 걸리면 null이고
+    # 화면은 그때 지금처럼 할 일 보기 이름을 쓴다.
+    note: str | None = None
 
 
 class CoachSimilarCaseView(_ApiModel):
@@ -202,7 +205,9 @@ def coach(
                 )
                 for item in checked.answers
             ],
-            next_schedule=CoachScheduleView(action_id=schedule[0], date=schedule[1])
+            next_schedule=CoachScheduleView(
+                action_id=schedule[0], date=schedule[1], note=checked.schedule_note
+            )
             if schedule
             else None,
             feedback=checked.feedback,
