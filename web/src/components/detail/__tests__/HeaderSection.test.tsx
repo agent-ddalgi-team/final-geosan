@@ -147,15 +147,22 @@ describe('상세 머리 — 맨 위 줄과 단추 (#996)', () => {
     expect(onGoRecord).toHaveBeenCalledTimes(1);
   });
 
-  it('Given 요약 줄과 의견 칸 When 머리 Then 이름 줄 → 요약 줄 → 담당자 의견 순서로 놓인다', () => {
+  // (바뀜 #1020, PM 결정 2026-11-29 캔버스 "7-수정안 2") 예전 기대(#996): 이름 줄 → 요약 줄 → 담당자 의견 순서.
+  // 이제 담당자 의견은 이름 줄 오른쪽 [관심] · [다시 조사] 바로 아래에 있고, 요약 줄은 그 다음이다.
+  it('Given 요약 줄과 의견 칸 When 머리 Then 담당자 의견은 [관심]·[다시 조사] 단추 바로 아래, 요약 줄은 그 뒤에 놓인다', () => {
     renderHeader(base);
     const head = screen.getByTestId('detail-header');
     const name = within(head).getByTestId('detail-name-line');
     const summary = within(head).getByTestId('slot-summary');
     const opinion = within(head).getByTestId('slot-opinion');
-    expect(name.compareDocumentPosition(summary) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    const column = within(name).getByTestId('detail-actions-column');
+    const actions = within(column).getByTestId('detail-actions');
+    expect(within(column).getByTestId('slot-opinion')).toBe(opinion);
     expect(
-      summary.compareDocumentPosition(opinion) & Node.DOCUMENT_POSITION_FOLLOWING,
+      actions.compareDocumentPosition(opinion) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+    expect(
+      opinion.compareDocumentPosition(summary) & Node.DOCUMENT_POSITION_FOLLOWING,
     ).toBeTruthy();
     // 영업 단계 칸은 머리 밖(둘째 줄)으로 나갔다.
     expect(within(head).queryByTestId('detail-stage-card')).not.toBeInTheDocument();

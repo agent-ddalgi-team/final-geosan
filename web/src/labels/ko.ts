@@ -838,6 +838,39 @@ export const detailHeader = {
 } as const;
 
 /**
+ * 기업 상세 "재무" 칸(#1020, PM 결정 2026-11-29 캔버스 "7-수정안 2"). 연보라 요약 상자 바로 아래.
+ * 금액은 억 · 만 단위로 줄이고(원 단위 전체 금액은 출처에서 본다), 처음엔 펼쳐 있고 접어 둘 수 있다.
+ */
+export const detailFinance = {
+  title: '재무',
+  tag: '공시 자료',
+  hide: '접기',
+  show: '펼치기',
+  hideAria: '재무 칸 접기',
+  showAria: '재무 칸 펼치기',
+  /** 접었을 때 제목 옆. 예: "숨김 · 2025년 결산 4개 항목". */
+  hiddenSummary: (year: number, count: number) => `숨김 · ${year}년 결산 ${count}개 항목`,
+  none: '공시 재무 없음 — 작은 회사·개인사업자는 대부분 공시하지 않습니다',
+  revenue: '연매출',
+  operatingProfit: '영업이익',
+  netIncome: '순이익',
+  liabilities: '부채',
+  missing: '미확인',
+  fiscalYear: (year: number) => `${year}년 결산`,
+  /** 영업이익 아래. 같은 해 매출이 있을 때만. 예: "매출의 8%". */
+  ofRevenue: (percent: number) => `매출의 ${percent}%`,
+  /** 부채 아래. 같은 해 자산이 있을 때만. 예: "자산 55.1억의 59%". */
+  ofAssets: (assets: string, percent: number) => `자산 ${assets}의 ${percent}%`,
+  scope: { OFS: '개별 재무제표', CFS: '연결 재무제표' },
+  source: '출처',
+  /** 금액 단위. */
+  unitJo: '조',
+  unitEok: '억',
+  unitMan: '만',
+  unitWon: '원',
+} as const;
+
+/**
  * #803 오른쪽 영업 코치 판의 칸 제목. #847(PM 결정 2026-11-17): "확인사항"(이전 맥락에 맞춰 물을 것, 주제별 체크)과
  * "대화 기록"(이번 통화 메모·결과). 확정된 것(들은 답·단계·다음 일정)은 왼쪽 영업 단계 아래로 옮겼다.
  */
