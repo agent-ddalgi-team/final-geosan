@@ -147,15 +147,17 @@ describe('OpportunityDetailPage', () => {
       }),
     );
     renderPage();
-    const section = within(await screen.findByRole('region', { name: '재무' }));
+    const section = within(await screen.findByRole('region', { name: '재무정보' }));
     expect(section.getByTestId('detail-finance-revenue')).toHaveTextContent('392.3억');
-    expect(section.getByTestId('detail-finance-revenue')).toHaveTextContent('2025년 결산');
+    // (바뀜 #1024) 예전 기대: 칸 아래 "2025년 결산". 이제 칸 아래 "2025년", 결산은 출처 줄.
+    expect(section.getByTestId('detail-finance-revenue')).toHaveTextContent('2025년');
+    expect(section.getByTestId('detail-finance-source')).toHaveTextContent('2025년 결산');
     expect(section.getByRole('link', { name: /DART 공시 원문/ })).toHaveAttribute(
       'href',
       sourceUrl,
     );
     // 처음엔 펼쳐 있고 [접기]가 있다.
-    expect(section.getByRole('button', { name: '재무 칸 접기' })).toHaveAttribute(
+    expect(section.getByRole('button', { name: '재무정보 칸 접기' })).toHaveAttribute(
       'aria-expanded',
       'true',
     );
@@ -181,7 +183,7 @@ describe('OpportunityDetailPage', () => {
       }),
     );
     renderPage();
-    await screen.findByRole('region', { name: '재무' });
+    await screen.findByRole('region', { name: '재무정보' });
     expect(
       screen.queryByRole('region', { name: '팩토리온 공장 종업원 수' }),
     ).not.toBeInTheDocument();
@@ -198,7 +200,7 @@ describe('OpportunityDetailPage', () => {
       }),
     );
     renderPage();
-    const section = within(await screen.findByRole('region', { name: '재무' }));
+    const section = within(await screen.findByRole('region', { name: '재무정보' }));
     expect(section.getByText(/공시 재무 없음/)).toBeInTheDocument();
     expect(section.queryByRole('button')).not.toBeInTheDocument();
     expect(section.queryByRole('link')).not.toBeInTheDocument();
@@ -215,7 +217,45 @@ describe('OpportunityDetailPage', () => {
     );
     renderPage();
     await screen.findByTestId('opportunity-detail');
-    expect(screen.queryByRole('region', { name: '재무' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('region', { name: '재무정보' })).not.toBeInTheDocument();
+  });
+
+  it('재무정보가 있는 거래처 후보는 둘째 줄이 재무정보 | 영업 단계이고, 담당자 연락처는 셋째 줄 오른쪽 기록 위다 (#1024)', async () => {
+    mockedGet.mockResolvedValue(
+      reply({
+        ...base,
+        header: { ...base.header, purpose: 'NEW_PROPOSAL', isVirtual: false },
+        annualRevenue: null,
+        financialMetrics: null,
+      }),
+    );
+    renderPage();
+    await screen.findByRole('region', { name: '재무정보' });
+    const row = screen.getByTestId('detail-row-stage');
+    const finance = within(row).getByTestId('detail-cell-finance');
+    const stage = within(row).getByTestId('detail-cell-stage');
+    expect(finance.compareDocumentPosition(stage) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(within(row).queryByTestId('detail-cell-contacts')).not.toBeInTheDocument();
+    const side = screen.getByTestId('detail-cell-records');
+    const contacts = within(side).getByTestId('detail-cell-contacts');
+    expect(
+      contacts.compareDocumentPosition(within(side).getByTestId('detail-records')) &
+        Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+  });
+
+  it('재무정보 칸이 없는 회사(가상)는 둘째 줄이 전처럼 영업 단계 | 담당자 연락처다 (#1024)', async () => {
+    mockedGet.mockResolvedValue(
+      reply({
+        ...base,
+        header: { ...base.header, purpose: 'NEW_PROPOSAL', isVirtual: true },
+      }),
+    );
+    renderPage();
+    await screen.findByTestId('opportunity-detail');
+    const row = screen.getByTestId('detail-row-stage');
+    expect(within(row).getByTestId('detail-cell-contacts')).toBeInTheDocument();
+    expect(within(row).queryByTestId('detail-cell-finance')).not.toBeInTheDocument();
   });
 
   it('재무 항목은 억 · 만 단위로, 없는 항목은 "미확인", 출처 줄에 결산연도 · 재무제표 구분 · 출처를 한 번만 보인다 (#1020)', async () => {
@@ -240,11 +280,12 @@ describe('OpportunityDetailPage', () => {
       }),
     );
     renderPage();
-    const section = within(await screen.findByRole('region', { name: '재무' }));
+    const section = within(await screen.findByRole('region', { name: '재무정보' }));
     expect(section.getByTestId('detail-finance-operatingProfit')).toHaveTextContent('영업이익');
     expect(section.getByTestId('detail-finance-operatingProfit')).toHaveTextContent('-123만');
     // 같은 해 매출이 없으면 "매출의 n%" 대신 결산연도.
-    expect(section.getByTestId('detail-finance-operatingProfit')).toHaveTextContent('2025년 결산');
+    // (바뀜 #1024) 예전 기대: "2025년 결산". 칸 아래는 "2025년".
+    expect(section.getByTestId('detail-finance-operatingProfit')).toHaveTextContent('2025년');
     expect(section.getAllByText('미확인')).toHaveLength(3);
     expect(section.getByTestId('detail-finance-source')).toHaveTextContent(
       '2025년 결산 · 개별 재무제표 · 출처',

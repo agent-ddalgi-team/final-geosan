@@ -503,6 +503,14 @@ export const detailLayout = {
   /** 한눈에 핵심 줄 이름표 폭과 작은 글자 크기. */
   keyLabelWidth: 74,
   smallFont: 12.5,
+  /**
+   * #1024(PM 결정 2026-11-30 캔버스 "7-수정안 3"): 재무정보가 있는 회사의 둘째 줄은 재무정보 | 영업 단계.
+   * 세부 단계 이름이 겹치지 않게 영업 단계를 조금 넓게(1 : 1.35) 둔다. 좁으면 아래로 쌓인다.
+   */
+  financeGrow: 1,
+  financeBasis: 300,
+  stageWideGrow: 1.35,
+  stageWideBasis: 380,
 } as const;
 
 /**
