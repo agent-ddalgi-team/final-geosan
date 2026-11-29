@@ -2,6 +2,7 @@
 // #921(PM 결정 2026-11-25): 출근하면 · 외근 전 · 누가 봐도 세 칸. 진행 중인 회사 표는 ProgressTable.test.tsx.
 // #983(PM이 고른 시안 2026-11-28): 큰 단계 카드 5칸 → 진행 중인 회사 카드 안 작은 칸, 달력 → 왼쪽 메뉴(SideCalendar.test.tsx),
 //   지도 → 이번 주 방문·연락 옆, 월별 추세 → 맨 아래. 표에서 바로 일정 잡기는 DashboardPage.schedule.test.tsx.
+// #1027(PM 결정 2026-11-30): "먼저 볼 후보"는 거래처 후보 화면 맨 위로 옮기고 "월별 접촉 추세"는 영업 홈에서 뺐다.
 // #992(PM이 고른 수정안 3, 2026-11-29): 오늘 할 일 | 전달 사항이 맨 위, 진행 중인 회사는 그 아래. 영업 단계 칸은 제목 옆
 //   한 줄짜리 작은 칸 묶음(고른 칸 = 진한 보라 + 흰 글자, 꼬리표 "+2 이번 주" → "+2", 칸에는 숫자만 보이고 "곳"은 읽는 말에).
 // 공정/산업군 막대는 영업 분석 화면으로 옮겼다(#679). 막대 검사는 SalesAnalysisPage.test.tsx에 있다.
@@ -26,7 +27,6 @@ import { FrameContext } from '../../components/frame/FrameContext';
 import { sortSchedule } from '../../components/dashboard/ScheduleList';
 import { bookmarkGrid } from '../../components/dashboard/CountCards';
 import { filterName } from '../../components/list/ListViewBar';
-import { TREND_HEIGHT_SHORT } from '../../components/analysis/MonthlyTrend';
 import { dashboardTexts, frame, states } from '../../labels/ko';
 import {
   accent,
@@ -41,11 +41,12 @@ import dashboardFixture from '../../test/fixtures/dashboard.json';
 vi.mock('../../api/dashboard', () => ({ getDashboard: vi.fn() }));
 // 지도 칸(#641)은 DashboardMap.test.tsx에서 따로 본다. 여기서는 응답이 오지 않게 막아 둔다.
 vi.mock('../../api/dashboardMap', () => ({ getDashboardMap: vi.fn(() => new Promise(() => {})) }));
-// 월별 접촉 추세(#972)는 HomeTrend.test.tsx에서 따로 본다. 여기서는 기본으로 응답이 오지 않게 막아 둔다.
+// 월별 접촉 추세(#972)는 #1027에서 영업 홈에서 뺐다. 영업 홈이 영업 분석 응답을 더는 부르지 않는지 보려고 가짜로 바꿔 둔다.
 vi.mock('../../api/salesAnalysis', () => ({
   getSalesAnalysis: vi.fn(() => new Promise(() => {})),
 }));
-// 먼저 볼 후보(#972)도 마찬가지다(TopCandidates.test.tsx). 목록 읽기만 막고 나머지 요청 함수는 그대로 둔다.
+// 먼저 볼 후보(#972)는 #1027에서 거래처 후보 화면 맨 위로 옮겼다. 영업 홈이 후보 목록을 더는 부르지 않는지 보려고
+// 목록 읽기만 가짜로 바꿔 둔다(나머지 요청 함수는 그대로).
 vi.mock('../../api/client', async (importOriginal) => ({
   ...(await importOriginal<typeof import('../../api/client')>()),
   getOpportunities: vi.fn(() => new Promise(() => {})),
@@ -774,24 +775,13 @@ describe('DashboardPage', () => {
     });
   });
 
-  describe('배치 (#921 → #925 → #929 → #983 → #992): 인사말 줄 → 오늘 할 일 | 전달 사항 → 진행 중인 회사(작은 단계 칸 + 표) → 이번 주 방문·연락 | 지도 + 같이 들를 곳 → 먼저 볼 후보 → 월별 접촉 추세 → 더 보기', () => {
+  describe('배치 (#921 → #925 → #929 → #983 → #992 → #1027): 인사말 줄 → 오늘 할 일 | 전달 사항 → 진행 중인 회사(작은 단계 칸 + 표) → 이번 주 방문·연락 | 지도 + 같이 들를 곳 → 더 보기', () => {
     it('구역이 약속한 순서로 놓이고, 칸 이름표(출근하면 등) 없이 큰 제목만 보이며, 관심 기업 건수·최근 내 기록은 접힌 "더 보기" 안에 있다', async () => {
       // 예전(#972) 순서는 인사말 → 단계 카드 5칸 → 월별 추세 → 오늘 할 일 | 전달 사항 → 이번 주 방문·연락(+달력) → 지도 →
       // 진행 중인 회사 → 먼저 볼 후보 → 더 보기였다. PM이 고른 시안(2026-11-28, #983)에서는 진행 중인 회사가 맨 위였고,
       // PM이 고른 수정안 3(2026-11-29, #992)으로 오늘 할 일 | 전달 사항이 맨 위, 진행 중인 회사가 그 아래가 됐다.
-      vi.mocked(getSalesAnalysis).mockResolvedValueOnce({
-        data: {
-          monthly: [{ month: '2026-11', contacted: 3, won: 0, lost: 0 }],
-          total: { contactedCount: 3 },
-        },
-        meta: {},
-      } as unknown as Awaited<ReturnType<typeof getSalesAnalysis>>);
-      vi.mocked(getOpportunities).mockResolvedValueOnce({
-        data: [
-          { oppId: 'opp-t', title: '가상기공 · 선반 부품', rank: 1, reason: '', isVirtual: true },
-        ],
-        meta: {},
-      } as unknown as Awaited<ReturnType<typeof getOpportunities>>);
+      // #1027(PM 결정 2026-11-30): 지도 줄 아래 "먼저 볼 후보"는 거래처 후보 화면 맨 위로 옮기고, 맨 아래
+      // "월별 접촉 추세"는 영업 홈에서 빼서 둘 다 이 순서에서 빠졌다.
       mockedGet.mockResolvedValueOnce(
         reply({
           ...fixtureData,
@@ -811,8 +801,6 @@ describe('DashboardPage', () => {
       );
       renderPage();
       await screen.findByTestId('dashboard-counts');
-      const trend = await screen.findByTestId('dashboard-trend');
-      const top = await screen.findByTestId('dashboard-top');
       // #972: 페이지 제목(이름을 모르면 "영업 홈")과 날짜 줄이 왼쪽, 검색이 오른쪽인 인사말 줄.
       const heading = screen.getByRole('heading', { level: 1 });
       expect(heading).toHaveTextContent(frame.pageTitleDashboard);
@@ -832,8 +820,6 @@ describe('DashboardPage', () => {
         within(table).getByRole('table'),
         screen.getByTestId('dashboard-prep-section'),
         screen.getByTestId('dashboard-map-section'),
-        top,
-        trend,
         screen.getByTestId('dashboard-more'),
       ];
       for (let index = 1; index < order.length; index += 1) {
@@ -1277,7 +1263,7 @@ describe('영업 홈 › 인사말 줄 (#972)', () => {
   });
 });
 
-describe('영업 홈 › 월별 접촉 추세 카드 (#972)', () => {
+describe('영업 홈 › 월별 접촉 추세는 영업 홈에서 뺐다 (#1027)', () => {
   const monthly = Array.from({ length: 12 }, (_, index) => ({
     month: `2026-${String(index + 1).padStart(2, '0')}`,
     contacted: index,
@@ -1287,25 +1273,25 @@ describe('영업 홈 › 월별 접촉 추세 카드 (#972)', () => {
 
   beforeEach(() => {
     mockedGet.mockReset();
+    vi.mocked(getSalesAnalysis).mockClear();
   });
 
-  it('#983: 맨 아래(이번 주 방문·연락 뒤 · 접힌 "더 보기" 바로 앞)에 놓이고, 그림 높이는 영업 분석(170)의 절반쯤이다', async () => {
-    // #972에서는 단계 카드 아래 · 오늘 할 일 위에 있었다. PM이 고른 시안(2026-11-28)으로 맨 아래로 내렸다.
-    vi.mocked(getSalesAnalysis).mockResolvedValueOnce({
+  it('Given 월별 접촉 기록이 있어도 When 영업 홈을 연다 Then "월별 접촉 추세" 칸이 없고 영업 분석 응답을 부르지 않으며, 지도 줄 바로 아래가 접힌 "더 보기"다', async () => {
+    // PM 결정 2026-11-30: 영업 홈은 오늘 할 일과 진행 중인 회사에 집중한다. 월별 추세는 영업 분석 화면에 그대로 있다
+    // (SalesAnalysisPage · MonthlyTrend 시험). #972 ~ #983에서는 이 칸이 영업 홈에 있었다.
+    vi.mocked(getSalesAnalysis).mockResolvedValue({
       data: { monthly, total: { contactedCount: 7 } },
       meta: {},
     } as unknown as Awaited<ReturnType<typeof getSalesAnalysis>>);
     mockedGet.mockResolvedValueOnce(reply(fixtureData));
     renderPage();
-    const trend = await screen.findByTestId('dashboard-trend');
-    expect(trend).toHaveTextContent('7곳');
-    // #992: 오늘 할 일이 진행 중인 회사(단계 칸)보다 위다(#983에서는 반대였다).
+    await screen.findByTestId('dashboard-today');
+    // #992 순서 그대로: 오늘 할 일 → 진행 중인 회사(단계 칸) → 이번 주 방문·연락 | 지도 → 더 보기.
     const order = [
       screen.getByTestId('dashboard-today'),
       screen.getByTestId('dashboard-stage-chips'),
       screen.getByTestId('dashboard-prep-section'),
       screen.getByTestId('dashboard-map-section'),
-      trend,
       screen.getByTestId('dashboard-more'),
     ];
     for (let index = 1; index < order.length; index += 1) {
@@ -1313,53 +1299,31 @@ describe('영업 홈 › 월별 접촉 추세 카드 (#972)', () => {
         order[index - 1].compareDocumentPosition(order[index]) & Node.DOCUMENT_POSITION_FOLLOWING,
       ).toBeTruthy();
     }
-    expect(trend.nextElementSibling).toBe(screen.getByTestId('dashboard-more'));
-    expect(TREND_HEIGHT_SHORT).toBe(88);
-    expect(within(trend).getByTestId('monthly-trend-line').style.height).toBe(
-      `${TREND_HEIGHT_SHORT}px`,
+    expect(screen.getByTestId('dashboard-row-out').nextElementSibling).toBe(
+      screen.getByTestId('dashboard-more'),
     );
-  });
-
-  it('추세 응답을 못 읽어도 영업 홈은 오류가 되지 않고 그 칸만 빠진다', async () => {
-    vi.mocked(getSalesAnalysis).mockRejectedValueOnce(
-      new ApiError(500, {
-        message: '문제',
-        nextAction: '다시',
-        ref: 'r-2',
-        kind: 'INTERNAL_ERROR',
-      }),
-    );
-    mockedGet.mockResolvedValueOnce(reply(fixtureData));
-    renderPage();
-    expect(await screen.findByTestId('dashboard-today')).toBeInTheDocument();
-    await waitFor(() => expect(vi.mocked(getSalesAnalysis)).toHaveBeenCalled());
     expect(screen.queryByTestId('dashboard-trend')).not.toBeInTheDocument();
-    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
-    // 가짜 응답에는 진행 중인 회사 목록이 없어 표는 없다. 다른 칸들이 그대로 보이는지 본다.
-    expect(screen.getByTestId('dashboard-stage-chips')).toBeInTheDocument();
-    expect(screen.getByTestId('dashboard-prep-section')).toBeInTheDocument();
+    expect(screen.queryByText('월별 접촉 추세')).not.toBeInTheDocument();
+    expect(screen.queryByTestId('monthly-trend')).not.toBeInTheDocument();
+    expect(vi.mocked(getSalesAnalysis)).not.toHaveBeenCalled();
   });
 });
 
-describe('영업 홈 › 먼저 볼 후보 (#972)', () => {
-  const card = (oppId: string, title: string) => ({
-    oppId,
-    title,
-    rank: 1,
-    reason: `${title} 추천 근거`,
-    isVirtual: true,
-  });
-  const listReply = (items: unknown[]) =>
-    ({ data: items, meta: {} }) as unknown as Awaited<ReturnType<typeof getOpportunities>>;
-
+describe('영업 홈 › 먼저 볼 후보는 거래처 후보 화면으로 옮겼다 (#1027)', () => {
   beforeEach(() => {
     mockedGet.mockReset();
+    vi.mocked(getOpportunities).mockClear();
   });
 
-  it('#983 → #992: 지도 줄 아래 · 접힌 "더 보기" 위에 놓인다(진행 중인 회사 표는 오늘 할 일 아래 · 지도 줄 위)', async () => {
-    vi.mocked(getOpportunities).mockResolvedValueOnce(
-      listReply([card('opp-1', '가상기공 · 선반 부품'), card('opp-2', '가상산업 · 커버')]),
-    );
+  it('Given 추천할 후보가 있어도 When 영업 홈을 연다 Then "먼저 볼 후보" 칸이 없고 후보 목록을 부르지 않으며, 지도 줄까지 나머지 순서는 그대로다', async () => {
+    // PM 결정 2026-11-30: 후보는 후보 화면에서 보고, 영업 홈은 오늘 할 일과 진행 중인 회사에 집중한다.
+    // 그 칸이 거래처 후보 맨 위에 놓이는 것은 OpportunityListPage.top.test.tsx에서 본다.
+    vi.mocked(getOpportunities).mockResolvedValue({
+      data: [
+        { oppId: 'opp-1', title: '가상기공 · 선반 부품', rank: 1, reason: '', isVirtual: true },
+      ],
+      meta: {},
+    } as unknown as Awaited<ReturnType<typeof getOpportunities>>);
     mockedGet.mockResolvedValueOnce(
       reply({
         ...fixtureData,
@@ -1378,13 +1342,11 @@ describe('영업 홈 › 먼저 볼 후보 (#972)', () => {
       }),
     );
     renderPage();
-    const top = await screen.findByTestId('dashboard-top');
-    expect(within(top).getAllByTestId('dashboard-top-card')).toHaveLength(2);
+    await screen.findByTestId('dashboard-today');
     const order = [
       screen.getByTestId('dashboard-today'),
       screen.getByTestId('dashboard-progress-table'),
       screen.getByTestId('dashboard-map-section'),
-      top,
       screen.getByTestId('dashboard-more'),
     ];
     for (let index = 1; index < order.length; index += 1) {
@@ -1392,25 +1354,9 @@ describe('영업 홈 › 먼저 볼 후보 (#972)', () => {
         order[index - 1].compareDocumentPosition(order[index]) & Node.DOCUMENT_POSITION_FOLLOWING,
       ).toBeTruthy();
     }
-  });
-
-  it('후보 목록을 못 읽어도 영업 홈은 오류가 되지 않고 그 칸만 빠진다', async () => {
-    const before = vi.mocked(getOpportunities).mock.calls.length;
-    vi.mocked(getOpportunities).mockRejectedValueOnce(
-      new ApiError(500, {
-        message: '문제',
-        nextAction: '다시',
-        ref: 'r-3',
-        kind: 'INTERNAL_ERROR',
-      }),
-    );
-    mockedGet.mockResolvedValueOnce(reply(fixtureData));
-    renderPage();
-    expect(await screen.findByTestId('dashboard-today')).toBeInTheDocument();
-    await waitFor(() => expect(vi.mocked(getOpportunities).mock.calls.length).toBe(before + 1));
-    expect(screen.queryByTestId('dashboard-top')).not.toBeInTheDocument();
-    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
-    expect(screen.getByTestId('dashboard-more')).toBeInTheDocument();
+    expect(screen.queryByText('먼저 볼 후보')).not.toBeInTheDocument();
+    expect(screen.queryByTestId('list-top')).not.toBeInTheDocument();
+    expect(vi.mocked(getOpportunities)).not.toHaveBeenCalled();
   });
 });
 

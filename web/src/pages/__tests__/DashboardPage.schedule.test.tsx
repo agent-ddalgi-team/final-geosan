@@ -31,16 +31,12 @@ vi.mock('../../api/dealEstimates', async (importOriginal) => ({
 }));
 vi.mock('../../api/dashboard', () => ({ getDashboard: vi.fn() }));
 vi.mock('../../api/dashboardMap', () => ({ getDashboardMap: vi.fn(() => new Promise(() => {})) }));
-vi.mock('../../api/salesAnalysis', () => ({
-  getSalesAnalysis: vi.fn(() => new Promise(() => {})),
-}));
 vi.mock('../../api/menuBadges', async (importOriginal) => ({
   ...(await importOriginal<typeof import('../../api/menuBadges')>()),
   getMenuBadges: vi.fn(() => new Promise(() => {})),
 }));
 vi.mock('../../api/client', async (importOriginal) => ({
   ...(await importOriginal<typeof import('../../api/client')>()),
-  getOpportunities: vi.fn(() => new Promise(() => {})),
   getConfigUi: vi.fn(),
   getOpportunityDetail: vi.fn(),
   postOutcome: vi.fn(),

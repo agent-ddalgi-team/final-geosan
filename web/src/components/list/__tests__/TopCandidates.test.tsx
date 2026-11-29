@@ -1,4 +1,5 @@
-// 영업 홈 "먼저 볼 후보"(#972): 거래처 후보 목록 응답(추천 순 1쪽)의 맨 위 3곳을 카드로 보이고, 못 읽으면 이 칸만 숨는다.
+// 거래처 후보 맨 위 "먼저 볼 후보"(#972 → #1027): 거래처 후보 목록 응답(추천 순 1쪽)의 맨 위 3곳을 카드로 보이고,
+// 못 읽으면 이 칸만 숨는다. #1027(PM 결정 2026-11-30)로 영업 홈에서 거래처 후보 화면 맨 위로 옮겼다.
 // getOpportunities는 가짜로 바꾼 확인이며 실제 서버 연결 확인이 아니다. 회사는 모두 가상이다.
 import { render, screen, waitFor, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
@@ -82,42 +83,41 @@ it('목록 화면의 기본 조건(추천 순 · 관심 기업 빼기) 1쪽을 �
     ]),
   );
   renderBox();
-  const box = await screen.findByTestId('dashboard-top');
+  const box = await screen.findByTestId('list-top');
   expect(within(box).getByRole('heading', { level: 2 })).toHaveTextContent('먼저 볼 후보');
   expect(box).toHaveTextContent('거래처 후보 추천 순 맨 위 3곳');
 
-  const cards = within(box).getAllByTestId('dashboard-top-card');
+  const cards = within(box).getAllByTestId('list-top-card');
   expect(cards).toHaveLength(TOP_COUNT);
-  expect(cards.map((el) => within(el).getByTestId('dashboard-top-number').textContent)).toEqual([
+  expect(cards.map((el) => within(el).getByTestId('list-top-number').textContent)).toEqual([
     '01',
     '02',
     '03',
   ]);
   // 회사 이름은 상세로 가는 링크(주소에 쓸 수 없는 글자는 바꿔 넣는다).
-  const name = within(cards[0]).getByTestId('dashboard-top-name');
+  const name = within(cards[0]).getByTestId('list-top-name');
   expect(name).toHaveTextContent('AF기공(가상)');
   expect(name).toHaveAttribute('href', '/opportunities/opp-a%2F1');
   // 품목 · 확정된 공정, 추천 근거 한 줄, 꼬리표는 1개만(공급망 위치가 거리보다 먼저).
-  expect(within(cards[0]).getByTestId('dashboard-top-sub')).toHaveTextContent(
+  expect(within(cards[0]).getByTestId('list-top-sub')).toHaveTextContent(
     '철제 선반 부품 · 아연도금',
   );
-  expect(within(cards[0]).getByTestId('dashboard-top-reason')).toHaveTextContent(
+  expect(within(cards[0]).getByTestId('list-top-reason')).toHaveTextContent(
     '철제 선반 부품 아연도금 외주. 자료를 받아 보겠다고 했다',
   );
-  expect(within(cards[0]).getAllByTestId('dashboard-top-tag')).toHaveLength(1);
-  expect(within(cards[0]).getByTestId('dashboard-top-tag')).toHaveTextContent(
-    '2·3차 가공 · AI 추정',
-  );
-  expect(within(cards[1]).getByTestId('dashboard-top-sub')).toHaveTextContent(
-    /^컨베이어 체결 부품$/,
-  );
-  expect(within(cards[1]).getByTestId('dashboard-top-tag')).toHaveTextContent('거산에서 14km');
-  expect(within(cards[2]).getByTestId('dashboard-top-tag')).toHaveTextContent('11/24 들어옴');
+  expect(within(cards[0]).getAllByTestId('list-top-tag')).toHaveLength(1);
+  expect(within(cards[0]).getByTestId('list-top-tag')).toHaveTextContent('2·3차 가공 · AI 추정');
+  expect(within(cards[1]).getByTestId('list-top-sub')).toHaveTextContent(/^컨베이어 체결 부품$/);
+  expect(within(cards[1]).getByTestId('list-top-tag')).toHaveTextContent('거산에서 14km');
+  expect(within(cards[2]).getByTestId('list-top-tag')).toHaveTextContent('11/24 들어옴');
   // 가상 회사는 꼬리표와 별도로 "가상 사례" 표시가 붙는다.
-  expect(within(cards[0]).getByTestId('dashboard-top-virtual')).toHaveTextContent('가상 사례');
+  expect(within(cards[0]).getByTestId('list-top-virtual')).toHaveTextContent('가상 사례');
 
-  expect(within(box).getByTestId('dashboard-top-link')).toHaveAttribute('href', '/opportunities');
-  expect(within(box).getByTestId('dashboard-top-link')).toHaveTextContent('후보 모두 보기');
+  // #1027: 이미 거래처 후보 화면이므로 영업 홈에 있을 때의 "후보 모두 보기" 링크는 없다.
+  // 이 칸의 링크는 회사 이름 3개(기업 상세로)뿐이다.
+  expect(within(box).queryByTestId('list-top-link')).not.toBeInTheDocument();
+  expect(within(box).queryByText('후보 모두 보기')).not.toBeInTheDocument();
+  expect(within(box).getAllByRole('link')).toHaveLength(TOP_COUNT);
 
   expect(mockedList).toHaveBeenCalledTimes(1);
   const [page, pageSize, , filters] = mockedList.mock.calls[0];
@@ -131,13 +131,13 @@ it('후보가 3곳보다 적으면 있는 만큼만 보이고 곳 수도 그 수
     reply([card({ oppId: 'opp-a', title: '하나(가상) · 부품', isVirtual: false })]),
   );
   renderBox();
-  const box = await screen.findByTestId('dashboard-top');
-  expect(within(box).getAllByTestId('dashboard-top-card')).toHaveLength(1);
+  const box = await screen.findByTestId('list-top');
+  expect(within(box).getAllByTestId('list-top-card')).toHaveLength(1);
   expect(box).toHaveTextContent('거래처 후보 추천 순 맨 위 1곳');
   // 근거 문장·꼬리표·가상 표시가 없으면 빈 칸을 그리지 않는다.
-  expect(within(box).queryByTestId('dashboard-top-reason')).not.toBeInTheDocument();
-  expect(within(box).queryByTestId('dashboard-top-tag')).not.toBeInTheDocument();
-  expect(within(box).queryByTestId('dashboard-top-virtual')).not.toBeInTheDocument();
+  expect(within(box).queryByTestId('list-top-reason')).not.toBeInTheDocument();
+  expect(within(box).queryByTestId('list-top-tag')).not.toBeInTheDocument();
+  expect(within(box).queryByTestId('list-top-virtual')).not.toBeInTheDocument();
 });
 
 it('목록을 못 읽으면 오류를 띄우지 않고 이 칸만 그리지 않는다', async () => {
@@ -146,7 +146,7 @@ it('목록을 못 읽으면 오류를 띄우지 않고 이 칸만 그리지 않�
   );
   const { container } = renderBox();
   await settled();
-  expect(screen.queryByTestId('dashboard-top')).not.toBeInTheDocument();
+  expect(screen.queryByTestId('list-top')).not.toBeInTheDocument();
   expect(screen.queryByRole('alert')).not.toBeInTheDocument();
   expect(container).toBeEmptyDOMElement();
 });

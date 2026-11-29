@@ -1,9 +1,12 @@
-// 영업 홈 "먼저 볼 후보"(#972 새 디자인, PM 결정 2026-11-27).
+// 거래처 후보 화면 맨 위 "먼저 볼 후보"(#972에서 영업 홈에 생겼고, #1027 PM 결정 2026-11-30으로 이 화면 맨 위로 옮겼다:
+// 후보는 후보 화면에서 보고, 영업 홈은 오늘 할 일과 진행 중인 회사에 집중한다).
 // 거래처 후보 목록이 처음 열릴 때와 같은 조건·정렬(추천 순, 관심으로 고른 회사 빼기)로 목록 응답을 한 번 불러
-// 맨 위 3곳을 카드로 보인다. 목록 화면의 API 함수(getOpportunities)·카드 타입을 그대로 쓰고 새 서버 경로는 없다.
+// 맨 위 3곳을 카드로 보인다. 아래 목록에서 무엇을 고르든(공정·지역·검색·정렬) 이 칸은 늘 같은 3곳이다.
+// 목록 화면의 API 함수(getOpportunities)·카드 타입을 그대로 쓰고 새 서버 경로는 없다.
 //   01  회사 이름(누르면 상세)  /  품목 · 확정된 공정  /  추천 근거 한 줄  /  꼬리표 1개
 // 이 칸은 곁들이는 칸이다(명세 3장): 못 읽거나 후보가 없으면 오류를 띄우지 않고 이 칸만 그리지 않는다.
-// 후보 목록의 오류·빈 상태는 거래처 후보 화면이 보여 준다.
+// 후보 목록의 오류·빈 상태는 바로 아래 목록이 보여 준다.
+// 이미 거래처 후보 화면이므로 영업 홈에 있을 때의 "후보 모두 보기" 링크는 두지 않는다.
 // 가상 회사는 꼬리표 1개와 별도로 "가상 사례" 표시를 늘 붙인다(가상 데이터 표시 규칙).
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
@@ -13,8 +16,8 @@ import {
   candidateSearch,
   cardRows,
   contactBuckets,
-  dashboardTexts as t,
   listFilters,
+  listTop as t,
   supplyTierLabels,
 } from '../../labels/ko';
 import { LIST_PATH } from '../../paths';
@@ -67,7 +70,7 @@ export default function TopCandidates() {
         });
       })
       .catch(() => {
-        // 못 읽으면 이 칸만 숨긴다(위 설명). 값을 지어내지 않고, 영업 홈 전체를 오류로 만들지 않는다.
+        // 못 읽으면 이 칸만 숨긴다(위 설명). 값을 지어내지 않고, 거래처 후보 화면 전체를 오류로 만들지 않는다.
         if (!controller.signal.aborted) setLoaded(null);
       });
     return () => controller.abort();
@@ -77,8 +80,8 @@ export default function TopCandidates() {
 
   return (
     <section
-      aria-labelledby="dashboard-top-title"
-      data-testid="dashboard-top"
+      aria-labelledby="list-top-title"
+      data-testid="list-top"
       style={{
         display: 'grid',
         gap: 14,
@@ -89,22 +92,17 @@ export default function TopCandidates() {
         border: `1px solid ${colors.borderSecondary}`,
         borderRadius: radius.card,
         padding: spacing.cardPadding,
+        // 바로 아래 목록 칸(조건 줄 + 표)과의 사이. 이 칸이 안 그려지면 사이도 생기지 않는다.
+        marginBottom: spacing.cardGap,
       }}
     >
       <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'baseline', gap: 8 }}>
-        <h2 id="dashboard-top-title" style={{ fontSize: typography.fontSizeCardTitle, margin: 0 }}>
-          {t.topTitle}
+        <h2 id="list-top-title" style={{ fontSize: typography.fontSizeCardTitle, margin: 0 }}>
+          {t.title}
         </h2>
         <span style={{ color: homePalette.muted, fontSize: typography.fontSizeSecondary }}>
-          {t.topHint(loaded.items.length)}
+          {t.hint(loaded.items.length)}
         </span>
-        <Link
-          to={LIST_PATH}
-          data-testid="dashboard-top-link"
-          style={{ marginLeft: 'auto', fontSize: typography.fontSizeSecondary }}
-        >
-          {t.topLink}
-        </Link>
       </div>
       <ol
         style={{
@@ -128,7 +126,7 @@ export default function TopCandidates() {
           return (
             <li
               key={card.oppId}
-              data-testid="dashboard-top-card"
+              data-testid="list-top-card"
               style={{
                 display: 'grid',
                 gap: 6,
@@ -141,7 +139,7 @@ export default function TopCandidates() {
               }}
             >
               <span
-                data-testid="dashboard-top-number"
+                data-testid="list-top-number"
                 aria-hidden="true"
                 style={{
                   fontSize: typography.fontSizeSecondary,
@@ -152,25 +150,25 @@ export default function TopCandidates() {
                   padding: '2px 8px',
                 }}
               >
-                {t.topNumber(index + 1)}
+                {t.number(index + 1)}
               </span>
               <span style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 6 }}>
                 <Link
                   to={`${LIST_PATH}/${encodeURIComponent(card.oppId)}`}
-                  data-testid="dashboard-top-name"
+                  data-testid="list-top-name"
                   style={{ fontWeight: 600, color: colors.text, overflowWrap: 'anywhere' }}
                 >
                   {company}
                 </Link>
                 {card.isVirtual ? (
-                  <StatusTag tone="wait" data-testid="dashboard-top-virtual">
+                  <StatusTag tone="wait" data-testid="list-top-virtual">
                     {cardRows.virtualTag}
                   </StatusTag>
                 ) : null}
               </span>
               {sub ? (
                 <span
-                  data-testid="dashboard-top-sub"
+                  data-testid="list-top-sub"
                   style={{ color: homePalette.muted, fontSize: typography.fontSizeSecondary }}
                 >
                   {sub}
@@ -178,7 +176,7 @@ export default function TopCandidates() {
               ) : null}
               {card.reason.trim() ? (
                 <p
-                  data-testid="dashboard-top-reason"
+                  data-testid="list-top-reason"
                   title={card.reason}
                   style={{
                     margin: 0,
@@ -195,7 +193,7 @@ export default function TopCandidates() {
                 </p>
               ) : null}
               {tag ? (
-                <StatusTag tone="ask" data-testid="dashboard-top-tag">
+                <StatusTag tone="ask" data-testid="list-top-tag">
                   {tag}
                 </StatusTag>
               ) : null}
