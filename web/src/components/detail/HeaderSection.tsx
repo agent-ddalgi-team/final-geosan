@@ -3,7 +3,8 @@
 //   이름 줄   — 회사 이름을 크게 굵게(h1) + 꼬리표(분류 · 점수 · 조사 상태 · 가상 · 대응 · 담당), 오른쪽에 [관심] · [다시 조사] · 보고서 ↗
 //   품목 줄   — 이름 아래 작은 글 "품목 탄소강·합금강 육각볼트·스터드 전기아연도금"
 //   요약 줄   — 산업 · 공정 · 소재 · 위치 · 홈페이지(`DetailSummaryRow.tsx`, 페이지가 넣는다)
-//   담당자 의견 — 요약 줄 아래 오른쪽 끝(`OpinionArea` variant="box", 페이지가 넣는다)
+//   담당자 의견 — [관심] · [다시 조사] 바로 아래 오른쪽 끝(`OpinionArea` variant="box", 페이지가 넣는다).
+//                #1020(PM 결정 2026-11-29 캔버스 "7-수정안 2")으로 요약 줄 아래에서 올라왔다.
 // 전에는 서버 제목 "회사 이름 · 품목"이 공통 틀의 h1 한 줄이라 이름이 품목에 묻혔다. 목록 줄과 같은 도우미(`splitTitle`)로
 // 이름과 품목을 나눈다. 나눌 수 없는 제목이면 전체를 이름으로 보이고 품목 줄은 그리지 않는다.
 // [기록 남기기 ↓](#691, 이동만)는 기록 칸이 본문 아래에 있는 화면(좁은 기기)에서만 그린다. 넓은 화면은 영업 코치 칸이
@@ -256,36 +257,46 @@ export default function HeaderSection({
             </div>
           ) : null}
         </div>
+        {/* 오른쪽 칸: 단추 줄, 그 바로 아래 담당자 의견(#1020). */}
         <div
-          data-testid="detail-actions"
-          style={{
-            display: 'flex',
-            flexWrap: 'wrap',
-            justifyContent: 'flex-end',
-            alignItems: 'flex-start',
-            gap: 8,
-            marginLeft: 'auto',
-          }}
+          data-testid="detail-actions-column"
+          style={{ display: 'grid', justifyItems: 'end', gap: 8, marginLeft: 'auto' }}
         >
-          {onGoRecord ? (
-            <Button type="primary" onClick={onGoRecord} data-testid="detail-go-record-button">
-              {recordsArea.goRecord} <span aria-hidden="true">↓</span>
-            </Button>
+          <div
+            data-testid="detail-actions"
+            style={{
+              display: 'flex',
+              flexWrap: 'wrap',
+              justifyContent: 'flex-end',
+              alignItems: 'flex-start',
+              gap: 8,
+            }}
+          >
+            {onGoRecord ? (
+              <Button type="primary" onClick={onGoRecord} data-testid="detail-go-record-button">
+                {recordsArea.goRecord} <span aria-hidden="true">↓</span>
+              </Button>
+            ) : null}
+            <BookmarkButton
+              oppId={oppId}
+              bookmark={bookmark}
+              onChanged={onBookmarkChanged}
+              hideStaffHint
+            />
+            <HomepageControls
+              oppId={oppId}
+              onReload={onReload}
+              suggestDays={suggestDays}
+              hideStaffHint
+              hideSpend
+            />
+            {reportLink}
+          </div>
+          {opinion ? (
+            <div data-testid="detail-opinion-line" style={{ display: 'grid', justifyItems: 'end' }}>
+              {opinion}
+            </div>
           ) : null}
-          <BookmarkButton
-            oppId={oppId}
-            bookmark={bookmark}
-            onChanged={onBookmarkChanged}
-            hideStaffHint
-          />
-          <HomepageControls
-            oppId={oppId}
-            onReload={onReload}
-            suggestDays={suggestDays}
-            hideStaffHint
-            hideSpend
-          />
-          {reportLink}
         </div>
       </div>
       {!canRecord ? (
@@ -302,11 +313,6 @@ export default function HeaderSection({
         </span>
       ) : null}
       {summary}
-      {opinion ? (
-        <div data-testid="detail-opinion-line" style={{ display: 'grid', justifyItems: 'end' }}>
-          {opinion}
-        </div>
-      ) : null}
     </div>
   );
 }
