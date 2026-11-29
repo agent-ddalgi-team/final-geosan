@@ -820,7 +820,7 @@ describe('OpportunityCard 관심 기업 줄 (#972)', () => {
       ...changes,
     });
 
-    it('Given 의견 영업 대상 · 접촉 · 수요 확인 When 관심 기업 줄 Then 이름 옆 보라 "진행 중", 적합도 · 점수 자리에 단계 칸(접촉이 지금), 아래 "세부 · 수요 확인"', () => {
+    it('Given 의견 영업 대상 · 접촉 · 수요 확인 When 관심 기업 줄 Then 이름 옆 보라 "진행 중", 적합도 · 점수 자리에 단계 칸(접촉이 지금), 아래 "└ 수요 확인"', () => {
       const { row, cells } = renderRow(worth(), true, 'bookmark');
       const [company, reason, actions] = cells;
       // 1칸: 회사 이름 옆 보라 꼬리표. 링크 글자는 회사 이름 그대로다.
@@ -852,7 +852,9 @@ describe('OpportunityCard 관심 기업 줄 (#972)', () => {
       expect(within(scoreLine).getByRole('button', { name: '관심' })).toBeInTheDocument();
       // 단계 칸 아래 세부 단계 한 줄 → 의견 고르기.
       const sub = within(actions).getByTestId('card-sub-step');
-      expect(sub).toHaveTextContent(/^세부 · 수요 확인$/);
+      // (바뀜 #1028) 예전 기대: "세부 · 수요 확인". 이제 "└ 수요 확인", 읽어 주는 이름은 "세부 단계 수요 확인".
+      expect(sub).toHaveTextContent(/^└ 수요 확인$/);
+      expect(sub).toHaveAttribute('aria-label', '세부 단계 수요 확인');
       expect(comesBefore(steps, sub)).toBe(true);
       expect(comesBefore(sub, within(actions).getByTestId('opinion-select'))).toBe(true);
       // 가운데 칸에는 영업 단계 꼬리표가 없다.
@@ -1037,7 +1039,9 @@ describe('OpportunityCard 관심 기업 줄 (#972)', () => {
       );
       const box = within(cells[2]).getByRole('group', { name: listTable.contactBoxLabel });
       expect(box).toHaveAttribute('data-testid', 'card-contact-box');
-      expect(box).toHaveStyle({ background: accent.soft });
+      // (바뀜 #1028, PM 결정 2026-11-30 캔버스 "4-수정안 4" A안) 예전 기대(#976): 연보라 바탕 칸.
+      // 이제 바탕 없이 글만 오른쪽에 둔다.
+      expect(box.style.background).toBe('');
       expect(within(box).getByTestId('card-contact-summary')).toHaveTextContent(
         /^접촉 2회 \(전화 1 · 메일 1\) · 마지막 접촉 11\/25$/,
       );

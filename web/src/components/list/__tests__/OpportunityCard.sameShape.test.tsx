@@ -10,7 +10,7 @@ import { getOpportunityDetail, postOpinion, putBookmark } from '../../../api/cli
 import type { OpportunityCard as CardData, OpportunityDetail } from '../../../api/types';
 import { FrameContext } from '../../frame/FrameContext';
 import { listTable } from '../../../labels/ko';
-import { accent, opinionNudge } from '../../../theme/tokens';
+import { opinionNudge } from '../../../theme/tokens';
 import detailFixture from '../../../test/fixtures/opportunity-detail-apjeong.json';
 import listFixture from '../../../test/fixtures/opportunities-apjeong.json';
 
@@ -351,12 +351,14 @@ describe('관심 기업 줄은 거래처 후보 줄과 같은 모양이다 (#100
         'aria-pressed',
         'true',
       );
-      // 단계 칸 아래: 연보라 칸(접촉 요약 · 다음 일정) → 의견 고르기. 세부 단계가 없는 회사라 세부 줄은 없다.
+      // 단계 칸 아래: 접촉 요약 · 다음 일정(바탕 없음, #1028) → 의견 고르기. 세부 단계가 없는 회사라 세부 줄은 없다.
       const stage = steps;
       expect(within(actions).queryByTestId('card-sub-step')).not.toBeInTheDocument();
       const box = within(actions).getByRole('group', { name: listTable.contactBoxLabel });
       expect(box).toHaveAttribute('data-testid', 'card-contact-box');
-      expect(box).toHaveStyle({ background: accent.soft });
+      // (바뀜 #1028, PM 결정 2026-11-30 캔버스 "4-수정안 4" A안) 예전 기대(#976): 연보라 바탕 칸.
+      // 이제 바탕 없이 글만 오른쪽에 둔다.
+      expect(box.style.background).toBe('');
       expect(within(box).getByTestId('card-contact-summary')).toHaveTextContent(
         /^접촉 3회 \(전화 2 · 메일 1\) · 마지막 접촉 11\/25$/,
       );
