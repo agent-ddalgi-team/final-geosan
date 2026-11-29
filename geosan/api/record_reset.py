@@ -22,10 +22,17 @@ from geosan.opportunity.models import Customer, Opportunity, RelationHistory
 from geosan.opportunity.source_models import CandidateJudgment
 from geosan.questions.models import ConfirmationQuestion
 from geosan.records.models import (
+    AnalysisFeedback,
     Bookmark,
+    ContactPerson,
+    ContactReveal,
+    DayMemo,
+    LearnedFact,
+    MemoFact,
     Note,
     Outcome,
     OutcomeAnswer,
+    PreferenceApproval,
     ReviewCheck,
     ReviewOpinion,
 )
@@ -35,12 +42,21 @@ SYSTEM = "system"
 
 # 지우는 순서: 다른 표가 가리키는 표(접촉 결과)보다 그 답을 먼저 지운다.
 CLEARED = (
+    # #1012: 알아낸 것 표 두 개는 아래 접촉·메모를 근거로 가리키므로 함께 지운다(계약 C8).
+    ("알아낸 것 올리기 결정", LearnedFact),
+    ("메모에서 올린 글", MemoFact),
     ("영업 메모·남긴 피드백·다음 통화 준비", Note),
     ("꼬리 질문 답", OutcomeAnswer),
     ("접촉 결과", Outcome),
     ("관심 표시", Bookmark),
     ("검토 확인", ReviewCheck),
     ("담당자 의견", ReviewOpinion),
+    # #1012(PM 결정 2026-11-29): 11/16 뒤에 생긴 기록 표. 열람 기록을 연락처보다 먼저 지운다.
+    ("연락처 열람 기록", ContactReveal),
+    ("상대 담당자 연락처", ContactPerson),
+    ("달력 메모", DayMemo),
+    ("영업 분석 피드백", AnalysisFeedback),
+    ("담당자 선호 승인", PreferenceApproval),
     ("거래 관계 입력 이력", RelationHistory),
     ("외부 전송 기록(AI 사용액)", TransferLog),
     ("접속 기록", AccessSession),
