@@ -310,3 +310,41 @@ class DayMemo(CommonColumns, Base):
     staff_key: Mapped[str] = mapped_column(String(64), nullable=False)
     deleted_at: Mapped[datetime | None] = mapped_column(UtcDateTime)
     deleted_by: Mapped[str | None] = mapped_column(String(64))
+
+
+# 예상 거래 금액의 범위(계약 C1 `/opportunities/{oppId}/deal-estimates` 요청 칸). 입력 실수를
+# 걸러 내는 칸 한도이지 판단 기준이 아니다. 금액은 만 원, 단가는 원.
+DEAL_AMOUNT_MAX_MANWON = 9_999_999
+DEAL_UNIT_PRICE_MAX_WON = 999_999_999
+DEAL_BASIS_NOTE_MAX_LENGTH = 60
+
+
+class DealEstimate(CommonColumns, Base):
+    """담당자가 기업 상세 [예상 거래]에 직접 적은 추정 금액(#1025, 계약 C6, PM 결정 2026-11-30).
+
+    덧붙이기만 한다(값 수정 없음). 원가·단가는 그때마다 달라지므로 고칠 때도 새 행을 더해 날짜와
+    함께 남긴다. 지우지 않은 마지막 행이 현재 값이고 앞의 행은 지난 값이다. 잘못 적은 행은 지우지
+    않고 deleted_at·deleted_by를 채워 숨긴다.
+
+    프로그램은 단가·견적 금액을 정해 주지 않는다(CON-23). 담당자가 적은 값에 빼기(이익)와 성사율
+    곱하기(기대값)만 한다. 거산 내부 숫자라 외부 AI·검색·엑셀·회사별 보고서·질문 목록·사례 파일·
+    MCP 도구·로그로 내보내지 않는다. 점수·분류·순위·영업 단계 계산에 쓰지 않는다.
+    """
+
+    __tablename__ = "rec_deal_estimate"
+
+    estimate_id: Mapped[str] = mapped_column(String(40), primary_key=True)
+    opp_id: Mapped[str] = mapped_column(
+        String(40), ForeignKey("opp_opportunity.opp_id"), nullable=False, index=True
+    )
+    # 예상 연 매출(만 원). 꼭 적는다.
+    revenue_manwon: Mapped[int] = mapped_column(Integer, nullable=False)
+    # 예상 원가(만 원). 모르면 비운다 — 비우면 이익을 계산하지 않는다.
+    cost_manwon: Mapped[int | None] = mapped_column(Integer)
+    # 그때 기준 단가(원)와 단위(C0 dealPriceUnit). 둘은 함께 있거나 함께 없다.
+    unit_price_won: Mapped[int | None] = mapped_column(Integer)
+    unit_price_unit: Mapped[str | None] = mapped_column(String(16))
+    basis_note: Mapped[str | None] = mapped_column(String(DEAL_BASIS_NOTE_MAX_LENGTH))
+    staff_key: Mapped[str] = mapped_column(String(64), nullable=False)
+    deleted_at: Mapped[datetime | None] = mapped_column(UtcDateTime)
+    deleted_by: Mapped[str | None] = mapped_column(String(64))

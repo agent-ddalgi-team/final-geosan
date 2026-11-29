@@ -210,6 +210,7 @@ def create_app(*, ingest_runner: Callable[[str], None] | None = None) -> FastAPI
         contacts,
         dashboard,
         day_memos,
+        deal_estimates,
         existing_customers,
         export,
         homepage,
@@ -251,6 +252,7 @@ def create_app(*, ingest_runner: Callable[[str], None] | None = None) -> FastAPI
         company_info.router,
         contacts.router,
         day_memos.router,
+        deal_estimates.router,
         learned_facts.router,
         memo_facts.router,
     ):

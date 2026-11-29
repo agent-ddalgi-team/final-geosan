@@ -29,9 +29,10 @@ VIEWER = {"X-Staff-Key": "viewer"}
 START = datetime(2026, 11, 5, 1, 0, tzinfo=UTC)
 DAY = "2026-11-05"
 BEFORE = "rec_020"
-HEAD = "rec_023"
-# 날짜 메모(rec_021) 뒤의 이전 파일이 더한 표. 최신으로 올리면 같이 생긴다(#997 rec_022·rec_023).
-LATER_TABLES = {"rec_learned_fact", "rec_memo_fact"}
+HEAD = "rec_024"
+# 날짜 메모(rec_021) 뒤의 이전 파일이 더한 표. 최신으로 올리면 같이 생긴다
+# (#997 rec_022·rec_023, #1025 rec_024).
+LATER_TABLES = {"rec_learned_fact", "rec_memo_fact", "rec_deal_estimate"}
 
 
 @pytest.fixture

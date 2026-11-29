@@ -31,9 +31,10 @@ save = questions.save
 
 QUESTIONS_FILE = "examples/sales-questions.yaml"
 BEFORE = "rec_021"
-HEAD = "rec_023"
-# 이 표(rec_022) 뒤의 이전 파일이 더한 표. 최신으로 올리면 같이 생긴다(#997 2단계 rec_023).
-LATER_TABLES = {"rec_memo_fact"}
+HEAD = "rec_024"
+# 이 표(rec_022) 뒤의 이전 파일이 더한 표. 최신으로 올리면 같이 생긴다
+# (#997 2단계 rec_023, #1025 rec_024).
+LATER_TABLES = {"rec_memo_fact", "rec_deal_estimate"}
 OUTSOURCED = ("PLATING_NOW", "OUTSOURCED")
 IN_HOUSE = ("PLATING_NOW", "IN_HOUSE")
 
