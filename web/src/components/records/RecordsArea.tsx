@@ -329,6 +329,10 @@ export default function RecordsArea({
   const [adviceKeep, setAdviceKeep] = useState<string[]>([]);
   // (#750) [고치기]로 양식을 연 뒤 저장해도 코치가 준 다음 통화 준비를 남긴다.
   const [nextCallKeep, setNextCallKeep] = useState<string[]>([]);
+  // (#1011, #1004 후속) [고치기]로 양식을 연 뒤 저장해도 확인 화면의 일정 내용(고쳐 쓴 글 > 영업 코치가 메모에서 읽은 문장)을
+  // 이어 쓴다. 그때 고른 "다음 할 일" 보기와 함께 기억하고, 양식에서 할 일을 다른 보기로 바꾸면 쓰지 않는다(할 일 이름으로 저장).
+  // 쓸 수 있는 글만 기억한다: 빈 글 · 할 일 이름과 같은 글 · 상한을 넘는 글 · 연락처가 든 글은 기억하지 않는다.
+  const [nextNoteKeep, setNextNoteKeep] = useState<{ note: string; actionId: string } | null>(null);
   // 제외한 회사에 [이대로 저장]을 눌러 "영업 대상으로 되돌릴까요?"를 묻는 동안 기다리는 코치 저장(#697).
   const [pendingCoach, setPendingCoach] = useState<CoachSelection | null>(null);
   // #985: 영업 코치를 지금 쓸 수 없을 때(한도 · 스위치 꺼짐) 서버가 준 안내. 있으면 직접 고르는 양식을 연다.
@@ -576,6 +580,7 @@ export default function RecordsArea({
     setAiFilled(null);
     setAdviceKeep([]);
     setNextCallKeep([]);
+    setNextNoteKeep(null);
     setPendingCoach(null);
     setPendingAbsent(false);
     setAskMemoKind(false);
@@ -611,6 +616,16 @@ export default function RecordsArea({
   const nextAction = questions ? nextActionPick(questions, shownQuestions, picked) : null;
   const plannedDate = nextAction && !closing ? nextDate : '';
   const plannedDatePast = plannedDate !== '' && plannedDate < todayKst();
+  // (#1011) [고치기]로 넘어온 일정 내용: 지금 고른 다음 할 일이 확인 화면에서 고른 것과 같을 때만 쓴다.
+  const keptNote =
+    nextAction &&
+    !closing &&
+    nextNoteKeep &&
+    picked[nextAction.questionId] === nextNoteKeep.actionId
+      ? nextNoteKeep.note
+      : null;
+  // 이번 저장으로 잡힐 일정의 내용: 이어 온 글이 있으면 그 글, 없으면 고른 할 일의 쉬운 말.
+  const plannedNote = nextAction ? (keptNote ?? nextAction.label) : '';
 
   /**
    * 접촉 저장. 제외한 회사면 먼저 한 번 묻고(#697), 답(`restore`)을 받은 뒤에 저장한다.
@@ -671,11 +686,12 @@ export default function RecordsArea({
       // "AI 판단이 맞았나"는 더 묻지 않는다(#740, PM 결정 2026-11-14). 서버의 그 칸은 그대로 두고 요청에 싣지 않는다.
       ...(answers.length > 0 ? { answers } : {}),
       ...(memo ? { memo } : {}),
-      // 날짜를 넣었으면 새 일정(날짜 + 고른 할 일의 쉬운 말), 안 넣었으면 있던 일정을 그대로 싣는다.
+      // 날짜를 넣었으면 새 일정(날짜 + 내용), 안 넣었으면 있던 일정을 그대로 싣는다. 내용은 고른 할 일의 쉬운 말이다.
       // 성사·거절로 끝나는 저장이면 있던 일정은 싣지 않는다(서버가 비운다, #719).
       // 일정 날짜나 그 뒤에 연락했으면 그 일정도 싣지 않는다: 놓친 일정이 아니다(#733).
+      // (#1011) [고치기]로 넘어온 양식이고 할 일을 바꾸지 않았으면 내용은 확인 화면의 글이다.
       ...(nextAction && plannedDate !== ''
-        ? { nextScheduleAt: plannedDate, nextScheduleNote: nextAction.label }
+        ? { nextScheduleAt: plannedDate, nextScheduleNote: plannedNote }
         : endsSale(status) || pastSchedule()
           ? {}
           : keepSchedule()),
@@ -970,6 +986,23 @@ export default function RecordsArea({
     setAiFilled(selection.aiFilled);
     setAdviceKeep(selection.advice);
     setNextCallKeep(selection.nextCall);
+    // (#1011) 확인 화면의 일정 내용을 이어 준다. 양식에는 내용 칸이 없으므로 쓸 수 있는 글만 기억한다
+    // (확인 화면은 상한을 넘거나 연락처가 든 글의 [이대로 저장]을 막지만 [고치기]는 막지 않는다).
+    const action = questions
+      ? nextActionPick(questions, questions.questions, selection.single)
+      : null;
+    const actionId = action ? selection.single[action.questionId] : undefined;
+    const note = selection.nextNote;
+    setNextNoteKeep(
+      action &&
+        actionId &&
+        note !== '' &&
+        note !== action.label &&
+        note.length <= noteMax &&
+        findContact(note) === null
+        ? { note, actionId }
+        : null,
+    );
     setCoachResult(null);
     // #985: 처음 모습에 결과 · 날짜 칸이 없으므로 양식을 열 때 채운다. 영업 코치가 정리한 접촉은 "연결됨"이다.
     setResult('REACHED');
@@ -1904,6 +1937,14 @@ export default function RecordsArea({
                 nextDateMin={todayKst()}
                 nextNone={nextNone}
                 onNextNone={setNextNone}
+                // (#1011) [없음]을 눌러 일정을 잡지 않을 때는 보이지 않는다.
+                nextDateNote={
+                  keptNote !== null && !nextNone ? (
+                    <span data-testid="coach-kept-note" style={hintStyle}>
+                      {coachTexts.keptNote(keptNote)}
+                    </span>
+                  ) : null
+                }
                 hideQuestionIds={
                   declineMode && route
                     ? declineChoice === DECLINE_CONTINUE
@@ -1966,7 +2007,7 @@ export default function RecordsArea({
               <span data-testid="records-next-date-preview" aria-live="polite">
                 {salesQuestionTexts.nextDatePreview(
                   formatMonthDay(plannedDate) ?? plannedDate,
-                  nextAction.label,
+                  plannedNote,
                 )}
               </span>
             ) : null}

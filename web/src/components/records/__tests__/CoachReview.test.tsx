@@ -10,6 +10,7 @@ import { postCoach } from '../../../api/coach';
 import type { CoachResult } from '../../../api/coach';
 import { FrameContext } from '../../frame/FrameContext';
 import { quickRecordTexts, salesQuestionTexts } from '../../../labels/ko';
+import { chipOf } from '../../../test/chipOf';
 import { addDays, pickCalendarDate } from '../../../test/pickCalendarDate';
 import {
   QUICK_OUTCOME,
@@ -593,6 +594,202 @@ describe('다. 확인 화면 — 다음 일정의 내용 (#1004)', () => {
     });
     const body = await saveBody(user, box);
     expect(body).toMatchObject({ nextScheduleAt: LATER, nextScheduleNote: marked });
+  });
+});
+
+describe('다. 확인 화면 [고치기] — 일정 내용을 직접 고르는 양식으로 이어 준다 (#1011)', () => {
+  // PM 결정 2026-11-29(#1004 후속): [고치기]로 양식에 넘어가도 확인 화면의 일정 내용(영업 코치 문장 · 고쳐 쓴 글)을 버리지 않는다.
+  // 전에는 [고치기] 뒤 저장하면 일정 내용이 늘 할 일 이름("방문")이었다.
+  const NOTE = '샘플 결과 설명하러 방문';
+  const WITH_NOTE: Partial<CoachResult> = {
+    answers: [{ questionId: 'NEXT_ACTION', answerIds: ['VISIT'], quote: '샘플 결과', fill: 'AI' }],
+    nextSchedule: { actionId: 'VISIT', date: LATER, note: NOTE },
+    missingRequired: ['REACTION'],
+  };
+  /** 확인 화면 "다음" 줄의 [바꾸기]로 칸을 열고 "내용" 입력 칸을 돌려준다. */
+  async function openNote(user: User, box: HTMLElement) {
+    await user.click(within(box).getByTestId('coach-next-change'));
+    return within(within(box).getByTestId('coach-next-editor')).getByRole('textbox', {
+      name: '내용',
+    });
+  }
+  /** [고치기]를 눌러 직접 고르는 양식을 연다. 양식의 "다음 할 일은?" 질문 칸을 돌려준다. */
+  async function edit(user: User, box: HTMLElement) {
+    await user.click(within(box).getByTestId('coach-edit'));
+    expect(screen.queryByTestId('coach-review')).not.toBeInTheDocument();
+    return screen.findByTestId('sales-question-NEXT_ACTION');
+  }
+  /** 양식의 [접촉 기록 저장]을 누르고 n번째 저장 요청 본문을 돌려준다. */
+  async function formSaveBody(user: User, nth = 1) {
+    await user.click(screen.getByTestId('records-contact-save-button'));
+    await waitFor(() => expect(postOutcome).toHaveBeenCalledTimes(nth));
+    return vi.mocked(postOutcome).mock.calls[nth - 1][1];
+  }
+
+  it('Given 영업 코치가 일정 내용 문장을 줌 When [고치기] 뒤 양식에서 저장 Then 날짜 칸 아래에 "일정 내용: …" 줄이 보이고 그 문장이 일정 내용으로 간다', async () => {
+    const user = userEvent.setup();
+    const box = await review(user, WITH_NOTE);
+    const next = await edit(user, box);
+    expect(within(next).getByRole('radio', { name: '방문' })).toBeChecked();
+    // 날짜를 고르는 자리("언제 할까요?") 안, 그 아래 작은 한 줄.
+    const kept = within(within(next).getByTestId('sales-next-date-field')).getByTestId(
+      'coach-kept-note',
+    );
+    expect(kept).toHaveTextContent(
+      /^일정 내용: 샘플 결과 설명하러 방문 \(확인 화면에서 정한 내용\)$/,
+    );
+    // 저장 전 미리 알림도 같은 글을 말한다(전에는 늘 할 일 이름이었다).
+    expect(screen.getByTestId('records-next-date-preview')).toHaveTextContent(
+      `저장하면 다음 일정이 ${formatMonthDay(LATER)} ${NOTE}(으)로 잡힙니다.`,
+    );
+    // 새 입력 칸은 만들지 않는다: 양식의 글 칸은 메모 한 줄뿐이다.
+    expect(within(next).queryByRole('textbox')).not.toBeInTheDocument();
+    const body = await formSaveBody(user);
+    expect(body).toMatchObject({ nextScheduleAt: LATER, nextScheduleNote: NOTE });
+    expect(body.answers).toContainEqual({
+      questionId: 'NEXT_ACTION',
+      answerId: 'VISIT',
+      filledBy: 'AI_CONFIRMED',
+    });
+  });
+
+  it('Given [고치기]로 연 양식 When 다음 할 일을 다른 보기로 바꿈 Then "일정 내용" 줄이 사라지고 새 할 일 이름이 일정 내용으로 간다', async () => {
+    const user = userEvent.setup();
+    const box = await review(user, WITH_NOTE);
+    const next = await edit(user, box);
+    expect(screen.getByTestId('coach-kept-note')).toBeInTheDocument();
+    await user.click(within(next).getByRole('radio', { name: '다시 연락' }));
+    expect(screen.queryByTestId('coach-kept-note')).not.toBeInTheDocument();
+    expect(screen.getByTestId('records-next-date-preview')).toHaveTextContent(
+      `저장하면 다음 일정이 ${formatMonthDay(LATER)} 다시 연락(으)로 잡힙니다.`,
+    );
+    const body = await formSaveBody(user);
+    expect(body).toMatchObject({ nextScheduleAt: LATER, nextScheduleNote: '다시 연락' });
+    expect(body.answers).toContainEqual({
+      questionId: 'NEXT_ACTION',
+      answerId: 'RECONTACT',
+      filledBy: 'AI_CHANGED',
+    });
+  });
+
+  it('Given 다른 보기로 바꿨다가 When 처음 할 일로 되돌림 Then "일정 내용" 줄이 다시 보이고 그 문장으로 저장된다', async () => {
+    const user = userEvent.setup();
+    const box = await review(user, WITH_NOTE);
+    const next = await edit(user, box);
+    await user.click(within(next).getByRole('radio', { name: '견적' }));
+    expect(screen.queryByTestId('coach-kept-note')).not.toBeInTheDocument();
+    await user.click(within(next).getByRole('radio', { name: '방문' }));
+    expect(screen.getByTestId('coach-kept-note')).toHaveTextContent(NOTE);
+    const body = await formSaveBody(user);
+    expect(body).toMatchObject({ nextScheduleAt: LATER, nextScheduleNote: NOTE });
+  });
+
+  it('Given 확인 화면 [바꾸기]에서 내용을 고쳐 씀 When [고치기] 뒤 양식에서 저장 Then 고쳐 쓴 글이 일정 내용으로 간다', async () => {
+    const user = userEvent.setup();
+    const box = await review(user, WITH_NOTE);
+    const input = await openNote(user, box);
+    await user.clear(input);
+    await user.type(input, '샘플 결과 설명 · 두께 요구 다시 확인');
+    await edit(user, box);
+    expect(screen.getByTestId('coach-kept-note')).toHaveTextContent(
+      /^일정 내용: 샘플 결과 설명 · 두께 요구 다시 확인 \(확인 화면에서 정한 내용\)$/,
+    );
+    const body = await formSaveBody(user);
+    expect(body).toMatchObject({
+      nextScheduleAt: LATER,
+      nextScheduleNote: '샘플 결과 설명 · 두께 요구 다시 확인',
+    });
+  });
+
+  it.each([
+    ['문장이 없음', { actionId: 'VISIT', date: LATER, note: null }],
+    ['칸이 없음(옛 서버)', { actionId: 'VISIT', date: LATER }],
+    ['할 일 이름과 같은 글', { actionId: 'VISIT', date: LATER, note: '방문' }],
+  ])(
+    'Given 이어 줄 일정 내용이 없음(%s) When [고치기] 뒤 양식에서 저장 Then 전처럼 줄 없이 할 일 이름이 일정 내용으로 간다',
+    async (_name, nextSchedule) => {
+      const user = userEvent.setup();
+      const box = await review(user, { ...WITH_NOTE, nextSchedule });
+      await edit(user, box);
+      expect(screen.queryByTestId('coach-kept-note')).not.toBeInTheDocument();
+      expect(screen.getByTestId('records-next-date-preview')).toHaveTextContent(
+        `저장하면 다음 일정이 ${formatMonthDay(LATER)} 방문(으)로 잡힙니다.`,
+      );
+      const body = await formSaveBody(user);
+      expect(body).toMatchObject({ nextScheduleAt: LATER, nextScheduleNote: '방문' });
+    },
+  );
+
+  it('Given 확인 화면의 내용에 전화번호가 들어 있음 When [고치기] 뒤 양식에서 저장 Then 그 글은 이어지지 않고 할 일 이름이 일정 내용으로 간다', async () => {
+    const user = userEvent.setup();
+    const box = await review(user, WITH_NOTE);
+    const input = await openNote(user, box);
+    await user.clear(input);
+    // 시험용 가짜 번호다(실제 연락처 아님).
+    await user.type(input, '010-0000-0000으로 전화');
+    expect(within(box).getByTestId('coach-next-note-contact')).toBeInTheDocument();
+    await edit(user, box);
+    expect(screen.queryByTestId('coach-kept-note')).not.toBeInTheDocument();
+    const body = await formSaveBody(user);
+    expect(body).toMatchObject({ nextScheduleAt: LATER, nextScheduleNote: '방문' });
+    expect(JSON.stringify(body)).not.toContain('010-0000-0000');
+  });
+
+  it('Given 확인 화면의 내용이 글자 상한을 넘음 When [고치기] 뒤 양식에서 저장 Then 그 글은 이어지지 않고 할 일 이름이 일정 내용으로 간다', async () => {
+    const user = userEvent.setup();
+    const box = await review(user, WITH_NOTE);
+    const input = await openNote(user, box);
+    fireEvent.change(input, { target: { value: '가'.repeat(DEFAULT_NOTE_MAX_LENGTH + 1) } });
+    expect(within(box).getByTestId('coach-next-note-over')).toBeInTheDocument();
+    await edit(user, box);
+    expect(screen.queryByTestId('coach-kept-note')).not.toBeInTheDocument();
+    const body = await formSaveBody(user);
+    expect(body).toMatchObject({ nextScheduleAt: LATER, nextScheduleNote: '방문' });
+  });
+
+  it('Given 상한에 꼭 맞는 글 When [고치기] 뒤 양식에서 저장 Then 그 글이 그대로 이어진다(상한까지는 쓴다)', async () => {
+    const user = userEvent.setup();
+    const box = await review(user, WITH_NOTE);
+    const input = await openNote(user, box);
+    const fits = '가'.repeat(DEFAULT_NOTE_MAX_LENGTH);
+    fireEvent.change(input, { target: { value: fits } });
+    await edit(user, box);
+    expect(screen.getByTestId('coach-kept-note')).toHaveTextContent(fits);
+    const body = await formSaveBody(user);
+    expect(body.nextScheduleNote).toBe(fits);
+  });
+
+  it('Given [고치기]로 연 양식 When "언제 할까요?"에서 [없음]을 누름 Then "일정 내용" 줄은 보이지 않고 일정 칸을 보내지 않는다', async () => {
+    const user = userEvent.setup();
+    const box = await review(user, WITH_NOTE);
+    await edit(user, box);
+    await user.click(screen.getByTestId('sales-next-quick-none'));
+    expect(screen.queryByTestId('coach-kept-note')).not.toBeInTheDocument();
+    const body = await formSaveBody(user);
+    expect(body).not.toHaveProperty('nextScheduleAt');
+    expect(body).not.toHaveProperty('nextScheduleNote');
+  });
+
+  it('Given [고치기] 양식으로 저장한 뒤 When 다음 접촉을 [직접 고르기] 양식으로 같은 할 일 · 날짜로 저장 Then 앞의 문장이 다시 실리지 않는다', async () => {
+    const user = userEvent.setup();
+    const box = await review(user, WITH_NOTE);
+    await edit(user, box);
+    const first = await formSaveBody(user);
+    expect(first.nextScheduleNote).toBe(NOTE);
+    // 다음 접촉: 영업 코치가 실패해 [직접 고르기]로 양식을 연다(코치 답이 없으므로 이어 줄 글도 없다).
+    vi.mocked(postCoach).mockRejectedValueOnce(new Error('network'));
+    const memo = await screen.findByTestId('records-contact-memo');
+    await waitFor(() => expect(memo).toHaveValue(''));
+    fireEvent.change(memo, { target: { value: '방문 날짜 다시 잡음' } });
+    await user.click(screen.getByTestId('coach-send'));
+    await user.click(await screen.findByTestId('coach-direct'));
+    await user.click(chipOf('records-contact-result', '연결됨'));
+    const next = await screen.findByTestId('sales-question-NEXT_ACTION');
+    await user.click(within(next).getByRole('radio', { name: '방문' }));
+    await pickCalendarDate(user, 'sales-next-quick', LATER);
+    expect(screen.queryByTestId('coach-kept-note')).not.toBeInTheDocument();
+    const second = await formSaveBody(user, 2);
+    expect(second).toMatchObject({ nextScheduleAt: LATER, nextScheduleNote: '방문' });
   });
 });
 

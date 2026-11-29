@@ -2,6 +2,7 @@
 // 문구·보기·갈라지는 조건은 서버의 질문 파일(GET /sales-questions)에서 오고, 답은 코드로만 보낸다.
 // 세부 단계는 서버가 기록에서 계산한다. 화면은 지금 고른 답으로 다음 단계 질문을 미리 펼쳐 보일 뿐이다.
 import { useState } from 'react';
+import type { ReactNode } from 'react';
 import { Button, Typography } from 'antd';
 import type {
   LostReasonCode,
@@ -245,6 +246,8 @@ export interface SalesQuestionFieldsProps {
   /** "언제 할까요?"에서 [없음]을 눌렀는지(#691). onNextNone이 있을 때만 단추가 보인다. */
   nextNone?: boolean;
   onNextNone?: (none: boolean) => void;
+  /** (#1011) "언제 할까요?" 날짜 칸 바로 아래에 덧붙일 작은 한 줄(영업 코치 확인 화면에서 넘어온 일정 내용). */
+  nextDateNote?: ReactNode;
   /** 묶음에서 보이지 않게 할 질문(#691 거절 바로 마무리: 화면이 답을 대신 싣는 질문). 답은 그대로 보낸다. */
   hideQuestionIds?: string[];
   /** 질문별로 보이지 않게 할 보기(#691 "아직 끝 아님"에서는 "끝"을 뺀다). */
@@ -271,6 +274,7 @@ export function SalesQuestionFields({
   nextDateMin,
   nextNone = false,
   onNextNone,
+  nextDateNote = null,
   hideQuestionIds = [],
   hideAnswerIds = {},
   stepLine,
@@ -399,6 +403,7 @@ export function SalesQuestionFields({
                   >
                     {salesQuestionTexts.nextDateHint}
                   </Typography.Text>
+                  {nextDateNote}
                 </div>
               ) : null}
             </div>
