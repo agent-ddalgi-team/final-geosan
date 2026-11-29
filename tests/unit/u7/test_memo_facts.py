@@ -31,7 +31,9 @@ dashboard_env = support.dashboard_env
 record = support.record
 
 BEFORE = "rec_022"
-HEAD = "rec_023"
+HEAD = "rec_024"
+# 이 표(rec_023) 뒤의 이전 파일이 더한 표. 최신으로 올리면 같이 생긴다(#1025 rec_024).
+LATER_TABLES = {"rec_deal_estimate"}
 MEMO = "내년 1월부터 니켈도금 물량이 생긴다고 함. 지금 업체는 납기가 늦어 불만"
 LINE_MEMO = "설비를 한 대 더 들일 계획이라고 함"
 FACT = "내년 1월부터 니켈도금 물량이 생김"
@@ -492,7 +494,7 @@ def test_migration_adds_the_table_and_can_be_undone_and_redone(tmp_path: Path) -
     before = _tables(db)
     assert "rec_memo_fact" not in before
     assert upgrade_to_head(db) == [HEAD]
-    assert _tables(db) == before | {"rec_memo_fact"}
+    assert _tables(db) == before | {"rec_memo_fact"} | LATER_TABLES
     assert _columns(db, "rec_memo_fact") == {
         "fact_row_id",
         "fact_key",
@@ -514,4 +516,4 @@ def test_migration_adds_the_table_and_can_be_undone_and_redone(tmp_path: Path) -
     assert upgrade_to_head(db) == [HEAD]
     assert upgrade_to_head(db) == [HEAD]  # 다시 올려도 그대로
     assert current_revisions(db) == [HEAD]
-    assert _tables(db) == before | {"rec_memo_fact"}
+    assert _tables(db) == before | {"rec_memo_fact"} | LATER_TABLES

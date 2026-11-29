@@ -10,6 +10,9 @@ import { FrameContext } from '../../components/frame/FrameContext';
 import { factoryProfileLabels } from '../../labels/ko';
 import listFixture from '../../test/fixtures/opportunities-apjeong.json';
 
+// 맨 위 "먼저 볼 후보"(#1027)는 목록과 따로 같은 요청 함수로 한 번 더 불러온다. 이 파일은 목록 요청의 횟수·순서를 보므로
+// 그 칸은 비워 두고, 그 칸이 이 화면에 놓이는 것은 OpportunityListPage.top.test.tsx에서 진짜 부품으로 따로 본다.
+vi.mock('../../components/list/TopCandidates', () => ({ default: () => null }));
 vi.mock('../../api/client', async (importOriginal) => ({
   ...(await importOriginal<typeof import('../../api/client')>()),
   getOpportunities: vi.fn(),

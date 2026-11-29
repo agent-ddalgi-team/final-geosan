@@ -42,7 +42,15 @@ PROCESSES = {
     "CHROMATE": "크로메이트",
 }
 INDUSTRIES = ["자동차 부품", "반도체 장비", "밸브·유체기기"]
-LIST_NAMES = ["find_companies", "company_records", "similar_won", "similar_lost", "past_analyses"]
+# (바뀜 #1022) 예전 기대: past_analyses까지 5개. 회사 공시 재무 도구를 더했다.
+LIST_NAMES = [
+    "find_companies",
+    "company_records",
+    "similar_won",
+    "similar_lost",
+    "past_analyses",
+    "company_financials",
+]
 
 
 def write(tmp_path, text, name="기존고객_20261126.csv", encoding="utf-8"):

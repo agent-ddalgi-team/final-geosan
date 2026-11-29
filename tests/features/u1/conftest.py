@@ -9,6 +9,7 @@ from tests.steps.u1.steps_brochure import *  # noqa: F403
 from tests.steps.u1.steps_capability import *  # noqa: F403
 from tests.steps.u1.steps_customer_relation import *  # noqa: F403
 from tests.steps.u1.steps_engine import *  # noqa: F403
+from tests.steps.u1.steps_financial_details import *  # noqa: F403
 from tests.steps.u1.steps_opinion import *  # noqa: F403
 from tests.steps.u1.steps_opportunity import *  # noqa: F403
 from tests.steps.u1.steps_requirements import *  # noqa: F403

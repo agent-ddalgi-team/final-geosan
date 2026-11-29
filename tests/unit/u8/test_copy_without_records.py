@@ -29,6 +29,7 @@ from geosan.records.models import (
     ContactPerson,
     ContactReveal,
     DayMemo,
+    DealEstimate,
     LearnedFact,
     MemoFact,
     Note,
@@ -283,6 +284,46 @@ def test_copy_clears_the_record_tables_added_after_the_command(recorded, tmp_pat
         "담당자 선호 승인",
     ):
         assert f"{label}: 1건" in result.output, label
+
+
+def test_copy_clears_deal_estimates_too(recorded, tmp_path):
+    """Given 담당자가 적은 예상 거래 금액(가상) 두 줄(한 줄은 지운 줄)이 있는 DB
+    / When copy-without-records / Then 사본에서는 금액 표가 0행이고 건수가 출력되며 원본은 그대로다
+    (#1025 — 이 PC에서 시험으로 적은 금액이 배포 서버로 넘어가지 않게)."""
+    source = recorded["db"]
+    now = utcnow()
+    common = {"created_by": "park-lee", "is_virtual": True, "staff_key": "park-lee"}
+    with session_scope(source) as session:
+        session.add(
+            DealEstimate(
+                estimate_id=new_id("deal"),
+                opp_id=recorded["free"],
+                revenue_manwon=8000,
+                cost_manwon=6400,
+                **common,
+            )
+        )
+        session.add(
+            DealEstimate(
+                estimate_id=new_id("deal"),
+                opp_id=recorded["free"],
+                revenue_manwon=80000,
+                deleted_at=now,
+                deleted_by="park-lee",
+                **common,
+            )
+        )
+
+    def count(path):
+        with session_scope(path) as session:
+            return session.scalar(select(func.count()).select_from(DealEstimate))
+
+    assert count(source) == 2
+    target = tmp_path / "deploy.db"
+    result = runner.invoke(app, ["copy-without-records", "--to", str(target)])
+    assert result.exit_code == 0, result.output
+    assert (count(target), count(source)) == (0, 2)
+    assert "예상 거래 금액: 2건" in result.output
 
 
 def test_copy_resets_call_signal_relation_and_reply(recorded, tmp_path, monkeypatch):

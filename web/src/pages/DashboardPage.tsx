@@ -5,9 +5,10 @@
 //   → 진행 중인 회사 카드(폭 전체): 제목 바로 옆 작은 영업 단계 칸 묶음(미접촉 → 접촉 → 견적·샘플 → 성사 ┊ 보류,
 //     누르면 표가 그 단계로 걸러진다) + 표(단계 · 담당 · 마지막 접촉 · 다음 일정 — 다음 일정 칸에서 바로 일정을 잡고 바꾼다)
 //   → 이번 주 방문·연락(오늘부터 7일 + 보고서 · 거리 화살표) | 지도(위) + 같이 들를 곳(아래)
-//   → 먼저 볼 후보 3곳(거래처 후보 목록 추천 순 맨 위. 못 읽으면 이 칸만 숨김)
-//   → 월별 접촉 추세(영업 분석과 같은 응답·같은 그림, 높이는 절반쯤. 못 읽으면 이 칸만 숨김)
 //   → 더 보기(접힘: 관심 기업 건수 · 최근 내 기록).
+// #1027(PM 결정 2026-11-30): 지도 줄 아래에 있던 "먼저 볼 후보"는 거래처 후보 화면 맨 위로 옮기고,
+// 맨 아래 "월별 접촉 추세"는 영업 홈에서 뺐다(영업 분석의 월별 추세는 그대로).
+// 후보는 후보 화면에서 보고, 영업 홈은 오늘 할 일과 진행 중인 회사에 집중한다.
 // 한 달 달력은 왼쪽 메뉴 아래로 옮겨 모든 화면에서 보인다(SideCalendar). 영업 홈이 읽은 일정을 그 달력에 알려
 // 같은 요청을 두 번 보내지 않는다. 좁은 기기(메뉴가 접혀 달력이 없음)에서만 본문 맨 아래에 달력을 그린다.
 // #984: 오늘 날짜의 달력 메모는 `GET /day-memos?from=오늘&to=오늘`로 따로 읽어 오늘 할 일 칸에 한 줄씩 보인다
@@ -18,7 +19,10 @@
 // 숫자는 서버의 집계 `GET /dashboard`(계약 C1 v3, #216·#356)에서 온다. 관심으로 고른 회사만 센다.
 // 공정·산업군 막대는 영업 분석 화면으로 옮겼다(#679, PM 결정 2026-11-13).
 // 검색은 /opportunities?q=이름 으로 이동한다(계약: 검색은 목록의 q 조건).
-import { useCallback, useEffect, useState } from 'react';
+// #1025(PM 결정 2026-11-30): 진행 중인 회사 카드 바로 위에 영업 실적 숫자 네 칸(이번 달 새 영업기회 · 진행 중 예상 매출 ·
+// 기대 매출 · 기대 이익), 표 맨 오른쪽에 "예상 연 매출" 열. 둘은 `GET /deal-numbers`를 한 번 읽어 함께 쓴다.
+// 곁들이는 값이라 못 읽으면 그 칸 · 그 열만 그리지 않고 나머지는 그대로다. 금액을 적거나 일정을 바꾸면 다시 읽는다.
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import type { FormEvent } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Button, Input } from 'antd';
@@ -28,13 +32,13 @@ import type { Meta } from '../api/types';
 import type { ProgressBandKey, TodayCheckRow } from '../api/dashboardTypes';
 import type { DashboardMap as DashboardMapData } from '../api/dashboardMapTypes';
 import CountCards from '../components/dashboard/CountCards';
+import DealTiles from '../components/dashboard/DealTiles';
+import { estimatesByOpp, useDealNumbers } from '../components/dashboard/useDealNumbers';
 import MemoCalendar from '../components/schedule/MemoCalendar';
 import TodayMemoLines from '../components/schedule/TodayMemoLines';
 import { useDayMemos } from '../components/schedule/useDayMemos';
 import ProgressTable from '../components/dashboard/ProgressTable';
 import StageChips, { hasEnteredTag } from '../components/dashboard/StageChips';
-import HomeTrend from '../components/dashboard/HomeTrend';
-import TopCandidates from '../components/dashboard/TopCandidates';
 import DashboardMapSection from '../components/dashboard/DashboardMapSection';
 import VisitPrep, { PREP_DAYS, prepItems } from '../components/dashboard/VisitPrep';
 import RecentActivityList from '../components/dashboard/RecentActivityList';
@@ -150,6 +154,11 @@ export default function DashboardPage() {
   }, [meta, setBannerMeta]);
 
   const retry = useCallback(() => setReload((n) => n + 1), []);
+
+  // #1025: 영업 실적 숫자. 숫자 네 칸과 표의 "예상 연 매출" 열이 같은 응답을 쓴다. 영업 홈을 다시 읽을 때 같이 다시 읽는다
+  // (일정 · 기록이 바뀌면 단계와 성사율이 달라질 수 있다). 못 읽으면 null이고 그 칸 · 그 열만 그리지 않는다.
+  const dealNumbers = useDealNumbers(reload);
+  const dealEstimates = useMemo(() => estimatesByOpp(dealNumbers), [dealNumbers]);
 
   // #774: 오른쪽 영업 코치 칸에서 [넣기]로 일정이 바뀌면 오늘 확인할 것·달력을 다시 읽는다.
   // #983: 진행 중인 회사 표에서 일정을 저장해도 같은 알림이 와서 표 · 오늘 할 일을 다시 읽는다.
@@ -315,6 +324,14 @@ export default function DashboardPage() {
 
         {/* #983 → #992: 진행 중인 회사 카드(폭 전체)는 오늘 할 일 | 전달 사항 줄 바로 아래.
             제목 옆 작은 영업 단계 칸을 누르면 표가 그 단계로 걸러진다(#921 동작 그대로). */}
+        {/* #1025: 영업 실적 숫자 네 칸(진행 중인 회사 카드 바로 위). 값을 못 읽었으면 아무것도 그리지 않는다.
+            구역 사이 간격(32)보다 카드에 가깝게 붙인다(카드 사이 간격 16). */}
+        {data ? (
+          <DealTiles
+            data={dealNumbers}
+            style={{ marginBottom: spacing.cardGap - spacing.sectionGap }}
+          />
+        ) : null}
         {data ? (
           <ProgressTable
             companies={data.progressCompanies}
@@ -323,6 +340,8 @@ export default function DashboardPage() {
             onClearStage={() => setStage(null)}
             staffKey={recordKey}
             onReload={retry}
+            // #1025: 표 맨 오른쪽 "예상 연 매출" 열. 못 읽었으면 null이라 열이 없다.
+            estimates={dealEstimates}
             stages={
               <StageChips
                 counts={data.counts}
@@ -375,12 +394,6 @@ export default function DashboardPage() {
             <DashboardMapSection title={dashboardTexts.mapTitle} onData={setMapData} stacked />
           </div>
         </div>
-
-        {/* #972: 먼저 볼 후보 3곳(거래처 후보 목록 추천 순 맨 위). 스스로 불러오고, 못 읽으면 이 칸만 숨는다. */}
-        {data ? <TopCandidates /> : null}
-
-        {/* #972 → #983: 월별 접촉 추세(영업 분석과 같은 응답)는 맨 아래로. 스스로 불러오고, 못 읽으면 이 칸만 숨는다. */}
-        {data ? <HomeTrend /> : null}
 
         {/* #983: 좁은 기기는 왼쪽 메뉴가 접혀 달력이 없으므로 본문 맨 아래에 같은 달력을 그린다(창은 날짜 아래). */}
         {data && narrowDevice ? (

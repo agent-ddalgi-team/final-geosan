@@ -183,15 +183,16 @@ describe('기업 상세 새 구성 — 좁은 기기 (#996)', () => {
     ).toBeTruthy();
   });
 
-  it('Given 좁은 화면 When 한 줄로 쌓이면 Then 머리 → 요약 줄 → 담당자 의견 → 영업 단계 → 담당자 연락처 → 한눈에 → 왜 이 회사인가 → 기록 → 비슷한 회사 → 점수 순서다', async () => {
+  // (바뀜 #1020, PM 결정 2026-11-29 캔버스 "7-수정안 2") 예전 기대(#996): 머리 → 요약 줄 → 담당자 의견 → 영업 단계 …
+  // 이제 담당자 의견은 이름 줄 오른쪽 [관심] · [다시 조사] 아래(이름 줄 안)라 요약 줄보다 앞이다.
+  it('Given 좁은 화면 When 한 줄로 쌓이면 Then 머리(이름 줄 안 담당자 의견) → 요약 줄 → 영업 단계 → 담당자 연락처 → 한눈에 → 왜 이 회사인가 → 기록 → 비슷한 회사 → 점수 순서다', async () => {
     mockedGet.mockResolvedValue(reply());
     renderPage({ dock: true, narrowDevice: true });
     await screen.findByTestId('opportunity-detail');
     const order = [
       'detail-top-line',
-      'detail-name-line',
-      'detail-summary-row',
       'detail-opinion',
+      'detail-summary-row',
       'detail-stage-card',
       'detail-contacts-card',
       'detail-glance',
@@ -203,6 +204,9 @@ describe('기업 상세 새 구성 — 좁은 기기 (#996)', () => {
     for (let index = 0; index + 1 < order.length; index += 1) {
       expect(before(order[index], order[index + 1])).toBe(true);
     }
+    expect(screen.getByTestId('detail-name-line')).toContainElement(
+      screen.getByTestId('detail-opinion'),
+    );
     // 좁으면 줄이 바뀌어 쌓이게 두 줄 모두 줄바꿈을 허용한다.
     expect(screen.getByTestId('detail-row-stage')).toHaveStyle({ flexWrap: 'wrap' });
     expect(screen.getByTestId('detail-row-main')).toHaveStyle({ flexWrap: 'wrap' });
@@ -309,14 +313,16 @@ describe('기업 상세 새 구성 — 둘째 · 셋째 줄 (#996)', () => {
 });
 
 describe('기업 상세 새 구성 — 담당자 의견 (#996)', () => {
-  it('Given 의견을 아직 안 고른 회사 When 상세를 열면 Then 요약 줄 아래에 주황 "담당자 의견" 칸과 "아직 안 골랐습니다 · 골라 주세요"가 보인다', async () => {
+  // (바뀜 #1020) 예전 기대(#996): 요약 줄 아래에 주황 "담당자 의견" 칸. 이제 [관심] · [다시 조사] 바로 아래, 요약 줄 위.
+  it('Given 의견을 아직 안 고른 회사 When 상세를 열면 Then [관심]·[다시 조사] 바로 아래에 주황 "담당자 의견" 칸과 "아직 안 골랐습니다 · 골라 주세요"가 보인다', async () => {
     mockedGet.mockResolvedValue(reply());
     renderPage({ dock: true });
     const area = await screen.findByTestId('detail-opinion');
     const box = within(area).getByRole('group', { name: detailCompose.opinion.title });
     expect(box).toHaveStyle({ background: opinionNudge.bg });
     expect(within(box).getByTestId('opinion-nudge')).toHaveTextContent(detailCompose.opinion.nudge);
-    expect(before(screen.getByTestId('detail-summary-row'), area)).toBe(true);
+    expect(before(area, screen.getByTestId('detail-summary-row'))).toBe(true);
+    expect(before(screen.getByTestId('detail-actions'), area)).toBe(true);
     expect(screen.getByTestId('detail-header')).toContainElement(area);
   });
 

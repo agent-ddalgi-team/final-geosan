@@ -45,7 +45,7 @@ import {
   reportView,
   supplyTierLabels,
 } from '../../labels/ko';
-import { accent, colors, listTheme, radius, typography } from '../../theme/tokens';
+import { accent, colors, listTheme, typography } from '../../theme/tokens';
 import { formatDate, formatMonthDay, todayKst } from '../../utils/time';
 
 /**
@@ -565,6 +565,8 @@ export default function OpportunityCard({
     progressRow && card.salesStep ? (
       <div
         data-testid="card-sub-step"
+        // #1028: 화면 글은 "└ 방문·샘플"(위 단계 칸에서 이어짐), 읽어 주는 이름은 "세부 단계 방문·샘플".
+        aria-label={listTable.subStepAria(salesStepLabels[card.salesStep])}
         style={{
           color: listTheme.bodyFg,
           fontSize: typography.fontSizeSecondary - 1,
@@ -621,7 +623,8 @@ export default function OpportunityCard({
         : null;
     contactBoxEl =
       contactLine || scheduleLine ? (
-        // 연보라 칸(#976 시안): 접촉 요약 한 줄 + 다음 일정 한 줄. 색만으로 알리지 않게 글자가 늘 함께 있다.
+        // 접촉 요약 한 줄 + 다음 일정 한 줄(#976). #1028(PM 결정 2026-11-30 캔버스 "4-수정안 4" A안): 연보라 바탕 ·
+        // 둥근 상자를 없애고 글만 오른쪽에 둔다(별 단추 폭만큼 비워 단계 칸 아래에 맞춘다). 색만으로 알리지 않게 글자가 늘 함께 있다.
         <div
           role="group"
           aria-label={listTable.contactBoxLabel}
@@ -630,9 +633,7 @@ export default function OpportunityCard({
           style={{
             display: 'grid',
             gap: 2,
-            padding: '8px 10px',
-            borderRadius: radius.control,
-            background: accent.soft,
+            paddingRight: listTheme.starSize + 8,
           }}
         >
           {contactLine ? (

@@ -75,7 +75,7 @@ def mcp_logs():
 
 
 def test_initialize_list_and_protocol_errors(mcp_env):
-    """Given AI 앱 / When 시작·도구 목록·틀린 요청 / Then 규격대로 답한다(도구 5개, 읽기 전용)."""
+    """Given AI 앱 / When 시작·도구 목록·틀린 요청 / Then 규격대로 답한다(도구 6개, 읽기 전용)."""
     server, _ = mcp_env
     hello = server.handle(
         {
@@ -102,12 +102,15 @@ def test_initialize_list_and_protocol_errors(mcp_env):
     assert server.handle({"jsonrpc": "2.0", "id": 3, "method": "ping"})["result"] == {}
 
     tools = server.handle({"jsonrpc": "2.0", "id": 4, "method": "tools/list"})["result"]["tools"]
+    # (바뀜 #1022, PM 결정 2026-11-30) 예전 기대: 도구 5개(past_analyses까지).
+    # 회사 공시 재무 도구를 더했다.
     assert [tool["name"] for tool in tools] == [
         "find_companies",
         "company_records",
         "similar_won",
         "similar_lost",
         "past_analyses",
+        "company_financials",
     ]
     assert all(tool["annotations"]["readOnlyHint"] for tool in tools)
     assert all(tool["inputSchema"]["additionalProperties"] is False for tool in tools)

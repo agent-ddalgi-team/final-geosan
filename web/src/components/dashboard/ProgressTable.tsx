@@ -22,13 +22,19 @@
 //     (꼬리표 · 펴진 일정 잡기 칸) 고정 값이 아니라 화면에서 재서 정하고, 줄 · 걸러 보기 · 일정 잡기 칸 · 창 크기가 바뀌면 다시 잰다.
 //   - 제목 줄은 넘겨도 위에 붙어 있다. 표 아래에 "아래로 넘기면 나머지 n곳이 보입니다" 한 줄.
 //   - 전에는 앞 8곳만 그리고 [모두 보기 (n곳)] · [접기] 단추로 폈다(펴면 영업 홈이 다시 길어졌다).
+// #1025(PM 결정 2026-11-30): 맨 오른쪽에 "예상 연 매출" 열. 담당자가 기업 상세 "예상 거래"에 적은 지금 값을 보이고,
+//   안 적은 회사는 "없음" + [적기 →](그 회사 기업 상세의 그 칸으로). 값은 영업 홈이 따로 읽어 넘겨준다(estimates).
+//   못 읽었거나 읽는 중이면 이 열을 아예 그리지 않는다(표는 전과 같은 모습). 열이 보이면 표 최소 폭을 그만큼 넓힌다.
+//   표 상자가 좁으면(오른쪽 영업 코치 칸이 열린 노트북) 열 하나가 더 들어가지 않아 표가 옆으로 넘친다. 그때는 열 대신
+//   단계 꼬리표 아래 작은 둘째 줄("예상 8,000만" / [금액 적기 →])로 보인다. 상자 폭은 화면에서 재고, 창 크기가 바뀌면 다시 잰다.
 import { Fragment, useLayoutEffect, useRef, useState } from 'react';
 import type { CSSProperties, ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { Button } from 'antd';
 import type { Dashboard, ProgressBandKey, ProgressCompany } from '../../api/dashboardTypes';
-import { contactMethodLabels, dashboardTexts as t } from '../../labels/ko';
+import { contactMethodLabels, dashboardTexts as t, dealNumbersTexts } from '../../labels/ko';
 import {
+  accent,
   choiceChip,
   colors,
   homePalette,
@@ -38,6 +44,8 @@ import {
   tagPalette,
   typography,
 } from '../../theme/tokens';
+import { formatManwon } from '../../utils/manwon';
+import { dealEstimatePath } from '../analysis/DealTile';
 import ScheduleQuickEdit from '../schedule/ScheduleQuickEdit';
 import { daysBetween } from './ProgressCompanyList';
 import { stageName } from './StageChips';
@@ -165,6 +173,7 @@ export default function ProgressTable({
   stages = null,
   stagesLegend = null,
   onReload,
+  estimates = null,
 }: {
   companies: Dashboard['progressCompanies'];
   /** 오늘(YYYY-MM-DD, 한국). */
@@ -181,6 +190,11 @@ export default function ProgressTable({
   stagesLegend?: string | null;
   /** #983 일정 저장이 그 사이 다른 기록 때문에 막혔을 때 [다시 읽기]가 부른다(영업 홈 다시 읽기). */
   onReload?: () => void;
+  /**
+   * #1025 회사별 지금 예상 연 매출(만 원): { 회사 번호: 금액 }. 주면 맨 오른쪽에 "예상 연 매출" 열이 생기고,
+   * 여기에 없는 회사는 "없음" + [적기 →]로 보인다. 안 주거나 null이면(못 읽음 · 읽는 중) 열을 그리지 않는다.
+   */
+  estimates?: Record<string, number> | null;
 }) {
   const [filter, setFilter] = useState<Filter>('all');
   // 바로 일정 잡기 칸을 편 줄(단계-회사 번호). 한 번에 한 줄만.
@@ -189,6 +203,9 @@ export default function ProgressTable({
   const scrollRef = useRef<HTMLDivElement>(null);
   const [boxHeight, setBoxHeight] = useState<number | null>(null);
   const hasTable = companies !== undefined;
+  const showEstimates = estimates !== null && estimates !== undefined;
+  // #1025: 표 상자가 좁으면 열 대신 단계 아래 둘째 줄로 보인다(아래에서 상자 폭을 재서 정한다).
+  const [estimateStacked, setEstimateStacked] = useState(false);
   const every = tableRows(companies, stage ? [stage] : DEFAULT_BANDS);
   const rows = every.filter((row) =>
     filter === 'stalled'
@@ -225,7 +242,28 @@ export default function ProgressTable({
     const observer = new ResizeObserver(measure);
     observer.observe(table);
     return () => observer.disconnect();
-  }, [scrolls, rowsShown, measuredRows, editing]);
+    // 예상 연 매출 열 · 둘째 줄이 생기거나 사라지면 줄 높이가 달라질 수 있어 다시 잰다.
+  }, [scrolls, rowsShown, measuredRows, editing, showEstimates, estimateStacked]);
+  // #1025: 예상 연 매출을 열로 둘지, 단계 아래 둘째 줄로 둘지. 표 상자 폭이 기준보다 좁으면 둘째 줄이다.
+  // 폭을 잴 수 없으면(0: 그리기 전 · 화면 없는 환경) 열로 둔다. 상자 폭은 카드 폭을 따르므로 이 선택이 폭을 다시 바꾸지 않는다.
+  const hasRows = hasTable && rows.length > 0;
+  useLayoutEffect(() => {
+    const box = scrollRef.current;
+    if (!box || !showEstimates) {
+      setEstimateStacked(false);
+      return undefined;
+    }
+    const check = () => {
+      const width = box.clientWidth;
+      setEstimateStacked(width > 0 && width < homeProgressTable.estimateColumnFrom);
+    };
+    check();
+    if (typeof ResizeObserver === 'undefined') return undefined;
+    const observer = new ResizeObserver(check);
+    observer.observe(box);
+    return () => observer.disconnect();
+  }, [showEstimates, hasRows]);
+  const estimateColumn = showEstimates && !estimateStacked;
   // 아래쪽 줄(6번째부터)에서 일정 잡기 칸을 펴면 상자 아래로 내려가 안 보일 수 있다. 그 줄이 보이게 상자 안에서만 넘긴다.
   useLayoutEffect(() => {
     const box = scrollRef.current;
@@ -406,7 +444,9 @@ export default function ProgressTable({
               width: '100%',
               borderCollapse: 'separate',
               borderSpacing: 0,
-              minWidth: 560,
+              minWidth:
+                homeProgressTable.minWidth +
+                (estimateColumn ? homeProgressTable.estimateColumnWidth : 0),
             }}
           >
             <thead>
@@ -417,6 +457,14 @@ export default function ProgressTable({
                 <th style={th}>{t.tableColumns.last}</th>
                 {/* 다음 일정 칸은 바로 일정 잡기 칸이 펴질 자리라 넉넉히 잡는다. */}
                 <th style={{ ...th, width: '34%' }}>{t.tableColumns.next}</th>
+                {estimateColumn ? (
+                  <th
+                    data-testid="dashboard-progress-estimate-head"
+                    style={{ ...th, textAlign: 'right' }}
+                  >
+                    {dealNumbersTexts.tableColumn}
+                  </th>
+                ) : null}
               </tr>
             </thead>
             <tbody>
@@ -426,6 +474,8 @@ export default function ProgressTable({
                 const open = editing === rowKey;
                 // 일정 잡기 칸이 펴진 줄은 다른 칸 글이 위쪽에 붙게 한다(아래로 길어지므로).
                 const cell: CSSProperties = open ? { ...td, verticalAlign: 'top' } : td;
+                // #1025: 이 회사의 지금 예상 연 매출(만 원). 안 적었으면 undefined(0도 적은 값이다).
+                const amount = showEstimates ? estimates[row.oppId] : undefined;
                 return (
                   <tr
                     key={rowKey}
@@ -474,6 +524,33 @@ export default function ProgressTable({
                       >
                         {stageName(row.band)}
                       </span>
+                      {/* #1025: 표가 좁을 때는 열 대신 여기 둘째 줄로 보인다. */}
+                      {showEstimates && estimateStacked ? (
+                        <div
+                          data-testid="dashboard-progress-estimate-line"
+                          title={dealNumbersTexts.tableColumn}
+                          style={{
+                            marginTop: 4,
+                            fontSize: typography.fontSizeSecondary - 1,
+                            color: colors.textSecondary,
+                            whiteSpace: 'nowrap',
+                            fontVariantNumeric: 'tabular-nums',
+                          }}
+                        >
+                          {typeof amount === 'number' ? (
+                            dealNumbersTexts.tableLineAmount(formatManwon(amount))
+                          ) : (
+                            <Link
+                              to={dealEstimatePath(row.oppId)}
+                              aria-label={dealNumbersTexts.tableWriteLabel(row.customerName)}
+                              data-testid="dashboard-progress-estimate-write"
+                              style={{ color: accent.text }}
+                            >
+                              {dealNumbersTexts.tableLineWrite}
+                            </Link>
+                          )}
+                        </div>
+                      ) : null}
                     </td>
                     <td style={{ ...cell, whiteSpace: 'nowrap' }}>
                       {row.lastContactStaffName ?? (
@@ -537,6 +614,38 @@ export default function ProgressTable({
                         </div>
                       ) : null}
                     </td>
+                    {estimateColumn ? (
+                      <td
+                        data-testid="dashboard-progress-estimate"
+                        style={{
+                          ...cell,
+                          textAlign: 'right',
+                          whiteSpace: 'nowrap',
+                          fontVariantNumeric: 'tabular-nums',
+                        }}
+                      >
+                        {typeof amount === 'number' ? (
+                          formatManwon(amount)
+                        ) : (
+                          <>
+                            <span style={{ color: colors.textDimmed }}>
+                              {dealNumbersTexts.tableNone}
+                            </span>{' '}
+                            <Link
+                              to={dealEstimatePath(row.oppId)}
+                              aria-label={dealNumbersTexts.tableWriteLabel(row.customerName)}
+                              data-testid="dashboard-progress-estimate-write"
+                              style={{
+                                color: accent.text,
+                                fontSize: typography.fontSizeSecondary,
+                              }}
+                            >
+                              {dealNumbersTexts.tableWrite}
+                            </Link>
+                          </>
+                        )}
+                      </td>
+                    ) : null}
                   </tr>
                 );
               })}

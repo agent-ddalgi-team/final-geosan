@@ -19,6 +19,20 @@ export const detailMainCell: CSSProperties = {
   display: 'grid',
 };
 
+/** #1024: 재무정보가 있는 회사의 둘째 줄 왼쪽 재무정보 칸. */
+export const detailFinanceCell: CSSProperties = {
+  flex: `${detailLayout.financeGrow} 1 ${detailLayout.financeBasis}px`,
+  minWidth: 0,
+  display: 'grid',
+};
+
+/** #1024: 재무정보 옆 영업 단계 칸(세부 단계 이름이 겹치지 않게 조금 넓다). */
+export const detailStageWideCell: CSSProperties = {
+  flex: `${detailLayout.stageWideGrow} 1 ${detailLayout.stageWideBasis}px`,
+  minWidth: 0,
+  display: 'grid',
+};
+
 /** 오른쪽 작은 칸(담당자 연락처 · 기록). */
 export const detailSideCell: CSSProperties = {
   flex: `${detailLayout.sideGrow} 1 ${detailLayout.sideBasis}px`,

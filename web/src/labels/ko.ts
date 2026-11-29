@@ -478,7 +478,8 @@ export const dashboardTexts = {
   /** "11/21(금) 예정이었음" */
   scheduleWasDue: (day: string) => `${day} 예정이었음`,
   mapHint: '방문 기준 회사를 고르면 가까운 관심 기업이 보입니다',
-  // #972(새 디자인, PM 결정 2026-11-27): 인사말 줄 · 단계 숫자 카드 · 월별 접촉 추세 · 먼저 볼 후보.
+  // #972(새 디자인, PM 결정 2026-11-27): 인사말 줄 · 단계 숫자 카드.
+  // (#1027, PM 결정 2026-11-30: "먼저 볼 후보"는 거래처 후보 맨 위로 옮겼고(→ listTop), "월별 접촉 추세"는 영업 홈에서 뺐다)
   /** [영업 홈 › 맨 위 인사말] "안녕하세요, 영업 김 님". 이름을 모르면 지금 제목("영업 홈")을 그대로 보인다. */
   greeting: (name: string) => `안녕하세요, ${name} 님`,
   /** [영업 홈 › 인사말 아래 줄] "11월 27일 금요일" */
@@ -502,18 +503,6 @@ export const dashboardTexts = {
   outCount: (days: number, n: number) => `오늘부터 ${days}일 · ${n}곳`,
   /** [영업 홈 › 진행 중인 회사 표 › 회사 이름 옆] 오래 연락이 없는 회사 꼬리표. */
   tableStalledTag: '멈춘 회사',
-  /** [영업 홈 › 월별 접촉 추세 카드] 그림은 영업 분석의 "월별 추세"와 같은 응답·같은 부품이다. */
-  trendTitle: '월별 접촉 추세',
-  /** "18곳" */
-  trendCount: (n: number) => `${n}곳`,
-  trendCountLabel: '접촉 기록이 있는 회사',
-  trendLink: '영업 분석 보기',
-  /** [영업 홈 › 먼저 볼 후보] 거래처 후보 목록(추천 순)의 맨 위 회사. */
-  topTitle: '먼저 볼 후보',
-  topHint: (n: number) => `거래처 후보 추천 순 맨 위 ${n}곳`,
-  topLink: '후보 모두 보기',
-  /** "01" */
-  topNumber: (n: number) => String(n).padStart(2, '0'),
   // #983(PM이 고른 시안 2026-11-28): 진행 중인 회사 카드 안 작은 단계 칸 · 표에서 바로 일정 잡기 · 작은 달력.
   /** [영업 홈 › 진행 중인 회사 › 작은 단계 칸 › 주의 꼬리표] "멈춤 1" = 그 단계에서 멈춘 회사 수. */
   stageCellStalled: (n: number) => `멈춤 ${n}`,
@@ -838,6 +827,135 @@ export const detailHeader = {
 } as const;
 
 /**
+ * 기업 상세 "재무" 칸(#1020, PM 결정 2026-11-29 캔버스 "7-수정안 2"). 연보라 요약 상자 바로 아래.
+ * 금액은 억 · 만 단위로 줄이고(원 단위 전체 금액은 출처에서 본다), 처음엔 펼쳐 있고 접어 둘 수 있다.
+ */
+export const detailFinance = {
+  // (바뀜 #1024, PM 결정 2026-11-30) 예전: '재무'.
+  title: '재무정보',
+  tag: '공시 자료',
+  hide: '접기',
+  show: '펼치기',
+  hideAria: '재무정보 칸 접기',
+  showAria: '재무정보 칸 펼치기',
+  /** 접었을 때 제목 옆. 예: "숨김 · 2025년 결산 4개 항목". */
+  hiddenSummary: (year: number, count: number) => `숨김 · ${year}년 결산 ${count}개 항목`,
+  none: '공시 재무 없음 — 작은 회사·개인사업자는 대부분 공시하지 않습니다',
+  revenue: '연매출',
+  operatingProfit: '영업이익',
+  netIncome: '순이익',
+  liabilities: '부채',
+  missing: '미확인',
+  fiscalYear: (year: number) => `${year}년 결산`,
+  /** #1024: 네 칸 나란히의 작은 글(좁아서 "결산"은 출처 줄에). 예: "2025년". */
+  yearShort: (year: number) => `${year}년`,
+  /** 영업이익 아래. 같은 해 매출이 있을 때만. 예: "매출의 8%". */
+  ofRevenue: (percent: number) => `매출의 ${percent}%`,
+  /** 부채 아래. 같은 해 자산이 있을 때만. 예: "자산의 59%"(#1024, 자산 금액은 출처 줄에). */
+  ofAssets: (percent: number) => `자산의 ${percent}%`,
+  /** 출처 줄의 자산 금액. 예: "자산 55.1억". */
+  assets: (amount: string) => `자산 ${amount}`,
+  scope: { OFS: '개별 재무제표', CFS: '연결 재무제표' },
+  source: '출처',
+  /** 금액 단위. */
+  unitJo: '조',
+  unitEok: '억',
+  unitMan: '만',
+  unitWon: '원',
+} as const;
+
+/**
+ * [기업 상세 › 예상 거래](#1025, PM 결정 2026-11-30). 담당자가 직접 적는 추정 금액(예상 연 매출 · 원가 · 단가)과
+ * 지금 단계의 성사율 · 기대 매출 · 기대 이익. 프로그램은 단가 · 견적 금액을 정해 주지 않는다.
+ * 이 칸의 글은 이 묶음 안에만 더한다.
+ */
+export const dealEstimateTexts = {
+  title: '예상 거래',
+  /** 단가 단위(C0 dealPriceUnit). 예: "kg당 1,200원" */
+  priceUnit: { KG: 'kg당', PIECE: '개당', SQM: '㎡당', LOT: '로트당' },
+  /** 제목 옆 작은 글. */
+  hint: '담당자가 적은 추정 · 거산 쪽 숫자',
+  hintNew: '담당자가 적는 추정 · 거산 쪽 숫자',
+  hintEditing: '고치는 중 · 저장하면 앞의 값은 "지난 값"으로 남습니다',
+  edit: '고치기',
+  remove: '지우기',
+  cancel: '취소',
+  save: '저장',
+  add: '예상 금액 적기',
+  loading: '불러오는 중…',
+  loadFailed: '예상 거래 금액을 불러오지 못했습니다',
+  retry: '다시 읽기',
+  /** 숫자 세 칸. */
+  revenue: '예상 연 매출',
+  cost: '예상 원가',
+  profit: '예상 이익',
+  costMissing: '안 적음',
+  profitMissing: '—',
+  profitNeedsCost: '원가를 적으면 계산됩니다',
+  margin: (percent: number) => `이익률 ${percent}%`,
+  /** 숫자 아래 한 줄: "단가 kg당 1,200원 · 기준 "월 5.5톤 · 아연도금" · 영업 담당 · 11/30" */
+  unitPriceLead: '단가',
+  unitPrice: (unit: string, won: string) => `${unit} ${won}원`,
+  basisLead: '기준',
+  quoted: (text: string) => `"${text}"`,
+  /** 단계 상자. 예: "지금 단계 자료·견적의 성사율 50% (지난 기록 10곳 가운데 5곳 성사)" */
+  stageLead: '지금 단계',
+  stageRateJoin: '의 성사율',
+  stageSample: (closed: number, won: number) => `(지난 기록 ${closed}곳 가운데 ${won}곳 성사)`,
+  expectedRevenue: '기대 매출',
+  expectedProfit: '기대 이익',
+  /** 표본이 적어 성사율을 내지 않을 때. 단계 이름 다섯 개가 모두 받침으로 끝나 "은"을 쓴다. */
+  stageHeld: (closed: number) =>
+    closed > 0
+      ? `은 지난 기록이 ${closed}곳뿐이라 성사율을 내지 않습니다 (판단 보류)`
+      : '은 지난 기록이 아직 없어 성사율을 내지 않습니다 (판단 보류)',
+  notContacted: '아직 접촉 전이라 영업 분석 합계에는 들어가지 않습니다',
+  wonCompany: '성사한 회사입니다 · 영업 분석의 "성사한 곳"에 이 금액이 보입니다',
+  notInProgress: '진행 중이 아니라 영업 분석 합계에는 들어가지 않습니다',
+  /** 지난 값. 예: "지난 값 2개", 줄은 "11/20 · 매출 7,000만 · 원가 5,700만 · 이익 1,300만(19%) · kg당 1,150원 · "메모"" */
+  history: (count: number) => `지난 값 ${count}개`,
+  historyRevenue: (amount: string) => `매출 ${amount}`,
+  historyCost: (amount: string) => `원가 ${amount}`,
+  historyProfit: (amount: string, percent: number | null) =>
+    percent === null ? `이익 ${amount}` : `이익 ${amount}(${percent}%)`,
+  removeCurrentAria: '지금 값 지우기',
+  removeHistoryAria: (date: string) => `${date} 값 지우기`,
+  removeConfirm: '이 줄을 지울까요?',
+  removeCurrentNote: '지우면 바로 앞의 값이 지금 값이 됩니다',
+  removeFailed: '지우지 못했습니다',
+  /** 아직 안 적었을 때 한 줄. stepLabel은 새 영업기회로 세는 세부 단계 이름("수요 확인"). */
+  empty: '아직 적은 금액이 없습니다',
+  emptyHint: (stepLabel: string) => `${stepLabel} 단계부터 적어 두면 영업 분석에 합쳐집니다`,
+  /** 적는 칸. */
+  revenueLabel: '예상 연 매출 (꼭)',
+  revenueHelp: '1년에 이 회사에서 나올 매출 추정',
+  costLabel: '예상 원가 (안 적어도 됨)',
+  costHelp: '비우면 이익은 계산하지 않음',
+  unitPriceLabel: '단가 (안 적어도 됨)',
+  unitPriceHelp: '그때 기준 단가',
+  unitLabel: '단가 단위',
+  noteLabel: (max: number) => `기준 메모 (안 적어도 됨 · ${max}자)`,
+  notePlaceholder: '예: 월 5.5톤 · 아연도금',
+  noteLeft: (left: number) => (left >= 0 ? `${left}자 남음` : `${-left}자 넘음`),
+  manwonSuffix: '만 원',
+  wonSuffix: '원',
+  /** 저장 전 미리 보기: "저장하면 → 예상 이익 1,600만 · 이익률 20% (매출 − 원가, 프로그램은 빼기만 합니다)" */
+  previewLead: '저장하면 →',
+  previewNote: '(매출 − 원가, 프로그램은 빼기만 합니다)',
+  /** 칸 아래 오류 글(서버의 400 글과 같은 뜻). */
+  revenueRequired: '예상 연 매출을 적어 주세요.',
+  notNumber: '소수점 없이 숫자만 적어 주세요. 쉼표는 괜찮습니다.',
+  manwonRange: (min: number, max: string) => `${min} ~ ${max}만 원 사이로 적어 주세요.`,
+  wonRange: (min: number, max: string) => `${min} ~ ${max}원 사이로 적어 주세요.`,
+  unitRequired: '단가의 단위를 골라 주세요.',
+  unitWithoutPrice: '단위만 골랐습니다. 단가를 적거나 단위를 한 번 더 눌러 풀어 주세요.',
+  noteTooLong: (max: number) => `${max}자 이내로 적어 주세요.`,
+  saveFailed: '저장하지 못했습니다',
+  footnote:
+    '프로그램이 단가·견적을 정해 주지 않습니다. 담당자가 적은 추정이며 영업 코치·엑셀·보고서로 나가지 않습니다.',
+} as const;
+
+/**
  * #803 오른쪽 영업 코치 판의 칸 제목. #847(PM 결정 2026-11-17): "확인사항"(이전 맥락에 맞춰 물을 것, 주제별 체크)과
  * "대화 기록"(이번 통화 메모·결과). 확정된 것(들은 답·단계·다음 일정)은 왼쪽 영업 단계 아래로 옮겼다.
  */
@@ -1148,6 +1266,18 @@ export const excludedList = {
 } as const;
 
 /**
+ * [거래처 후보 › 맨 위 "먼저 볼 후보"] 추천 순 맨 위 회사 3곳 카드(#972에서 영업 홈에 생겼고,
+ * #1027 PM 결정 2026-11-30으로 거래처 후보 화면 맨 위로 옮겼다). 아래 목록에서 고른 조건과 상관없이 같은 3곳이다.
+ */
+export const listTop = {
+  title: '먼저 볼 후보',
+  /** 제목 옆 풀이. "거래처 후보 추천 순 맨 위 3곳" */
+  hint: (n: number) => `거래처 후보 추천 순 맨 위 ${n}곳`,
+  /** 카드 번호. "01" */
+  number: (n: number) => String(n).padStart(2, '0'),
+} as const;
+
+/**
  * #972 거래처 후보 표 줄과 관심 기업 세 칸 줄(PM이 고른 시안, 2026-11-27).
  * 열 머리는 묶음마다 한 줄 보인다. 좁은 화면에서는 열 머리를 숨기고 칸 안 작은 이름표가 대신 보인다.
  */
@@ -1177,8 +1307,10 @@ export const listTable = {
     `영업 단계 ${label} (${total}단계 중 ${at}단계)`,
   /** 보류 · 거절은 네 칸 밖이다. "영업 단계 보류" */
   stageStepsOutside: (label: string) => `영업 단계 ${label}`,
-  /** "세부 · 수요 확인" */
-  subStep: (label: string) => `세부 · ${label}`,
+  /** "└ 수요 확인"(#1028, 예전 "세부 · 수요 확인"). 위 단계 칸에서 이어진다는 표시만. */
+  subStep: (label: string) => `└ ${label}`,
+  /** 세부 단계 줄을 읽어 줄 때. "세부 단계 수요 확인" */
+  subStepAria: (label: string) => `세부 단계 ${label}`,
   /**
    * 관심 기업 줄 오른쪽. "다음 일정 12/1 · 전화"(할 일 글이 없으면 날짜만).
    * 지난 일정은 영업 홈과 같은 말("지난 일정 11/21", dashboardTexts.tableOverdue)을 쓴다.
@@ -4019,4 +4151,140 @@ export const claimTexts = {
   /** 꼬리표에 손을 올렸을 때 · 읽어 주는 말: "가장 최근 걸린 부분이 클레임(불량·납기)입니다(11/26 접촉). 누르면 기록으로 갑니다." */
   tagTitle: (answerLabel: string, day: string | null) =>
     `가장 최근 걸린 부분이 ${answerLabel}입니다${day ? `(${day} 접촉)` : ''}. 누르면 기록으로 갑니다.`,
+} as const;
+
+/**
+ * [영업 분석 › 영업기회 · 예상 매출] · [영업 홈 › 숫자 네 칸 · 진행 중인 회사 표의 예상 매출 열](#1025, PM 결정 2026-11-30).
+ * 새 영업기회 건수와, 담당자가 적은 예상 거래 금액의 합계 · 기대 매출 · 기대 이익. AI는 쓰지 않는다.
+ * 이 화면들의 글은 이 묶음 안에만 더한다.
+ */
+export const dealNumbersTexts = {
+  title: '영업기회 · 예상 매출',
+  /** 제목 옆 작은 글. */
+  hint: '기록과 담당자가 적은 금액만으로 계산 · AI 없음',
+  loading: '영업기회 · 예상 매출을 불러오는 중입니다',
+  loadError: '영업기회 · 예상 매출을 불러오지 못했습니다',
+  retry: '다시 읽기',
+  empty:
+    '아직 진행 중인 회사가 없습니다 · 기업 상세의 "예상 거래"에 금액을 적으면 여기에 합쳐집니다',
+  /** "4건" */
+  count: (count: number) => `${count}건`,
+  /** "12곳" */
+  places: (count: number) => `${count}곳`,
+  dash: '—',
+
+  // ── [영업 분석 › 영업기회 · 예상 매출 › 숫자 다섯 칸]
+  tilesLabel: '영업기회 · 예상 매출 숫자',
+  tileNew: '새 영업기회',
+  /** 기간을 골랐을 때: "기간 안" / "기간 안 · 앞 기간 6건"(앞 기간은 양끝을 다 골랐을 때만) */
+  tileNewInPeriod: (previous: number | null) =>
+    previous === null ? '기간 안' : `기간 안 · 앞 기간 ${previous}건`,
+  /** 기간을 안 골랐을 때: "이번 달 · 지난달 2건" */
+  tileNewThisMonth: (lastMonth: number) => `이번 달 · 지난달 ${lastMonth}건`,
+  tileRevenue: '예상 매출 (진행 중)',
+  /** "9곳 · 3곳은 아직 없음" / 모두 적었으면 "12곳" */
+  tileRevenueSub: (filled: number, missing: number) =>
+    missing > 0 ? `${filled}곳 · ${missing}곳은 아직 없음` : `${filled}곳`,
+  tileProfit: '예상 이익',
+  /** "원가를 적은 7곳만" */
+  tileProfitSub: (count: number) => `원가를 적은 ${count}곳만`,
+  tileExpectedRevenue: '기대 매출',
+  tileExpectedProfit: '기대 이익',
+  tileExpectedSub: '성사율을 곱한 값',
+  /** 숫자 칸 아래 한 줄. */
+  nowNote: '예상 매출·기대값은 기간과 상관없이 지금 기준입니다',
+
+  // ── [영업 분석 › 영업기회 · 예상 매출 › 단계별로 보기 표]
+  stepTitle: '단계별로 보기',
+  /** "진행 중 12곳 · 금액은 회사마다 가장 최근에 적은 값" */
+  stepHint: (companies: number) => `진행 중 ${companies}곳 · 금액은 회사마다 가장 최근에 적은 값`,
+  stepTableLabel: '단계별 예상 매출 · 기대 매출 표',
+  columnStep: '지금 단계',
+  columnCompanies: '회사',
+  columnFilled: '금액 적은 곳',
+  columnRevenue: '예상 매출',
+  columnProfit: '예상 이익',
+  columnRatio: '이 단계의 성사율',
+  columnExpectedRevenue: '기대 매출',
+  columnExpectedProfit: '기대 이익',
+  totalRow: '합계',
+  /** 성사율 옆 작은 글: "10곳 중 5" */
+  ratioBasis: (closed: number, won: number) => `${closed}곳 중 ${won}`,
+  /** 표본이 적어 성사율을 내지 않을 때의 꼬리표: "판단 보류 · 표본 6곳" */
+  ratioHeld: (closed: number) => `판단 보류 · 표본 ${closed}곳`,
+  /** 판단 보류 안내의 단계 조각: "방문·샘플 2곳" */
+  heldPart: (stepName: string, count: number) => `${stepName} ${count}곳`,
+  /** "방문·샘플 2곳(예상 매출 1.7억)은 지난 기록이 10곳보다 적어 성사율을 믿기 어려워 기대 매출에 넣지 않았습니다." */
+  heldNotice: (parts: string, revenue: string, minSample: number) =>
+    `${parts}(예상 매출 ${revenue})은 지난 기록이 ${minSample}곳보다 적어 성사율을 믿기 어려워 기대 매출에 넣지 않았습니다.`,
+  /** "금액을 안 적은 진행 중 회사 3곳:" */
+  missingLead: (count: number) => `금액을 안 적은 진행 중 회사 ${count}곳:`,
+  /** 이름을 다 보이지 못할 때: "외 4곳" */
+  missingMore: (count: number) => `외 ${count}곳`,
+  /** 회사 이름 링크를 읽어 주는 말: "G정공 기업 상세에서 예상 금액 적기" */
+  missingLinkLabel: (name: string) => `${name} 기업 상세에서 예상 금액 적기`,
+  /** "보류 2곳의 예상 매출 8,000만은 합계에 넣지 않았습니다" */
+  onHoldNote: (count: number, revenue: string) =>
+    `보류 ${count}곳의 예상 매출 ${revenue}은 합계에 넣지 않았습니다`,
+
+  // ── [영업 분석 › 영업기회 · 예상 매출 › 오른쪽: 달마다 새 영업기회 · 성사한 곳]
+  monthlyTitle: '달마다 새 영업기회',
+  /** "최근 6개월" */
+  monthlyHint: (months: number) => `최근 ${months}개월`,
+  /** "6월" */
+  monthLabel: (yearMonth: string) => `${Number(yearMonth.slice(5))}월`,
+  /** 그림을 읽어 주는 말의 조각: "6월 1건" */
+  monthlyPart: (month: string, count: number) => `${month} ${count}건`,
+  /** 그림을 읽어 주는 말: "달마다 새 영업기회: 6월 1건, 7월 2건" */
+  monthlyAria: (parts: string) => `달마다 새 영업기회: ${parts}`,
+  wonLead: '성사한 곳',
+  wonRevenue: '성사 때 적혀 있던 예상 매출',
+  wonProfit: '예상 이익',
+  wonNote: '실제로 들어온 매출이 아니라 성사 시점의 추정입니다',
+
+  // ── [영업 분석 › 영업기회 · 예상 매출 › 숫자를 내는 방법(접힘)]
+  methodTitle: '숫자를 내는 방법',
+  /** 성사율을 세는 범위: 365일이면 "최근 12개월", 아니면 "최근 90일" */
+  methodWindow: (days: number) => (days === 365 ? '최근 12개월' : `최근 ${days}일`),
+  methodNewTerm: '새 영업기회 1건',
+  methodNew: (stepName: string) =>
+    `그 달에 "${stepName}" 단계에 처음 들어간 회사 1곳 (연락만 닿은 회사는 세지 않음)`,
+  methodAmountTerm: '예상 매출 · 예상 원가 · 단가',
+  methodAmount:
+    '담당자가 기업 상세에 직접 적은 값. 고칠 때마다 날짜와 함께 한 줄씩 쌓여 지난 값이 남습니다',
+  methodProfitTerm: '예상 이익',
+  methodProfit: '예상 매출 − 예상 원가 (원가를 안 적은 회사는 빼고 셈)',
+  methodRatioTerm: '성사율',
+  methodRatio: (window: string, minSample: number) =>
+    `${window}에 그 단계까지 갔고 결과가 난(성사 · 거절) 회사 가운데 성사한 비율. 표본이 ${minSample}곳보다 적으면 "판단 보류"`,
+  methodExpectedTerm: '기대 매출 · 기대 이익',
+  methodExpected: '예상 매출 · 예상 이익 × 지금 단계의 성사율',
+
+  // ── [영업 홈 › 진행 중인 회사 표 바로 위 숫자 네 칸]
+  homeLabel: '영업 실적 숫자',
+  homeNew: '이번 달 새 영업기회',
+  /** "지난달 2건 · 수요 확인까지 간 회사" */
+  homeNewSub: (lastMonth: number, stepName: string) =>
+    `지난달 ${lastMonth}건 · ${stepName}까지 간 회사`,
+  homeRevenue: '진행 중 예상 매출',
+  /** "12곳 가운데 9곳이 적음" */
+  homeRevenueSub: (companies: number, filled: number) => `${companies}곳 가운데 ${filled}곳이 적음`,
+  homeExpectedRevenue: '기대 매출',
+  homeExpectedRevenueSub: '예상 매출 × 단계별 성사율',
+  /** 성사율을 못 낸 단계의 회사가 있을 때: "판단 보류 2곳은 빼고" */
+  homeExpectedHeldSub: (count: number) => `판단 보류 ${count}곳은 빼고`,
+  homeExpectedProfit: '기대 이익',
+  homeExpectedProfitSub: '(매출 − 원가) × 성사율',
+  homeLink: '영업 분석에서 자세히 →',
+
+  // ── [영업 홈 › 진행 중인 회사 표 › 맨 오른쪽 열]
+  tableColumn: '예상 연 매출',
+  tableNone: '없음',
+  tableWrite: '적기 →',
+  /** [적기 →]를 읽어 주는 말: "K산업 예상 연 매출 적기" */
+  tableWriteLabel: (name: string) => `${name} 예상 연 매출 적기`,
+  /** 표가 좁아 열 대신 단계 아래 둘째 줄로 보일 때: "예상 8,000만" */
+  tableLineAmount: (amount: string) => `예상 ${amount}`,
+  /** 표가 좁을 때 금액을 안 적은 회사의 둘째 줄 링크. */
+  tableLineWrite: '금액 적기 →',
 } as const;

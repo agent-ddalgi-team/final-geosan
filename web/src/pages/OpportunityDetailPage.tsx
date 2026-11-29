@@ -52,10 +52,18 @@ import ScoresCollapse from '../components/detail/ScoresCollapse';
 import StaffFacts from '../components/detail/StaffFacts';
 import StageCard from '../components/detail/StageCard';
 import WhyThisCompany from '../components/detail/WhyThisCompany';
-import { detailMainCell, detailRowStyle, detailSideCell } from '../components/detail/detailGrid';
+import {
+  detailFinanceCell,
+  detailMainCell,
+  detailRowStyle,
+  detailSideCell,
+  detailStageWideCell,
+} from '../components/detail/detailGrid';
 import type { RecordTarget } from '../components/detail/factRows';
 import { useFrame } from '../components/frame/FrameContext';
 import OpinionArea from '../components/opinion/OpinionArea';
+import DealEstimateCard from '../components/detail/DealEstimateCard';
+import FinanceCard from '../components/detail/FinanceCard';
 import PeersArea from '../components/peers/PeersArea';
 import ActivityTimeline from '../components/records/ActivityTimeline';
 import type { TimelineFocus } from '../components/records/ActivityTimeline';
@@ -91,6 +99,17 @@ interface Result {
   meta?: Meta;
   error?: unknown;
 }
+
+/**
+ * #1025: 한 칸 안에 카드 두 개를 위아래로 쌓는다(위는 제 높이, 아래가 남는 높이를 채워 옆 칸과 아래 선을 맞춘다).
+ * 칸 자체의 격자 값(detailGrid)은 그대로 두어 둘째 · 셋째 줄의 칸 경계가 계속 맞는다.
+ */
+const stackStyle = {
+  display: 'grid',
+  gap: spacing.cardGap,
+  gridTemplateRows: 'auto 1fr',
+  minWidth: 0,
+} as const;
 
 export default function OpportunityDetailPage() {
   const { oppId = '' } = useParams();
@@ -404,10 +423,34 @@ export default function OpportunityDetailPage() {
     : [];
   // [기록 남기기 ↓]는 기록 칸이 본문 아래에 있을 때만(좁은 기기, 또는 영업 코치 칸이 없는 화면). 넓은 화면은 칸이 늘 옆에 있다.
   const recordBelow = narrowDevice === true || !dockSlot;
+  // #1024: 재무정보 칸(공개 실제 신규 후보이고 서버가 재무 칸을 줄 때)과 그 배치.
+  const showFinance = Boolean(
+    data &&
+    data.header.purpose === 'NEW_PROPOSAL' &&
+    !data.header.isVirtual &&
+    (data.annualRevenue !== undefined || data.financialMetrics !== undefined),
+  );
+  // #1025: 예상 거래 칸. 영업 단계가 바뀌면(성사율이 달라지므로) 조용히 다시 읽는다.
+  const dealCard = oppId ? (
+    <DealEstimateCard
+      oppId={oppId}
+      refreshKey={`${salesStep?.code ?? ''}:${outcome?.status ?? ''}`}
+    />
+  ) : null;
   const reloadAll = () => {
     setReload((n) => n + 1);
     setTimelineVersion((n) => n + 1);
   };
+  // 담당자 연락처 칸. 재무정보가 있으면(#1024) 셋째 줄 오른쪽 기록 위, 없으면 둘째 줄 오른쪽.
+  const contactsCard = data ? (
+    <ContactCard header={data.header} fix={{ oppId, onSaved: reloadAll }}>
+      <ContactPersons
+        key={`${oppId}:contacts`}
+        oppId={oppId}
+        onChanged={() => setTimelineVersion((n) => n + 1)}
+      />
+    </ContactCard>
+  ) : null;
 
   return (
     <>
@@ -509,31 +552,59 @@ export default function OpportunityDetailPage() {
                 ) : null
               }
             />
-            {/* ④ 둘째 줄: 영업 단계 | 담당자 연락처. 셋째 줄과 같은 격자를 쓴다(칸 경계가 맞는다). */}
-            <div data-testid="detail-row-stage" style={detailRowStyle}>
-              <div data-testid="detail-cell-stage" style={detailMainCell}>
-                <StageCard
-                  salesStep={salesStep}
-                  outcome={outcome}
-                  contactTotal={contactCount?.total ?? 0}
-                  questions={salesQuestions}
-                  // #847 → #996: 넓은 화면에서는 오른쪽 기록 칸의 "지금까지 들은 답 · 단계 고치기"가
-                  // 영업 단계 그림 바로 아래에 작은 링크 모양으로 그려진다.
-                  extra={
-                    dockSlot ? <div ref={setStageSlot} data-testid="detail-stage-slot" /> : null
-                  }
-                />
-              </div>
-              <div data-testid="detail-cell-contacts" style={detailSideCell}>
-                <ContactCard header={data.header} fix={{ oppId, onSaved: reloadAll }}>
-                  <ContactPersons
-                    key={`${oppId}:contacts`}
-                    oppId={oppId}
-                    onChanged={() => setTimelineVersion((n) => n + 1)}
+            {/* ④ 둘째 줄. #1024(PM 결정 2026-11-30 캔버스 "7-수정안 3"): 재무정보가 있는 거래처 후보는
+                재무정보 | 영업 단계(1 : 1.35)이고 담당자 연락처는 셋째 줄 오른쪽 기록 위로 간다.
+                재무정보 칸이 없는 회사(가상 등)는 전처럼 영업 단계 | 담당자 연락처(셋째 줄과 같은 격자). */}
+            {showFinance ? (
+              <div data-testid="detail-row-stage" style={detailRowStyle}>
+                {/* #1025: 재무정보(상대 회사 숫자) 바로 아래에 예상 거래(담당자가 적는 거산 쪽 숫자). */}
+                <div data-testid="detail-cell-finance" style={detailFinanceCell}>
+                  <div data-testid="detail-stack-finance" style={stackStyle}>
+                    <FinanceCard
+                      annualRevenue={data.annualRevenue ?? null}
+                      financialMetrics={data.financialMetrics ?? null}
+                    />
+                    {dealCard}
+                  </div>
+                </div>
+                <div data-testid="detail-cell-stage" style={detailStageWideCell}>
+                  <StageCard
+                    salesStep={salesStep}
+                    outcome={outcome}
+                    contactTotal={contactCount?.total ?? 0}
+                    questions={salesQuestions}
+                    // #847 → #996: 넓은 화면에서는 오른쪽 기록 칸의 "지금까지 들은 답 · 단계 고치기"가
+                    // 영업 단계 그림 바로 아래에 작은 링크 모양으로 그려진다.
+                    extra={
+                      dockSlot ? <div ref={setStageSlot} data-testid="detail-stage-slot" /> : null
+                    }
                   />
-                </ContactCard>
+                </div>
               </div>
-            </div>
+            ) : (
+              <div data-testid="detail-row-stage" style={detailRowStyle}>
+                {/* #1025: 재무정보 칸이 없는 회사는 영업 단계 아래에 예상 거래를 둔다. */}
+                <div data-testid="detail-cell-stage" style={detailMainCell}>
+                  <div data-testid="detail-stack-stage" style={stackStyle}>
+                    <StageCard
+                      salesStep={salesStep}
+                      outcome={outcome}
+                      contactTotal={contactCount?.total ?? 0}
+                      questions={salesQuestions}
+                      // #847 → #996: 넓은 화면에서는 오른쪽 기록 칸의 "지금까지 들은 답 · 단계 고치기"가
+                      // 영업 단계 그림 바로 아래에 작은 링크 모양으로 그려진다.
+                      extra={
+                        dockSlot ? <div ref={setStageSlot} data-testid="detail-stage-slot" /> : null
+                      }
+                    />
+                    {dealCard}
+                  </div>
+                </div>
+                <div data-testid="detail-cell-contacts" style={detailSideCell}>
+                  {contactsCard}
+                </div>
+              </div>
+            )}
             {/* ⑤ 셋째 줄: 한눈에 + 왜 이 회사인가(한 블록) | 기록(활동 이력). */}
             <div data-testid="detail-row-main" style={detailRowStyle}>
               <div data-testid="detail-cell-glance" style={detailMainCell}>
@@ -616,7 +687,15 @@ export default function OpportunityDetailPage() {
                   />
                 </div>
               </div>
-              <div data-testid="detail-cell-records" style={detailSideCell}>
+              <div
+                data-testid="detail-cell-records"
+                style={
+                  showFinance
+                    ? { ...detailSideCell, gap: spacing.cardGap, alignContent: 'start' }
+                    : detailSideCell
+                }
+              >
+                {showFinance ? <div data-testid="detail-cell-contacts">{contactsCard}</div> : null}
                 <DetailSection
                   id="detail-records"
                   title={recordsArea.title}
