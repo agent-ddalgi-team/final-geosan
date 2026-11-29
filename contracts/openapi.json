@@ -1408,6 +1408,17 @@
               }
             ],
             "title": "Date"
+          },
+          "note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Note"
           }
         },
         "required": [
@@ -3413,6 +3424,20 @@
             ],
             "title": "Lastcontactat"
           },
+          "learnedFacts": {
+            "items": {
+              "$ref": "#/components/schemas/LearnedFactView"
+            },
+            "title": "Learnedfacts",
+            "type": "array"
+          },
+          "memoFacts": {
+            "items": {
+              "$ref": "#/components/schemas/MemoFactView"
+            },
+            "title": "Memofacts",
+            "type": "array"
+          },
           "opinion": {
             "anyOf": [
               {
@@ -3874,6 +3899,21 @@
         "title": "Envelope[IngestPreview]",
         "type": "object"
       },
+      "Envelope_LearnedFactsData_": {
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/LearnedFactsData"
+          },
+          "meta": {
+            "$ref": "#/components/schemas/Meta"
+          }
+        },
+        "required": [
+          "data"
+        ],
+        "title": "Envelope[LearnedFactsData]",
+        "type": "object"
+      },
       "Envelope_MainPhoneConfirmResponse_": {
         "properties": {
           "data": {
@@ -3902,6 +3942,21 @@
           "data"
         ],
         "title": "Envelope[MaterialResponse]",
+        "type": "object"
+      },
+      "Envelope_MemoFactsData_": {
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/MemoFactsData"
+          },
+          "meta": {
+            "$ref": "#/components/schemas/Meta"
+          }
+        },
+        "required": [
+          "data"
+        ],
+        "title": "Envelope[MemoFactsData]",
         "type": "object"
       },
       "Envelope_MemoReadAnswer_": {
@@ -6109,6 +6164,216 @@
         "title": "LatestIngest",
         "type": "object"
       },
+      "LearnedFactDecision": {
+        "description": "#997: 통화로 알아낸 것(꼬리 질문 답)을 기업 정보에 올릴지에 대한 담당자 결정(계약 C0).\n\n결정 전은 값이 없다(None). 점수·분류에는 쓰지 않는다.",
+        "enum": [
+          "SHOWN",
+          "HIDDEN"
+        ],
+        "title": "LearnedFactDecision",
+        "type": "string"
+      },
+      "LearnedFactDecisionInput": {
+        "additionalProperties": false,
+        "description": "결정 하나. answerId는 언제나 통화에서 들은 답이다(고친 값이 아니다).",
+        "properties": {
+          "answerId": {
+            "maxLength": 40,
+            "minLength": 1,
+            "title": "Answerid",
+            "type": "string"
+          },
+          "correctedAnswerId": {
+            "anyOf": [
+              {
+                "maxLength": 40,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Correctedanswerid"
+          },
+          "decision": {
+            "$ref": "#/components/schemas/LearnedFactDecision"
+          },
+          "questionId": {
+            "maxLength": 40,
+            "minLength": 1,
+            "title": "Questionid",
+            "type": "string"
+          }
+        },
+        "required": [
+          "questionId",
+          "answerId",
+          "decision"
+        ],
+        "title": "LearnedFactDecisionInput",
+        "type": "object"
+      },
+      "LearnedFactView": {
+        "description": "#997 통화로 알아낸 것 한 줄(상세 records.learnedFacts, 계약 C1).\n\n대상 질문(단계별 사실 질문)의 지금 답과, 그 답을 기업 정보에 올릴지에 대한 담당자 결정이다.\n결정 전이면 decision·decidedAt·decidedBy가 null이다.\nanswerId·answer는 기업 정보에 보일 값이다(담당자가 고쳤으면 고친 보기, 아니면 들은 답).\nheardAnswerId·heardAnswer는 통화에서 들은 답 그대로다.",
+        "properties": {
+          "answer": {
+            "title": "Answer",
+            "type": "string"
+          },
+          "answerId": {
+            "title": "Answerid",
+            "type": "string"
+          },
+          "corrected": {
+            "default": false,
+            "title": "Corrected",
+            "type": "boolean"
+          },
+          "day": {
+            "format": "date",
+            "title": "Day",
+            "type": "string"
+          },
+          "decidedAt": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Decidedat"
+          },
+          "decidedBy": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Decidedby"
+          },
+          "decision": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/LearnedFactDecision"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "heardAnswer": {
+            "title": "Heardanswer",
+            "type": "string"
+          },
+          "heardAnswerId": {
+            "title": "Heardanswerid",
+            "type": "string"
+          },
+          "keyword": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Keyword"
+          },
+          "method": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ContactMethod"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "question": {
+            "title": "Question",
+            "type": "string"
+          },
+          "questionId": {
+            "title": "Questionid",
+            "type": "string"
+          },
+          "recordId": {
+            "title": "Recordid",
+            "type": "string"
+          },
+          "staffKey": {
+            "title": "Staffkey",
+            "type": "string"
+          },
+          "staffName": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Staffname"
+          }
+        },
+        "required": [
+          "questionId",
+          "question",
+          "answerId",
+          "answer",
+          "heardAnswerId",
+          "heardAnswer",
+          "day",
+          "recordId",
+          "staffKey"
+        ],
+        "title": "LearnedFactView",
+        "type": "object"
+      },
+      "LearnedFactsData": {
+        "properties": {
+          "learnedFacts": {
+            "items": {
+              "$ref": "#/components/schemas/LearnedFactView"
+            },
+            "title": "Learnedfacts",
+            "type": "array"
+          }
+        },
+        "required": [
+          "learnedFacts"
+        ],
+        "title": "LearnedFactsData",
+        "type": "object"
+      },
+      "LearnedFactsRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "decisions": {
+            "items": {
+              "$ref": "#/components/schemas/LearnedFactDecisionInput"
+            },
+            "maxItems": 20,
+            "minItems": 1,
+            "title": "Decisions",
+            "type": "array"
+          }
+        },
+        "required": [
+          "decisions"
+        ],
+        "title": "LearnedFactsRequest",
+        "type": "object"
+      },
       "LostReasonCode": {
         "description": "#250 PM 승인: 계약 C0의 거절 이유 코드 6종.",
         "enum": [
@@ -6296,6 +6561,155 @@
         "title": "MaterialResponse",
         "type": "object"
       },
+      "MemoFactInput": {
+        "additionalProperties": false,
+        "description": "올릴 글 하나. factKey가 없으면 새로 올리기, 있으면 올린 것을 고치기·내리기·다시 올리기.",
+        "properties": {
+          "decision": {
+            "$ref": "#/components/schemas/LearnedFactDecision"
+          },
+          "factKey": {
+            "anyOf": [
+              {
+                "maxLength": 40,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Factkey"
+          },
+          "sourceRecordId": {
+            "maxLength": 40,
+            "minLength": 1,
+            "title": "Sourcerecordid",
+            "type": "string"
+          },
+          "sourceRecordKind": {
+            "enum": [
+              "NOTE",
+              "OUTCOME"
+            ],
+            "title": "Sourcerecordkind",
+            "type": "string"
+          },
+          "text": {
+            "title": "Text",
+            "type": "string"
+          }
+        },
+        "required": [
+          "text",
+          "sourceRecordKind",
+          "sourceRecordId",
+          "decision"
+        ],
+        "title": "MemoFactInput",
+        "type": "object"
+      },
+      "MemoFactView": {
+        "description": "#997 2단계: 메모 글에서 뽑아 담당자가 확인해 올린 사실 한 줄(records.memoFacts, 계약 C1).\n\n지금 올라 있는(SHOWN) 사실만 싣는다. 근거 메모가 취소되면 싣지 않는다.\nsourceRecordKind·sourceRecordId는 활동 이력(/activity) 줄의 recordKind·recordId와 같은 값이다.",
+        "properties": {
+          "day": {
+            "format": "date",
+            "title": "Day",
+            "type": "string"
+          },
+          "decidedAt": {
+            "format": "date-time",
+            "title": "Decidedat",
+            "type": "string"
+          },
+          "edited": {
+            "default": false,
+            "title": "Edited",
+            "type": "boolean"
+          },
+          "factKey": {
+            "title": "Factkey",
+            "type": "string"
+          },
+          "sourceRecordId": {
+            "title": "Sourcerecordid",
+            "type": "string"
+          },
+          "sourceRecordKind": {
+            "enum": [
+              "NOTE",
+              "OUTCOME"
+            ],
+            "title": "Sourcerecordkind",
+            "type": "string"
+          },
+          "staffKey": {
+            "title": "Staffkey",
+            "type": "string"
+          },
+          "staffName": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Staffname"
+          },
+          "text": {
+            "title": "Text",
+            "type": "string"
+          }
+        },
+        "required": [
+          "factKey",
+          "text",
+          "sourceRecordKind",
+          "sourceRecordId",
+          "day",
+          "staffKey",
+          "decidedAt"
+        ],
+        "title": "MemoFactView",
+        "type": "object"
+      },
+      "MemoFactsData": {
+        "properties": {
+          "memoFacts": {
+            "items": {
+              "$ref": "#/components/schemas/MemoFactView"
+            },
+            "title": "Memofacts",
+            "type": "array"
+          }
+        },
+        "required": [
+          "memoFacts"
+        ],
+        "title": "MemoFactsData",
+        "type": "object"
+      },
+      "MemoFactsRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/MemoFactInput"
+            },
+            "maxItems": 10,
+            "minItems": 1,
+            "title": "Items",
+            "type": "array"
+          }
+        },
+        "required": [
+          "items"
+        ],
+        "title": "MemoFactsRequest",
+        "type": "object"
+      },
       "MemoProposalView": {
         "properties": {
           "after": {
@@ -6328,7 +6742,8 @@
             "enum": [
               "PROCESS",
               "INDUSTRY",
-              "NEXT_SCHEDULE"
+              "NEXT_SCHEDULE",
+              "FACT"
             ],
             "title": "Kind",
             "type": "string"
@@ -6336,6 +6751,17 @@
           "quote": {
             "title": "Quote",
             "type": "string"
+          },
+          "text": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Text"
           },
           "values": {
             "items": {
@@ -14838,6 +15264,72 @@
         "summary": "Save Industries"
       }
     },
+    "/api/v1/opportunities/{oppId}/learned-facts": {
+      "post": {
+        "description": "알아낸 것을 기업 정보에 올릴지 정한다. 결정마다 새 행, 한 요청은 한 트랜잭션이다.",
+        "operationId": "save_learned_facts_api_v1_opportunities__oppId__learned_facts_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "oppId",
+            "required": true,
+            "schema": {
+              "title": "Oppid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "X-Staff-Key",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Staff-Key"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LearnedFactsRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope_LearnedFactsData_"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Save Learned Facts"
+      }
+    },
     "/api/v1/opportunities/{oppId}/main-phone/confirm": {
       "post": {
         "operationId": "save_main_phone_confirmation_api_v1_opportunities__oppId__main_phone_confirm_post",
@@ -14967,6 +15459,72 @@
           }
         },
         "summary": "Save Material"
+      }
+    },
+    "/api/v1/opportunities/{oppId}/memo-facts": {
+      "post": {
+        "description": "메모에서 뽑은 사실을 올리고·고치고·내린다. 항목마다 새 행, 한 요청은 한 트랜잭션이다.",
+        "operationId": "save_memo_facts_api_v1_opportunities__oppId__memo_facts_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "oppId",
+            "required": true,
+            "schema": {
+              "title": "Oppid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "X-Staff-Key",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Staff-Key"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MemoFactsRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope_MemoFactsData_"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Save Memo Facts"
       }
     },
     "/api/v1/opportunities/{oppId}/notes": {

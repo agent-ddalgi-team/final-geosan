@@ -19,6 +19,8 @@
 //     (통화 · 메일 · 대면을 한 번 고르면 접촉 기록으로 정리 · 저장, /notes로는 저장하지 않는다) 두 가지다.
 //   · 영업 코치를 못 쓰면(스위치 꺼짐 · 하루/월 한도 503 · 422 · 질문 파일을 못 읽음) 전의 직접 고르는 양식이 그대로 나온다.
 //     확인 화면의 [고치기]와 보내기 실패 뒤 [직접 고르기]도 그 양식을 연다. 적던 메모는 그대로 둔다.
+// 알아낸 것 올리기(#997, PM 결정 2026-11-29 시안 "가"): 접촉 저장이 끝나 상세가 다시 읽히면, 이번 접촉에서 새로 알아낸 답마다
+// "기업 정보에 올릴까요?"를 묻는다(LearnedFactsAsk). 자동으로 올리지 않는다. [AI가 메모 읽기]가 뽑은 사실도 [올리기]를 눌러야 올라간다.
 import { createPortal } from 'react-dom';
 import { useEffect, useState } from 'react';
 import { Button, Input, Typography } from 'antd';
@@ -31,7 +33,9 @@ import type {
   AnswerFilledBy,
   ContactMethod,
   ContactResult,
+  LearnedFactView,
   LostReasonCode,
+  MemoFactView,
   NoteKind,
   OutcomeRecord,
   OutcomeRequest,
@@ -66,6 +70,7 @@ import type { ChoiceMarks } from './ChoiceQuestion';
 import { CoachReview } from './CoachReview';
 import type { CoachSelection } from './CoachReview';
 import { findContact } from './contactGuard';
+import LearnedFactsAsk from './LearnedFactsAsk';
 import QuickDate from './QuickDate';
 import {
   AbsentSavedBox,
@@ -149,6 +154,15 @@ export interface RecordsAreaProps {
   sideSlot?: HTMLElement | null;
   /** #847: 메모를 받는 사람에게 전달 사항으로 남긴 뒤(상세를 다시 읽게). */
   onHandoffSent?: () => void;
+  /**
+   * #997 통화로 알아낸 것(상세 records.learnedFacts). 접촉을 저장해 상세가 다시 읽히면 새 값이 들어온다.
+   * 넘기지 않으면 저장 뒤 "이번에 알아낸 것"을 묻지 않는다.
+   */
+  learnedFacts?: readonly LearnedFactView[];
+  /** #997 "이번에 알아낸 것"에서 올리기 · 안 올림을 저장했을 때(응답의 목록 전체). */
+  onLearnedFactsSaved?: (list: LearnedFactView[]) => void;
+  /** #997 [AI가 메모 읽기]가 뽑은 사실을 [올리기]로 올렸을 때(응답의 목록 전체). */
+  onMemoFactsSaved?: (list: MemoFactView[]) => void;
 }
 
 type BlockKey = 'contact' | 'note' | 'stage' | 'schedule';
@@ -191,6 +205,9 @@ function coachUnavailable(caught: unknown): caught is ApiError {
     kind === 'SALES_RECORDS_DISABLED'
   );
 }
+
+/** 알아낸 것을 넘겨받지 않았을 때의 빈 목록(그릴 때마다 새 배열을 만들지 않는다). */
+const NO_FACTS: readonly LearnedFactView[] = [];
 
 /** 접촉 날짜가 오늘(한국 시간)보다 뒤라서 서버가 돌려보낸 오류의 칸 이름(약속 C1, #433). */
 const CONTACT_DATE_FIELD = 'attemptedAt';
@@ -279,6 +296,9 @@ export default function RecordsArea({
   inCoach = false,
   sideSlot = null,
   onHandoffSent,
+  learnedFacts = NO_FACTS,
+  onLearnedFactsSaved,
+  onMemoFactsSaved,
 }: RecordsAreaProps) {
   const { config, staffKey, canRecord } = useFrame();
   const noteMax = config?.records?.noteMaxLength ?? DEFAULT_NOTE_MAX_LENGTH;
@@ -324,6 +344,16 @@ export default function RecordsArea({
   const [pendingAbsent, setPendingAbsent] = useState(false);
   // #985 [메모로만 저장] 뒤: 방금 저장한 메모(그 아래 [일정 잡기] · [AI가 메모 읽기]).
   const [noteSaved, setNoteSaved] = useState<{ noteId: string } | null>(null);
+  // #997 접촉을 저장하기 바로 전의 알아낸 것이 나온 접촉 기록 번호들. 저장 응답에는 방금 저장한 접촉의
+  // 기록 번호가 없어서, 저장 뒤 다시 읽은 목록에서 "이 번호들에 없는 접촉에서 왔고 아직 정하지 않은 줄"을
+  // 이번에 알아낸 것으로 본다. null이면 묻지 않는다([나중에]를 눌렀거나 아직 접촉을 저장하지 않음).
+  const [factBaseline, setFactBaseline] = useState<readonly string[] | null>(null);
+  const newFacts =
+    factBaseline === null
+      ? NO_FACTS
+      : learnedFacts.filter(
+          (fact) => fact.decision == null && !factBaseline.includes(fact.recordId),
+        );
   // #607 꼬리 질문: 이번 접촉에서 고른 답과 한 줄 메모. 저장하면 비운다.
   const [questions, setQuestions] = useState<SalesQuestions | null>(null);
   const [questionsFailed, setQuestionsFailed] = useState(false);
@@ -668,6 +698,8 @@ export default function RecordsArea({
     nextCall: string[],
   ) {
     setAskExcluded(false);
+    // #997: 저장 전 목록을 기준으로 잡아 둔다. 상세가 다시 읽히면 그 뒤에 새로 생긴 줄만 "이번에 알아낸 것"으로 묻는다.
+    setFactBaseline(learnedFacts.map((fact) => fact.recordId));
     onContactRecorded?.(saved);
     setResult(null);
     setPicked({});
@@ -887,6 +919,10 @@ export default function RecordsArea({
     const action = nextActionPick(questions, questions.questions, single);
     const planned =
       action && !closingNow && selection.nextDate >= todayKst() ? selection.nextDate : '';
+    // (#1004) 일정 내용: 확인 화면의 글(고쳐 쓴 글 > 영업 코치가 메모에서 뽑은 문장), 없으면 할 일 보기 이름.
+    const plannedNote = selection.nextNote || action?.label || '';
+    // 확인 화면이 먼저 알리고 막는다. 그래도 넘어오면 서버 400을 기다리지 않고 보내지 않는다.
+    if (planned !== '' && (plannedNote.length > noteMax || findContact(plannedNote))) return;
     const ok = await saveOutcome('contact', {
       status,
       method: coachMethod,
@@ -895,7 +931,7 @@ export default function RecordsArea({
       ...(answers.length > 0 ? { answers } : {}),
       ...(memo ? { memo } : {}),
       ...(action && planned !== ''
-        ? { nextScheduleAt: planned, nextScheduleNote: action.label }
+        ? { nextScheduleAt: planned, nextScheduleNote: plannedNote }
         : endsSale(status) || pastSchedule(contactedOn)
           ? {}
           : keepSchedule()),
@@ -1387,6 +1423,7 @@ export default function RecordsArea({
           method={coachMethod}
           memo={coachMemo}
           memoMax={MEMO_LINE_MAX_LENGTH}
+          scheduleNoteMax={noteMax}
           asKind={memoAs ? recordKindLabel(memoAs) : null}
           disabled={disabled}
           saving={busy === 'contact'}
@@ -1607,6 +1644,7 @@ export default function RecordsArea({
               questions?.questions.find((question) => question.choices === 'PROCESS')?.questionId ??
               null
             }
+            onFactsSaved={onMemoFactsSaved}
             onApplied={(kind, saved) => {
               if (saved) {
                 setOutcome(saved);
@@ -2000,6 +2038,14 @@ export default function RecordsArea({
             )}
           </>
         )}
+        {/* #997: 접촉 저장 뒤, 이번에 알아낸 것을 기업 정보에 올릴지 이 자리에서 묻는다. */}
+        <LearnedFactsAsk
+          oppId={oppId}
+          facts={newFacts}
+          onSaved={(list) => onLearnedFactsSaved?.(list)}
+          onLater={() => setFactBaseline(null)}
+          onReload={onSalesStepChanged}
+        />
         {/* 제외한 회사에 접촉을 남기려 할 때만: 창 없이 이 자리에서 한 번 묻는다(#697). */}
         {coachMethod && excluded && askExcluded ? (
           <div

@@ -5,13 +5,15 @@
 """
 
 import json
+from dataclasses import replace
 from datetime import timedelta
 
 import pytest
 from sqlalchemy import select
 
-from geosan.api.coach import missing_required, step_after
+from geosan.api.coach import build_coach, check_coaching, missing_required, step_after
 from geosan.config.sales_questions import SalesQuestions, check_sales_questions_file
+from geosan.evidence.assistant_llm import CoachReading
 from geosan.evidence.transfer import KST
 from geosan.opportunity.models import Customer, Opportunity
 from geosan.records.models import Note, OutcomeAnswer
@@ -56,6 +58,7 @@ def reading(
     summary="견적 요청을 받음",
     next_call=(),
     similar=(),
+    note=None,
 ):
     return json.dumps(
         {
@@ -63,7 +66,8 @@ def reading(
                 {"questionId": qid, "answerIds": list(ids), "quote": quote}
                 for qid, ids, quote in answers
             ],
-            "nextSchedule": {"actionId": action, "date": date},
+            # #1004 note: 그 일정의 내용 한 문장(없으면 null). 정해진 모양에서 필수 칸이다.
+            "nextSchedule": {"actionId": action, "date": date, "note": note},
             "feedback": list(feedback),
             "nextCall": list(next_call),
             "summary": summary,
@@ -218,7 +222,7 @@ def test_answer_is_checked_and_missing_required_is_computed_by_rule(coach_env):
             "fill": "SUGGEST",
         },
     ]
-    assert data["nextSchedule"] == {"actionId": "RECONTACT", "date": day(3)}
+    assert data["nextSchedule"] == {"actionId": "RECONTACT", "date": day(3), "note": None}
     # 수요 확인 → 자료·견적. 빠진 필수 질문은 통화 전 단계(수요 확인)와 접촉마다 묻는 것만이다
     # (바뀜 #742 PM 결정: 이번 메모로 넘어간 단계의 "답이 왔나"·"방문·샘플"은 묻지 않는다).
     # (바뀜 #985 PM 결정 2026-11-29: 접촉마다 묻는 "상대 반응"이 생겼다. 이 메모에는 반응이 없어
@@ -334,7 +338,7 @@ def test_schedule_without_next_action_answer_fills_it_and_past_date_is_dropped(c
     client, opp_ids, fake = coach_env
     fake.answer = reading(action="SEND_MATERIAL", date=day(-1))
     data = coach(client, opp_ids[0]).json()["data"]
-    assert data["nextSchedule"] == {"actionId": "SEND_MATERIAL", "date": None}
+    assert data["nextSchedule"] == {"actionId": "SEND_MATERIAL", "date": None, "note": None}
     assert data["answers"] == [
         {"questionId": "NEXT_ACTION", "answerIds": ["SEND_MATERIAL"], "quote": "", "fill": "AI"}
     ]
@@ -345,9 +349,196 @@ def test_schedule_without_next_action_answer_fills_it_and_past_date_is_dropped(c
     assert coach(client, opp_ids[0]).json()["data"]["nextSchedule"] == {
         "actionId": "QUOTE",
         "date": None,
+        "note": None,
     }
     fake.answer = reading(action="END", date=day(2))
     assert coach(client, opp_ids[0]).json()["data"]["nextSchedule"] is None
+
+
+# ---------------------------------------------------------------------------
+# #1004(PM 결정 2026-11-29): 다음 일정과 함께 일정 내용으로 쓸 짧은 문장을 준다
+# ---------------------------------------------------------------------------
+
+VISIT_MEMO = "샘플 도금 결과 나옴. 금요일에 샘플 결과 설명하러 방문"
+VISIT_NOTE = "샘플 결과 설명하러 방문"
+
+
+def schedule_of(client, opp_id, fake, **reading_values):
+    """가짜 AI 답을 정해 두고 코치를 한 번 불러 응답의 nextSchedule만 돌려준다."""
+    fake.answer = reading(**reading_values)
+    response = coach(client, opp_id, memo=VISIT_MEMO)
+    assert response.status_code == 200, response.text
+    return response.json()["data"]["nextSchedule"]
+
+
+def schedule_note_limit(client):
+    """일정 내용 글자 상한 = 화면의 일정 내용 칸이 쓰는 설정 값(records.noteMaxLength)."""
+    return client.get("/api/v1/config/ui").json()["data"]["records"]["noteMaxLength"]
+
+
+def test_schedule_note_comes_with_the_schedule_in_the_same_call(coach_env):
+    """Given 메모에 방문해서 할 일이 적힘 / When 코치 한 번 / Then 일정과 함께 그 내용이 온다."""
+    client, opp_ids, fake = coach_env
+    schedule = schedule_of(client, opp_ids[0], fake, action="VISIT", date=day(3), note=VISIT_NOTE)
+    assert schedule == {"actionId": "VISIT", "date": day(3), "note": VISIT_NOTE}
+    # 외부 AI는 한 번만 불리고, 지시문과 정해진 모양에 일정 내용이 들어 있다.
+    # 엄격 모드라 모든 칸이 필수다.
+    (payload,) = fake.payloads
+    assert "nextSchedule.note" in payload["instructions"]
+    shape = payload["text"]["format"]["schema"]["$defs"]["CoachSchedule"]
+    assert shape["required"] == ["actionId", "date", "note"]
+    assert support.logs()[-1] == (opp_ids[0], "SALES_COACH", "ALLOWED", 1)
+
+
+def test_schedule_note_is_given_even_when_the_schedule_has_no_date(coach_env):
+    """Given 날짜 없이 할 일만 있는 일정 / When 코치 / Then 일정 내용은 그대로 온다."""
+    client, opp_ids, fake = coach_env
+    schedule = schedule_of(
+        client, opp_ids[0], fake, action="SEND_MATERIAL", date=None, note="시험 성적서 보내기"
+    )
+    assert schedule == {"actionId": "SEND_MATERIAL", "date": None, "note": "시험 성적서 보내기"}
+    # 지난 날짜는 날짜만 버린다(기존 규칙). 할 일이 남으므로 일정 내용도 남는다.
+    schedule = schedule_of(client, opp_ids[0], fake, action="VISIT", date=day(-1), note=VISIT_NOTE)
+    assert schedule == {"actionId": "VISIT", "date": None, "note": VISIT_NOTE}
+
+
+@pytest.mark.parametrize("empty", [None, "", "   ", "\n"])
+def test_empty_schedule_note_is_null_and_the_schedule_stays(coach_env, empty):
+    """Given 일정 내용이 없거나 빈 글 / When 코치 / Then 내용만 null이고 일정은 남는다."""
+    client, opp_ids, fake = coach_env
+    schedule = schedule_of(client, opp_ids[0], fake, action="VISIT", date=day(3), note=empty)
+    assert schedule == {"actionId": "VISIT", "date": day(3), "note": None}
+
+
+def test_schedule_note_line_breaks_and_spaces_become_one_line(coach_env):
+    """Given 줄바꿈·겹친 빈칸이 든 일정 내용 / When 코치 / Then 한 줄로 온다."""
+    client, opp_ids, fake = coach_env
+    schedule = schedule_of(
+        client, opp_ids[0], fake, action="VISIT", date=day(3), note="  샘플 결과\n설명하러   방문 "
+    )
+    assert schedule["note"] == VISIT_NOTE
+
+
+def test_schedule_note_over_the_limit_is_null_not_cut(coach_env):
+    """Given 상한을 넘는 일정 내용 / When 코치 / Then 자르지 않고 null, 일정은 남는다."""
+    client, opp_ids, fake = coach_env
+    limit = schedule_note_limit(client)
+    schedule = schedule_of(client, opp_ids[0], fake, action="VISIT", date=day(3), note="가" * limit)
+    assert schedule == {"actionId": "VISIT", "date": day(3), "note": "가" * limit}
+    schedule = schedule_of(
+        client, opp_ids[0], fake, action="VISIT", date=day(3), note="가" * (limit + 1)
+    )
+    assert schedule == {"actionId": "VISIT", "date": day(3), "note": None}
+
+
+def test_person_name_in_schedule_note_is_scrubbed(coach_env):
+    """Given 사람 이름이 든 일정 내용 / When 코치 / Then 이름은 지운 자리로 바뀌어 온다."""
+    client, opp_ids, fake = coach_env
+    schedule = schedule_of(
+        client, opp_ids[0], fake, action="VISIT", date=day(3), note="김철수 과장에게 샘플 결과 설명"
+    )
+    assert schedule["note"] == "[이름] 과장에게 샘플 결과 설명"
+
+
+@pytest.mark.parametrize(
+    "bad",
+    [
+        # 전화·이메일이 든 글(저장 창구가 일정 내용의 연락처를 400으로 막는다). 지어낸 값이다.
+        "010-0000-0000으로 샘플 결과 알려 주기",
+        "sample@example.com으로 시험 성적서 보내기",
+        # 지운 자리표시만 남는 글.
+        "[이름]",
+        "[이름] · [연락처 제거]",
+        # 금액·할인이 든 글(피드백 줄과 같은 검사).
+        "견적 500만원 설명하러 방문",
+        "단가 할인 조건 설명하러 방문",
+    ],
+)
+def test_schedule_note_with_contact_placeholder_only_or_money_is_null(coach_env, bad):
+    """Given 연락처·자리표시뿐·금액이 든 일정 내용 / When 코치 / Then 내용만 null, 일정은 남는다."""
+    client, opp_ids, fake = coach_env
+    schedule = schedule_of(client, opp_ids[0], fake, action="VISIT", date=day(3), note=bad)
+    assert schedule == {"actionId": "VISIT", "date": day(3), "note": None}
+
+
+def test_schedule_note_is_dropped_with_a_dropped_or_replaced_schedule(coach_env):
+    """Given 버려지는 일정·답 쪽 할 일로 바뀐 일정 / When 코치 / Then 일정 내용도 없다."""
+    client, opp_ids, fake = coach_env
+    # 끝(END)·보기 밖 할 일은 일정이 아니다: 일정 자체가 없으니 내용도 없다.
+    for action in ("END", "NO_SUCH_ACTION"):
+        assert (
+            schedule_of(client, opp_ids[0], fake, action=action, date=day(2), note=VISIT_NOTE)
+            is None
+        )
+    # AI가 읽은 할 일(방문)이 "다음 할 일" 답(견적)과 다르면 답 쪽 할 일만 남는다.
+    # 그 글은 버린 할 일(방문)의 내용이라 싣지 않는다.
+    schedule = schedule_of(
+        client,
+        opp_ids[0],
+        fake,
+        answers=[("NEXT_ACTION", ["QUOTE"], "샘플 결과 설명하러 방문")],
+        action="VISIT",
+        date=day(2),
+        note=VISIT_NOTE,
+    )
+    assert schedule == {"actionId": "QUOTE", "date": None, "note": None}
+
+
+def test_given_schedule_note_is_accepted_by_the_save_endpoint(coach_env):
+    """Given 코치가 준 일정 내용 / When 그대로 일정 내용으로 저장 / Then 저장되고 상세에 보인다."""
+    client, opp_ids, fake = coach_env
+    schedule = schedule_of(
+        client, opp_ids[0], fake, action="VISIT", date=day(3), note="김철수 과장에게 샘플 결과 설명"
+    )
+    record(
+        client,
+        opp_ids[0],
+        {
+            "status": "IN_PROGRESS",
+            "method": "CALL",
+            "result": "REACHED",
+            "memo": "샘플 결과 나옴",
+            "nextScheduleAt": schedule["date"],
+            "nextScheduleNote": schedule["note"],
+        },
+    )
+    outcome = client.get(f"/api/v1/opportunities/{opp_ids[0]}").json()["data"]["records"]["outcome"]
+    assert (outcome["nextScheduleAt"], outcome["nextScheduleNote"]) == (
+        day(3),
+        "[이름] 과장에게 샘플 결과 설명",
+    )
+
+
+def test_schedule_note_is_checked_again_with_the_save_endpoint_contact_check(
+    coach_env, monkeypatch
+):
+    """Given 지우기가 전화번호를 놓침 / When 답 검증 / Then 저장 창구와 같은 검사에 걸려 null.
+
+    저장 창구(/outcomes)는 일정 내용의 연락처를 400으로 막는다. 코치가 준 글을 화면이 그대로
+    저장해도 실패하지 않게, 지우기와 따로 같은 검사를 한 번 더 한다. 번호는 지어낸 것이다.
+    """
+    client, opp_ids, fake = coach_env
+    monkeypatch.setattr("geosan.api.coach.scrub_contacts", lambda text: (text, 0))
+    schedule = schedule_of(
+        client, opp_ids[0], fake, action="VISIT", date=day(3), note="010-0000-0000으로 결과 설명"
+    )
+    assert schedule == {"actionId": "VISIT", "date": day(3), "note": None}
+
+
+def test_schedule_note_is_not_given_when_the_limit_is_unknown(coach_env):
+    """Given 상한을 모르는 준비 값 / When 답 검증 / Then 일정 내용은 주지 않는다.
+
+    상한 숫자를 코드에서 지어내지 않는다(규칙 ⑩).
+    """
+    _client, opp_ids, _fake = coach_env
+    answer = CoachReading.model_validate_json(reading(action="VISIT", date=day(3), note=VISIT_NOTE))
+    with session_scope() as session:
+        today = utcnow().astimezone(KST).date()
+        plan = build_coach(session, opp_ids[0], VISIT_MEMO, today, prior_limit=5)
+    assert check_coaching(plan, answer).schedule_note == VISIT_NOTE
+    checked = check_coaching(replace(plan, schedule_note_max=None), answer)
+    assert checked.next_schedule == ("VISIT", today + timedelta(days=3))
+    assert checked.schedule_note is None
 
 
 # ---------------------------------------------------------------------------

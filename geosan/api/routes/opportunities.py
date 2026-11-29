@@ -30,6 +30,8 @@ from geosan.api.preferences import (
     preference_settings,
 )
 from geosan.api.process_catalog import load_process_catalog
+from geosan.api.routes.learned_facts import learned_facts_for
+from geosan.api.routes.memo_facts import memo_fact_views
 from geosan.api.routes.records import (
     bookmark_view,
     contact_counts,
@@ -42,6 +44,7 @@ from geosan.api.routes.records import (
     review_items_for_detail,
     sales_step_state,
 )
+from geosan.api.sales_step import SalesStepState
 from geosan.api.schemas import (
     AdviceLine,
     ApprovalEligibility,
@@ -545,8 +548,7 @@ def _card_outcome(outcome) -> CardOutcome | None:
     )
 
 
-def _sales_step_view(session, opp_id: str, status: str | None) -> SalesStepView:
-    state = sales_step_state(session, opp_id, status=status)
+def _sales_step_view(state: SalesStepState) -> SalesStepView:
     return SalesStepView(
         code=state.code,
         since=state.since,
@@ -558,13 +560,15 @@ def _sales_step_view(session, opp_id: str, status: str | None) -> SalesStepView:
 
 def _records(context: DetailContext) -> dict:
     outcome = latest_outcome(context.session, context.opportunity.opp_id)
+    # 세부 단계와 "통화로 알아낸 것"(#997)은 같은 계산 결과 하나를 쓴다.
+    state = sales_step_state(
+        context.session, context.opportunity.opp_id, status=outcome.status if outcome else None
+    )
     return {
         "records": DetailRecords(
             contact_count=contact_counts(context.session, context.opportunity.opp_id),
             last_contact_at=last_contact_at(context.session, context.opportunity.opp_id),
-            sales_step=_sales_step_view(
-                context.session, context.opportunity.opp_id, outcome.status if outcome else None
-            ),
+            sales_step=_sales_step_view(state),
             opinion=opinion_view(latest_opinion(context.session, context.opportunity.opp_id)),
             bookmark=bookmark_view(latest_bookmark(context.session, context.opportunity.opp_id)),
             approval=None,
@@ -572,6 +576,10 @@ def _records(context: DetailContext) -> dict:
             advice=_advice_lines(context.session, context.opportunity.opp_id),
             call_prep=_call_prep_note(context.session, context.opportunity.opp_id),
             handoffs=handoff_notes(context.session, context.opportunity.opp_id),
+            learned_facts=learned_facts_for(
+                context.session, context.opportunity.opp_id, state.known
+            ),
+            memo_facts=memo_fact_views(context.session, context.opportunity.opp_id),
         )
     }
 

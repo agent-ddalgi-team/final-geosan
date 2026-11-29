@@ -25,7 +25,7 @@ MEMO = "구매 담당과 통화. 단가를 걱정함"
 LOST_REASON = "지금 외주 단가보다 높다는 답"
 FINAL = {
     "answers": [],
-    "nextSchedule": {"actionId": None, "date": None},
+    "nextSchedule": {"actionId": None, "date": None, "note": None},
     "feedback": ["비슷한 회사는 단가 때문에 거절했어요. 샘플로 품질 차이를 먼저 보여 주세요."],
     "nextCall": [],
     "summary": "단가 걱정",

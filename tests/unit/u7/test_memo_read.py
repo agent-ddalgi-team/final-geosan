@@ -8,9 +8,12 @@ import json
 from datetime import timedelta
 
 import pytest
+from sqlalchemy import func, select
 
+from geosan.api.memo_read import MAX_FACTS
+from geosan.config.models import AppSetting
 from geosan.evidence.transfer import KST
-from geosan.records.models import Note
+from geosan.records.models import MemoFact, Note
 from geosan.storage.base import utcnow
 from geosan.storage.session import session_scope
 from tests.unit.u1.test_sales_confirm import links
@@ -36,11 +39,43 @@ def reading(summary="공정을 아연도금으로 바꾸려 함. 샘플 예정",
     return json.dumps({"summary": summary, "proposals": list(proposals)}, ensure_ascii=False)
 
 
-def proposal(kind, values, quote, date=None):
-    return {"kind": kind, "values": values, "date": date, "quote": quote}
+def proposal(kind, values, quote, date=None, text=None):
+    # 실제 AI는 정해진 모양(strict)으로 답하므로 text 칸이 늘 있다(#997: FACT가 아니면 null).
+    return {"kind": kind, "values": values, "date": date, "quote": quote, "text": text}
 
 
 PROCESS_CHANGE = proposal("PROCESS", ["ZINC_PLATING"], "아연도금으로 바꾸고 싶다고 함")
+SAMPLE_QUOTE = "수요일 샘플 보내기로"
+
+
+def fact(text, quote=SAMPLE_QUOTE, values=(), date=None):
+    """#997 2단계: 메모에서 새로 알게 된 사실 제안 하나(가짜 AI 응답)."""
+    return proposal("FACT", list(values), quote, date, text)
+
+
+def fact_view(text, quote=SAMPLE_QUOTE):
+    """응답에 오는 FACT 한 줄의 모양(계약 C1)."""
+    return {
+        "kind": "FACT",
+        "values": [],
+        "before": [],
+        "after": [],
+        "date": None,
+        "quote": quote,
+        "text": text,
+    }
+
+
+def set_memo_line_limit(limit):
+    """접촉 한 줄 메모 상한(설정 records.memoLineMaxLength)을 바꾼다. FACT 글도 이 값을 쓴다."""
+    with session_scope() as session:
+        row = session.get(AppSetting, "records")
+        row.value = {**row.value, "memoLineMaxLength": limit}
+
+
+def memo_fact_rows():
+    with session_scope() as session:
+        return session.scalar(select(func.count()).select_from(MemoFact))
 
 
 def memo_read(client, opp_id, record_id, kind="NOTE", headers=STAFF):
@@ -111,6 +146,7 @@ def test_answer_has_summary_and_checked_proposals(memo_env):
             "after": ["아연도금(전기아연도금)"],
             "date": None,
             "quote": "아연도금으로 바꾸고 싶다고 함",
+            "text": None,  # #997: 제안 한 줄에 더한 선택 칸. FACT가 아니면 null이다.
         },
         {
             "kind": "NEXT_SCHEDULE",
@@ -119,6 +155,7 @@ def test_answer_has_summary_and_checked_proposals(memo_env):
             "after": ["자료 보내기"],
             "date": day(3),
             "quote": "수요일 샘플 보내기로",
+            "text": None,
         },
         {
             "kind": "INDUSTRY",
@@ -127,6 +164,7 @@ def test_answer_has_summary_and_checked_proposals(memo_env):
             "after": ["반도체"],
             "date": None,
             "quote": "[이름] 과장과 통화",
+            "text": None,
         },
     ]
 
@@ -265,3 +303,126 @@ def test_records_that_cannot_be_read_are_refused_and_nothing_is_sent(memo_env):
     assert cancelled.status_code == 200, cancelled.text
     assert memo_read(client, a, target).status_code == 400
     assert fake.payloads == [] and support.logs() == []
+
+
+# ---------------------------------------------------------------------------
+# #997 2단계: 메모에서 새로 알게 된 사실(FACT) 제안
+
+
+def test_facts_come_with_their_text_and_quote_next_to_the_other_proposals(memo_env):
+    """Given AI가 공정 변경 하나와 사실 둘을 줌 / When 메모 읽기
+    / Then 준 순서 그대로, 사실은 글(text)과 근거 구절(quote)만 담겨 온다. 저장되는 것은 없다."""
+    client, opp_ids, fake, target, _ = memo_env
+    fake.answer = reading(
+        proposals=[
+            fact("수요일에 샘플을 받기로 함"),
+            PROCESS_CHANGE,
+            fact("아연도금으로 바꾸려는 뜻이 있음", "아연도금으로 바꾸고 싶다고 함"),
+        ]
+    )
+    counts = support.row_counts()
+    response = memo_read(client, opp_ids[0], target)
+    assert response.status_code == 200, response.text
+    proposals = response.json()["data"]["proposals"]
+    assert proposals[0] == fact_view("수요일에 샘플을 받기로 함")
+    assert (proposals[1]["kind"], proposals[1]["text"]) == ("PROCESS", None)
+    assert proposals[2] == fact_view(
+        "아연도금으로 바꾸려는 뜻이 있음", "아연도금으로 바꾸고 싶다고 함"
+    )
+    # 제안은 저장하지 않는다: 올린 글 표와 다른 기록 표가 그대로이고 전송 기록만 1행이다.
+    assert memo_fact_rows() == 0 and support.row_counts() == counts
+    assert support.logs() == [(opp_ids[0], "SALES_RECORD", "ALLOWED", 1)]
+    assert (
+        client.get(f"/api/v1/opportunities/{opp_ids[0]}").json()["data"]["records"]["memoFacts"]
+        == []
+    )
+
+
+def test_instructions_ask_for_facts_within_the_memo_line_limit(memo_env):
+    """지시문에 FACT 설명과 글 상한(설정 값)이 실린다. 나가는 글은 지금과 같다(메모 사본)."""
+    client, opp_ids, fake, target, _ = memo_env
+    set_memo_line_limit(40)
+    assert memo_read(client, opp_ids[0], target).status_code == 200
+    (payload,) = fake.payloads
+    assert "FACT: 메모에서 이 회사에 대해 새로 알게 된 사실" in payload["instructions"]
+    assert "FACT의 text는 40자 이하로 적는다." in payload["instructions"]
+    assert payload["input"].startswith(SCRUBBED)
+    schema = payload["text"]["format"]["schema"]
+    item = schema["$defs"]["MemoProposal"]
+    assert "FACT" in item["properties"]["kind"]["enum"]
+    # 정해진 모양(strict)은 모든 칸이 필수여야 한다.
+    assert sorted(item["required"]) == sorted(item["properties"])
+
+
+@pytest.mark.parametrize(
+    "bad",
+    [
+        fact("메모에 없는 구절을 근거로 댐", "메모에 없는 구절"),
+        fact("근거 구절이 빔", ""),
+        fact(""),
+        fact("   "),
+        fact(None),
+        fact("값이 딸린 사실", values=["ZINC_PLATING"]),
+        fact("날짜가 딸린 사실", date="2026-12-01"),
+    ],
+)
+def test_unsupported_facts_are_dropped(memo_env, bad):
+    """Given 근거 없는 사실·빈 글·값이나 날짜가 딸린 사실 / When 메모 읽기 / Then 그것만 버린다."""
+    client, opp_ids, fake, target, _ = memo_env
+    fake.answer = reading(proposals=[bad, fact("수요일에 샘플을 받기로 함")])
+    response = memo_read(client, opp_ids[0], target)
+    assert response.status_code == 200, response.text
+    assert response.json()["data"]["proposals"] == [fact_view("수요일에 샘플을 받기로 함")]
+
+
+def test_fact_longer_than_the_memo_line_limit_is_dropped_not_cut(memo_env):
+    """Given 한 줄 메모 상한 12자 / When 13자·12자 사실 / Then 13자는 버리고 12자는 그대로 온다."""
+    client, opp_ids, fake, target, _ = memo_env
+    set_memo_line_limit(12)
+    exact, over = "가" * 12, "나" * 13
+    fake.answer = reading(proposals=[fact(over), fact(f"  {exact}  ")])
+    proposals = memo_read(client, opp_ids[0], target).json()["data"]["proposals"]
+    assert proposals == [fact_view(exact)]
+
+
+def test_names_and_contacts_in_a_fact_are_removed_again(memo_env):
+    """Given AI가 사실 글에 이름·전화를 적음 / When 메모 읽기 / Then 돌려주기 전에 다시 지운다."""
+    client, opp_ids, fake, target, _ = memo_env
+    fake.answer = reading(proposals=[fact("김철수 과장이 010-0000-0000으로 샘플 요청")])
+    (item,) = memo_read(client, opp_ids[0], target).json()["data"]["proposals"]
+    assert item["text"] == "[이름] 과장이 [연락처 제거]으로 샘플 요청"
+
+
+def test_same_fact_is_kept_once_and_only_the_first_few_are_kept(memo_env):
+    """Given 같은 글이 섞인 사실 여럿 / When 메모 읽기 / Then 같은 글은 하나, 앞에서 세 개까지."""
+    client, opp_ids, fake, target, _ = memo_env
+    texts = [f"사실 {number}" for number in range(1, MAX_FACTS + 3)]
+    fake.answer = reading(
+        proposals=[fact(texts[0]), fact(f" {texts[0]} "), *[fact(text) for text in texts[1:]]]
+    )
+    proposals = memo_read(client, opp_ids[0], target).json()["data"]["proposals"]
+    assert [item["text"] for item in proposals] == texts[:MAX_FACTS]
+    assert MAX_FACTS == 3  # 계약 C1 "FACT는 최대 3개"
+
+
+def test_dropped_facts_do_not_use_up_the_limit_and_other_kinds_keep_their_rule(memo_env):
+    """버린 사실은 개수에 세지 않고, 공정·산업·일정 제안은 지금처럼 종류마다 하나만 남는다."""
+    client, opp_ids, fake, target, _ = memo_env
+    second = proposal("PROCESS", ["CHROMATE"], "아연도금으로 바꾸고 싶다고 함")
+    fake.answer = reading(
+        proposals=[
+            fact("근거 없는 사실", "메모에 없는 구절"),
+            PROCESS_CHANGE,
+            fact("사실 하나"),
+            second,
+            fact("사실 둘"),
+            fact("사실 셋"),
+        ]
+    )
+    proposals = memo_read(client, opp_ids[0], target).json()["data"]["proposals"]
+    assert [(item["kind"], item["text"] or item["values"]) for item in proposals] == [
+        ("PROCESS", ["ZINC_PLATING"]),
+        ("FACT", "사실 하나"),
+        ("FACT", "사실 둘"),
+        ("FACT", "사실 셋"),
+    ]

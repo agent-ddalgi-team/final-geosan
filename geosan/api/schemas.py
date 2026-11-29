@@ -14,6 +14,8 @@ brand.demoLabel.
 (약속 C1과 같음).
 바꾼 것(2026-11-06 PM 결정, #356, 계약 v3): 영업 단계에서 INTERESTED 삭제, 관심(찜) 모델
 BookmarkRecord·BookmarkRequest·BookmarkResponse 추가, records.bookmark를 그 모양으로.
+더하는 변경(2026-11-29 PM 결정, #997): records.learnedFacts(선택 칸)와 그 한 줄 LearnedFactView.
+더하는 변경(2026-11-29 PM 결정, #997 2단계): records.memoFacts(선택 칸)와 그 한 줄 MemoFactView.
 """
 
 from __future__ import annotations
@@ -28,11 +30,13 @@ from geosan.rules.codes import (
     Certainty,
     CheckDisplay,
     ClassificationCode,
+    ContactMethod,
     DatasetKind,
     DiscoverySource,
     FilterState,
     FitLevel,
     JudgmentCheck,
+    LearnedFactDecision,
     LostReasonCode,
     NeededStage,
     Opinion,
@@ -930,6 +934,55 @@ class HandoffConfirmResponse(_ApiModel):
     confirmed_by: str
 
 
+class LearnedFactView(_ApiModel):
+    """#997 통화로 알아낸 것 한 줄(상세 records.learnedFacts, 계약 C1).
+
+    대상 질문(단계별 사실 질문)의 지금 답과, 그 답을 기업 정보에 올릴지에 대한 담당자 결정이다.
+    결정 전이면 decision·decidedAt·decidedBy가 null이다.
+    answerId·answer는 기업 정보에 보일 값이다(담당자가 고쳤으면 고친 보기, 아니면 들은 답).
+    heardAnswerId·heardAnswer는 통화에서 들은 답 그대로다.
+    """
+
+    question_id: str
+    question: str
+    keyword: str | None = None
+    answer_id: str
+    answer: str
+    corrected: bool = False
+    heard_answer_id: str
+    heard_answer: str
+    day: date
+    method: ContactMethod | None = None
+    # 그 접촉의 활동 이력 줄 번호(/activity recordKind OUTCOME · recordId와 같은 값).
+    record_id: str
+    staff_key: str
+    staff_name: str | None = None
+    decision: LearnedFactDecision | None = None
+    decided_at: datetime | None = None
+    decided_by: str | None = None
+
+
+class MemoFactView(_ApiModel):
+    """#997 2단계: 메모 글에서 뽑아 담당자가 확인해 올린 사실 한 줄(records.memoFacts, 계약 C1).
+
+    지금 올라 있는(SHOWN) 사실만 싣는다. 근거 메모가 취소되면 싣지 않는다.
+    sourceRecordKind·sourceRecordId는 활동 이력(/activity) 줄의 recordKind·recordId와 같은 값이다.
+    """
+
+    fact_key: str
+    text: str
+    source_record_kind: Literal["NOTE", "OUTCOME"]
+    source_record_id: str
+    # 근거 기록의 날짜: 접촉이면 접촉 날짜(없으면 저장한 날), 메모면 저장한 날(한국 날짜).
+    day: date
+    # 지금 글이 처음 올린 글과 다르면 true.
+    edited: bool = False
+    # 마지막으로 정한 담당자와 시각.
+    staff_key: str
+    staff_name: str | None = None
+    decided_at: datetime
+
+
 class DetailRecords(_ApiModel):
     contact_count: ContactCount = Field(default_factory=ContactCount)
     sales_step: SalesStepView = Field(default_factory=SalesStepView)
@@ -945,6 +998,10 @@ class DetailRecords(_ApiModel):
     call_prep: CallPrepNote | None = None
     # #771: 전달 사항(확인 전이 먼저, 최근 것부터 최대 10개).
     handoffs: list[HandoffNote] = Field(default_factory=list)
+    # #997: 통화로 알아낸 것(대상 질문의 지금 답)과 올릴지에 대한 담당자 결정. 질문 파일 순서.
+    learned_facts: list[LearnedFactView] = Field(default_factory=list)
+    # #997 2단계: 메모 글에서 뽑아 담당자가 확인해 올린 사실. 처음 올린 것이 최근인 것부터.
+    memo_facts: list[MemoFactView] = Field(default_factory=list)
 
 
 class ReviewItemNote(_ApiModel):

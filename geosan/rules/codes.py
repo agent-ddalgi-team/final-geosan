@@ -275,6 +275,16 @@ class SalesStep(StrEnum):
     VISIT_SAMPLE = "VISIT_SAMPLE"
 
 
+class LearnedFactDecision(StrEnum):
+    """#997: 통화로 알아낸 것(꼬리 질문 답)을 기업 정보에 올릴지에 대한 담당자 결정(계약 C0).
+
+    결정 전은 값이 없다(None). 점수·분류에는 쓰지 않는다.
+    """
+
+    SHOWN = "SHOWN"
+    HIDDEN = "HIDDEN"
+
+
 class JudgmentCheck(StrEnum):
     """접촉해 보니 AI 판단이 맞았나(#531). 영업 성과와 별개다. 외주처가 있어도 사실이면 맞음."""
 
