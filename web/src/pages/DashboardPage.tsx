@@ -5,9 +5,10 @@
 //   → 진행 중인 회사 카드(폭 전체): 제목 바로 옆 작은 영업 단계 칸 묶음(미접촉 → 접촉 → 견적·샘플 → 성사 ┊ 보류,
 //     누르면 표가 그 단계로 걸러진다) + 표(단계 · 담당 · 마지막 접촉 · 다음 일정 — 다음 일정 칸에서 바로 일정을 잡고 바꾼다)
 //   → 이번 주 방문·연락(오늘부터 7일 + 보고서 · 거리 화살표) | 지도(위) + 같이 들를 곳(아래)
-//   → 먼저 볼 후보 3곳(거래처 후보 목록 추천 순 맨 위. 못 읽으면 이 칸만 숨김)
 //   → 월별 접촉 추세(영업 분석과 같은 응답·같은 그림, 높이는 절반쯤. 못 읽으면 이 칸만 숨김)
 //   → 더 보기(접힘: 관심 기업 건수 · 최근 내 기록).
+// #1027(PM 결정 2026-11-30): 지도 줄 아래에 있던 "먼저 볼 후보"는 거래처 후보 화면 맨 위로 옮겼다.
+// 후보는 후보 화면에서 보고, 영업 홈은 오늘 할 일과 진행 중인 회사에 집중한다.
 // 한 달 달력은 왼쪽 메뉴 아래로 옮겨 모든 화면에서 보인다(SideCalendar). 영업 홈이 읽은 일정을 그 달력에 알려
 // 같은 요청을 두 번 보내지 않는다. 좁은 기기(메뉴가 접혀 달력이 없음)에서만 본문 맨 아래에 달력을 그린다.
 // #984: 오늘 날짜의 달력 메모는 `GET /day-memos?from=오늘&to=오늘`로 따로 읽어 오늘 할 일 칸에 한 줄씩 보인다
@@ -34,7 +35,6 @@ import { useDayMemos } from '../components/schedule/useDayMemos';
 import ProgressTable from '../components/dashboard/ProgressTable';
 import StageChips, { hasEnteredTag } from '../components/dashboard/StageChips';
 import HomeTrend from '../components/dashboard/HomeTrend';
-import TopCandidates from '../components/dashboard/TopCandidates';
 import DashboardMapSection from '../components/dashboard/DashboardMapSection';
 import VisitPrep, { PREP_DAYS, prepItems } from '../components/dashboard/VisitPrep';
 import RecentActivityList from '../components/dashboard/RecentActivityList';
@@ -375,9 +375,6 @@ export default function DashboardPage() {
             <DashboardMapSection title={dashboardTexts.mapTitle} onData={setMapData} stacked />
           </div>
         </div>
-
-        {/* #972: 먼저 볼 후보 3곳(거래처 후보 목록 추천 순 맨 위). 스스로 불러오고, 못 읽으면 이 칸만 숨는다. */}
-        {data ? <TopCandidates /> : null}
 
         {/* #972 → #983: 월별 접촉 추세(영업 분석과 같은 응답)는 맨 아래로. 스스로 불러오고, 못 읽으면 이 칸만 숨는다. */}
         {data ? <HomeTrend /> : null}

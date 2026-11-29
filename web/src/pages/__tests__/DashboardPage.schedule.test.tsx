@@ -34,7 +34,6 @@ vi.mock('../../api/menuBadges', async (importOriginal) => ({
 }));
 vi.mock('../../api/client', async (importOriginal) => ({
   ...(await importOriginal<typeof import('../../api/client')>()),
-  getOpportunities: vi.fn(() => new Promise(() => {})),
   getConfigUi: vi.fn(),
   getOpportunityDetail: vi.fn(),
   postOutcome: vi.fn(),
