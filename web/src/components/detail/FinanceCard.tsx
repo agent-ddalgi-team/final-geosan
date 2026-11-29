@@ -1,4 +1,6 @@
-// 기업 상세 "재무" 칸(#1020, PM 결정 2026-11-29 캔버스 "7-수정안 2"). 연보라 요약 상자 바로 아래에 둔다.
+// 기업 상세 "재무정보" 칸(#1020 → #1024). #1024(PM 결정 2026-11-30 캔버스 "7-수정안 3"): 둘째 줄 왼쪽 반 폭,
+// 오른쪽은 영업 단계. 네 칸을 한 줄로 나란히 두고, 좁아서 칸 아래 글은 짧게("2025년" · "자산의 59%"),
+// 결산 · 자산 금액은 출처 줄로 옮겼다. (#1020에서는 연보라 요약 상자 바로 아래 한 줄을 다 쓰는 "재무" 칸이었다.)
 // 전에는(#1018) 종업원 수 · 연매출 · 재무정보 칸 3개가 원 단위 금액으로 따로 있었고, 후보의 약 91%는 재무가 없어
 // "미확인" 칸 두 개가 영업 단계 · 연락처를 아래로 밀었다. 이제는:
 //   재무가 있으면 — 연매출 · 영업이익 · 순이익 · 부채 네 칸(억 · 만 단위)과 출처 한 줄, 제목 줄 오른쪽 [접기 ▴]
@@ -95,6 +97,8 @@ export default function FinanceCard({ annualRevenue, financialMetrics }: Finance
     padding: detailLayout.cardPadding,
     display: 'grid',
     gap: 10,
+    alignContent: 'start',
+    boxSizing: 'border-box',
   } as const;
   const bar = (
     <span
@@ -138,7 +142,7 @@ export default function FinanceCard({ annualRevenue, financialMetrics }: Finance
   const revenuePercent = percentOf(operating, annualRevenue);
   const assetsPercent = percentOf(liabilities, assets);
   const yearOf = (value: { fiscalYear: number } | null) =>
-    value ? detailFinance.fiscalYear(value.fiscalYear) : null;
+    value ? detailFinance.yearShort(value.fiscalYear) : null;
   const stats: Stat[] = [
     {
       key: 'revenue',
@@ -159,7 +163,7 @@ export default function FinanceCard({ annualRevenue, financialMetrics }: Finance
       value: liabilities,
       sub:
         assets && assetsPercent !== null
-          ? detailFinance.ofAssets(formatKrwShort(assets.amountKrw), assetsPercent)
+          ? detailFinance.ofAssets(assetsPercent)
           : yearOf(liabilities),
     },
   ];
@@ -246,8 +250,9 @@ export default function FinanceCard({ annualRevenue, financialMetrics }: Finance
           <dl
             style={{
               display: 'grid',
-              gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 120px), 1fr))',
-              gap: '10px 0',
+              // #1024: 네 칸 한 줄(반 폭에서도 나란히).
+              gridTemplateColumns: 'repeat(4, minmax(0, 1fr))',
+              gap: 0,
               margin: 0,
             }}
           >
@@ -256,8 +261,9 @@ export default function FinanceCard({ annualRevenue, financialMetrics }: Finance
                 key={stat.key}
                 data-testid={`detail-finance-${stat.key}`}
                 style={{
-                  padding: '0 16px',
-                  paddingLeft: index === 0 ? 0 : 16,
+                  padding: '0 8px',
+                  paddingLeft: index === 0 ? 0 : 8,
+                  minWidth: 0,
                   borderLeft: index === 0 ? 'none' : `1px solid ${detailTheme.border}`,
                   display: 'grid',
                   gap: 2,
@@ -267,7 +273,14 @@ export default function FinanceCard({ annualRevenue, financialMetrics }: Finance
                   {stat.label}
                 </dt>
                 <dd style={{ margin: 0, display: 'grid', gap: 2 }}>
-                  <strong style={{ fontSize: 20, fontWeight: 700, letterSpacing: -0.3 }}>
+                  <strong
+                    style={{
+                      fontSize: 18,
+                      fontWeight: 700,
+                      letterSpacing: -0.4,
+                      whiteSpace: 'nowrap',
+                    }}
+                  >
                     {stat.value ? formatKrwShort(stat.value.amountKrw) : detailFinance.missing}
                   </strong>
                   {stat.sub ? (
@@ -283,8 +296,12 @@ export default function FinanceCard({ annualRevenue, financialMetrics }: Finance
             data-testid="detail-finance-source"
             style={{ color: colors.textDimmed, fontSize: detailLayout.smallFont }}
           >
-            {[...years.map(detailFinance.fiscalYear), ...scopes].join(' · ')} ·{' '}
-            {detailFinance.source}{' '}
+            {[
+              ...years.map(detailFinance.fiscalYear),
+              ...scopes,
+              ...(assets ? [detailFinance.assets(formatKrwShort(assets.amountKrw))] : []),
+            ].join(' · ')}{' '}
+            · {detailFinance.source}{' '}
             {sources.map(([url, name], index) => (
               <span key={url}>
                 {index > 0 ? ' · ' : null}
