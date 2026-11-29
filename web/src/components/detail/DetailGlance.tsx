@@ -8,6 +8,8 @@
 // 대표번호 · 대표명은 "담당자 연락처" 칸(`ContactCard.tsx`)으로, 접촉 횟수는 "기록" 칸 제목 옆으로 옮겼고,
 // "확인할 것 n가지"는 오른쪽 영업 코치 "확인사항"과 같아 뺐다. 근거 상태(근거 수 · 적합도 · 조사일 · 오래됨)와
 // 공급망 위치는 같은 내용이 다른 곳에 없어 맨 아래 작은 줄로 남긴다.
+// #997(PM 결정 2026-11-29): 갈래 "통화로 알아낸 것"(연보라 이름표)이 "맞는 점" 다음에 온다. 담당자가 올린 답 · 메모 글만 보이고
+// 줄 끝 "기록 ↓" · "메모 ↓"를 누르면 오른쪽 "기록" 칸의 그 줄로 간다(가는 일은 상세 화면이 한다 — onGoRecord).
 import { useState } from 'react';
 import { Button } from 'antd';
 import type {
@@ -15,6 +17,8 @@ import type {
   DetailMap,
   EvidenceView,
   KnownSalesAnswer,
+  LearnedFactView,
+  MemoFactView,
   ProcessLinkView,
   RequirementCheckView,
   ReviewItem,
@@ -36,6 +40,7 @@ import {
   detailLayout,
   detailTheme,
   radius,
+  staffFact,
   statusPalette,
   typography,
 } from '../../theme/tokens';
@@ -49,6 +54,8 @@ import DetailMiniMap from './DetailMiniMap';
 import { reasonLineId } from './WhyThisCompany';
 import { GLANCE_LINES_SHOWN, glanceGroupsOf } from './glanceKeys';
 import type { GlanceGroup, GlanceLine } from './glanceKeys';
+import { recordLineId } from './factRows';
+import type { RecordTarget } from './factRows';
 
 // 다른 부품(확인사항 · 회사별 보고서)이 전부터 이 파일에서 가져다 쓰던 계산. 지금은 `glanceState.ts`에 있다.
 export { detailCheckWordsOf, processStateOf } from './glanceState';
@@ -74,13 +81,26 @@ function goReasonLine(code: string) {
   target.focus({ preventScroll: true });
 }
 
-/** 핵심 줄 하나: 글 + 꼬리표 · 덧말 + 글 끝 "○○ 근거 ↓". */
-function KeyLine({ line }: { line: GlanceLine }) {
+/** 핵심 줄 하나: 글 + 꼬리표 · 덧말 + 글 끝 "○○ 근거 ↓"(또는 "기록 ↓" · "메모 ↓"). */
+function KeyLine({
+  line,
+  onGoRecord,
+}: {
+  line: GlanceLine;
+  onGoRecord?: (target: RecordTarget) => void;
+}) {
+  const record = line.record;
   return (
     <li data-testid="glance-key-line">
       <span data-testid={line.testId}>
         <span data-testid="glance-key-text" style={line.muted ? secondary : undefined}>
           {line.text}
+          {line.strong ? (
+            <>
+              {' '}
+              <strong>{line.strong}</strong>
+            </>
+          ) : null}
         </span>
         {line.note ? (
           <>
@@ -118,6 +138,29 @@ function KeyLine({ line }: { line: GlanceLine }) {
           </a>
         </>
       ) : null}
+      {/* #997: 담당자가 올린 줄은 그 답을 들은 접촉(또는 근거 메모) 기록으로 간다. 갈 곳을 받지 못했으면 그리지 않는다. */}
+      {record && onGoRecord ? (
+        <>
+          {' '}
+          <a
+            href={`#${recordLineId(record)}`}
+            onClick={(event) => {
+              event.preventDefault();
+              onGoRecord({ recordKind: record.recordKind, recordId: record.recordId });
+            }}
+            data-testid="glance-record-link"
+            data-record={`${record.recordKind}:${record.recordId}`}
+            style={{
+              color: accent.text,
+              fontSize: detailLayout.smallFont,
+              textDecoration: 'underline',
+              whiteSpace: 'nowrap',
+            }}
+          >
+            {record.label} <span aria-hidden="true">↓</span>
+          </a>
+        </>
+      ) : null}
     </li>
   );
 }
@@ -127,14 +170,22 @@ function KeyLine({ line }: { line: GlanceLine }) {
  * `GLANCE_LINES_SHOWN`줄을 넘으면 앞의 줄만 보이고 "더 보기 n줄"로 편다(다시 누르면 접힘).
  * 이름표는 줄마다 되풀이하지 않는다(같은 색 이름표가 줄줄이 서면 글보다 이름표가 먼저 읽힌다).
  */
-function KeyGroup({ group }: { group: GlanceGroup }) {
+function KeyGroup({
+  group,
+  onGoRecord,
+}: {
+  group: GlanceGroup;
+  onGoRecord?: (target: RecordTarget) => void;
+}) {
   const [open, setOpen] = useState(false);
   const palette =
     group.tone === 'good'
       ? statusPalette.ok
       : group.tone === 'warn'
         ? statusPalette.wait
-        : statusPalette.neutral;
+        : group.tone === 'staff'
+          ? staffFact.label
+          : statusPalette.neutral;
   const hidden = Math.max(0, group.lines.length - GLANCE_LINES_SHOWN);
   const lines = open ? group.lines : group.lines.slice(0, GLANCE_LINES_SHOWN);
   const many = group.lines.length > 1;
@@ -163,6 +214,9 @@ function KeyGroup({ group }: { group: GlanceGroup }) {
           color: palette.fg,
           fontSize: 12,
           fontWeight: 600,
+          // 이름표가 칸보다 길면("통화로 알아낸 것") 낱말 사이에서, 두 줄 길이가 비슷하게 줄을 바꾼다.
+          wordBreak: 'keep-all',
+          textWrap: 'balance',
         }}
       >
         {group.label}
@@ -181,7 +235,7 @@ function KeyGroup({ group }: { group: GlanceGroup }) {
           }}
         >
           {lines.map((line, index) => (
-            <KeyLine key={`${index}:${line.text}`} line={line} />
+            <KeyLine key={`${index}:${line.text}`} line={line} onGoRecord={onGoRecord} />
           ))}
         </ul>
         {hidden > 0 ? (
@@ -208,11 +262,18 @@ function KeyGroup({ group }: { group: GlanceGroup }) {
  * 갈래 배열을 받아 그대로 그린다. 갈래 수도 줄 수도 고정이 아니다(값이 있는 만큼).
  * 새 갈래(예: 통화로 알아낸 것)는 배열에 더하면 같은 모양으로 그려진다.
  */
-export function GlanceGroupList({ groups }: { groups: GlanceGroup[] }) {
+export function GlanceGroupList({
+  groups,
+  onGoRecord,
+}: {
+  groups: GlanceGroup[];
+  /** 줄 끝 "기록 ↓" · "메모 ↓"를 눌렀을 때. 넘기지 않으면 그 링크를 그리지 않는다. */
+  onGoRecord?: (target: RecordTarget) => void;
+}) {
   return (
     <dl data-testid="glance-keys" style={{ margin: 0 }}>
       {groups.map((group) => (
-        <KeyGroup key={group.key} group={group} />
+        <KeyGroup key={group.key} group={group} onGoRecord={onGoRecord} />
       ))}
     </dl>
   );
@@ -239,6 +300,11 @@ export interface DetailGlanceProps {
   mapClientId?: string;
   /** #860: 통화에서 들은 "도금 업체는 누가 정하나요?" 답. 있으면 공급망 위치 줄에서 AI 추정보다 먼저 보인다. */
   plateDecider?: KnownSalesAnswer | null;
+  /** #997 통화로 알아낸 것(올린 것만 "통화로 알아낸 것" 갈래에 보인다)과 메모에서 뽑아 올린 글. */
+  learnedFacts?: readonly LearnedFactView[];
+  memoFacts?: readonly MemoFactView[];
+  /** #997 줄 끝 "기록 ↓" · "메모 ↓": 오른쪽 "기록" 칸의 그 줄로 간다. */
+  onGoRecord?: (target: RecordTarget) => void;
 }
 
 /** #860 공급망 위치 줄: 통화 답이 먼저, 그다음 AI 추정(2·3차·1차)과 근거·출처. 둘 다 없으면 그리지 않는다. */
@@ -374,6 +440,9 @@ export default function DetailGlance({
   map = null,
   mapClientId,
   plateDecider = null,
+  learnedFacts,
+  memoFacts,
+  onGoRecord,
 }: DetailGlanceProps) {
   // #803: 지도를 못 그리면(키 없음·인증 실패) 거리 그림으로 돌아간다.
   const [mapFailed, setMapFailed] = useState(false);
@@ -386,6 +455,8 @@ export default function DetailGlance({
     reviewItems,
     requirements,
     scoreItems,
+    learnedFacts,
+    memoFacts,
   });
 
   // ── 위치
@@ -445,7 +516,7 @@ export default function DetailGlance({
       style={{ display: 'grid', gap: 10 }}
     >
       <BlockHeading id="detail-glance-heading" title={texts.title} hint={keyTexts.hint} />
-      <GlanceGroupList groups={groups} />
+      <GlanceGroupList groups={groups} onGoRecord={onGoRecord} />
 
       {showLocation ? (
         <div

@@ -29,7 +29,9 @@ VIEWER = {"X-Staff-Key": "viewer"}
 START = datetime(2026, 11, 5, 1, 0, tzinfo=UTC)
 DAY = "2026-11-05"
 BEFORE = "rec_020"
-HEAD = "rec_021"
+HEAD = "rec_023"
+# 날짜 메모(rec_021) 뒤의 이전 파일이 더한 표. 최신으로 올리면 같이 생긴다(#997 rec_022·rec_023).
+LATER_TABLES = {"rec_learned_fact", "rec_memo_fact"}
 
 
 @pytest.fixture
@@ -332,7 +334,7 @@ def test_migration_adds_the_table_and_can_be_undone_and_redone(tmp_path: Path) -
     before = _tables(db)
     assert "rec_day_memo" not in before
     assert upgrade_to_head(db) == [HEAD]
-    assert _tables(db) == before | {"rec_day_memo"}
+    assert _tables(db) == before | {"rec_day_memo"} | LATER_TABLES
     assert _columns(db, "rec_day_memo") == {
         "memo_id",
         "day",
@@ -351,4 +353,4 @@ def test_migration_adds_the_table_and_can_be_undone_and_redone(tmp_path: Path) -
     assert upgrade_to_head(db) == [HEAD]
     assert upgrade_to_head(db) == [HEAD]  # 다시 올려도 그대로
     assert current_revisions(db) == [HEAD]
-    assert _tables(db) == before | {"rec_day_memo"}
+    assert _tables(db) == before | {"rec_day_memo"} | LATER_TABLES

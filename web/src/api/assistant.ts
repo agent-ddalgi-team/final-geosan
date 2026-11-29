@@ -122,11 +122,20 @@ export function getAssistantDaily(staffKey: string, signal?: AbortSignal) {
 // ---------- 메모 읽기(#720, 계약 C1 `POST /opportunities/{oppId}/assistant/memo-read`) ----------
 // 서버가 메모 글 하나를 사람 이름·전화·이메일을 지운 사본으로 AI에 보내 한 줄 요약과 변경 제안을 받는다.
 // 읽기 전용이다: 제안은 저장되지 않고, 담당자가 [반영]을 누르면 화면이 기존 저장 창구를 부른다.
+// (#997) 제안에 FACT(알아낸 사실, 최대 3개)가 다른 종류와 섞인 순서로 올 수 있다. FACT의 values · before · after는 빈 배열, date는 null이다.
 
-export type MemoProposalKind = 'PROCESS' | 'INDUSTRY' | 'NEXT_SCHEDULE';
+/** 값을 바꾸자는 제안의 종류. [반영]을 누르면 화면이 기존 저장 창구를 부른다. */
+export type MemoChangeKind = 'PROCESS' | 'INDUSTRY' | 'NEXT_SCHEDULE';
+/**
+ * FACT(#997, PM 결정 2026-11-29) = 메모에서 이 회사에 대해 새로 알게 된 사실 한 문장. 값을 바꾸는 제안이 아니다:
+ * 담당자가 [올리기]로 확인한 것만 화면이 `POST /memo-facts`로 저장한다(기존 [반영] 창구로 보내지 않는다).
+ */
+export type MemoProposalKind = MemoChangeKind | 'FACT';
 
 export interface MemoProposal {
   kind: MemoProposalKind;
+  /** FACT에만 값이 있다: 사실 한 문장. 다른 종류는 null이고 옛 서버는 칸이 없다. */
+  text?: string | null;
   /** PROCESS = 공정 코드(확정 공정 전체가 될 값), INDUSTRY = 산업군 이름, NEXT_SCHEDULE = 다음 할 일 보기 id 하나. */
   values: string[];
   /** 지금 값의 이름(없으면 빈 배열). NEXT_SCHEDULE은 "11/20 견적" 꼴. */

@@ -3220,6 +3220,124 @@ export const memoReadTexts = {
   applyFailed: '반영하지 못했습니다.',
   /** 꼬리 질문 파일에 공정 확인 질문이 없어 기존 저장 창구로 반영할 수 없을 때. */
   cannotApply: '이 화면에서 반영할 수 없습니다.',
+  /**
+   * (#997, PM 결정 2026-11-29) 메모에서 AI가 뽑은 사실 줄 묶음. 값을 바꾸는 제안과 따로 그린다.
+   * [올리기]를 눌러야 저장되고(기업 정보의 "담당자가 확인한 것"에 보인다), [안 올림]은 저장 없이 그 줄만 닫는다.
+   */
+  factsTitle: '알아낸 것',
+  factsHint: '올린 것만 기업 정보(한눈에 · 왜 이 회사인가)에 근거로 보입니다.',
+  factShow: '올리기',
+  factHide: '안 올림',
+  factEdit: '고쳐 쓰기',
+  factEditDone: '고쳐 쓰기 닫기',
+  /** 읽어 주는 도구용 이름: "12월에 2호기 증설 예정 올리기" */
+  factShowLabel: (text: string) => `${text} 올리기`,
+  factHideLabel: (text: string) => `${text} 안 올림`,
+  factEditLabel: (text: string) => `${text} 고쳐 쓰기`,
+  factInputLabel: '올릴 글',
+  factShown: '올렸습니다 · 기업 정보에 보임',
+  factFailed: '올리지 못했습니다.',
+  factEmpty: '올릴 글을 적어 주세요.',
+  /** 전화번호 · 이메일이 든 글은 서버가 받지 않는다. 누르기 전에 먼저 알린다. */
+  factContact: '전화번호나 이메일이 들어 있어 올릴 수 없습니다. 지우고 올려 주세요.',
+  /** AI에 보낼 때 이름 · 연락처를 지운 자리 표시가 글에 남아 있을 때의 안내(막지는 않는다). */
+  factPlaceholder:
+    '지운 자리 표시([이름] 등)가 남아 있습니다. [고쳐 쓰기]로 다듬어 올릴 수 있습니다.',
+} as const;
+
+/**
+ * 알아낸 것을 담당자 확인 뒤 기업 정보에 올리기(#997, PM 결정 2026-11-29 시안 "통화로 알아낸 것을 담당자 확인 뒤 기업 정보에 올리기").
+ * 통화 · 메일 · 대면에서 고른 답과, 메모에서 AI가 뽑은 사실을 담당자가 "올리기"로 확인한 것만
+ * 한눈에와 왜 이 회사인가에 근거로 보인다. 공식 자료 근거(등급)와 담당자 근거("담당자 확인")는 따로 표시한다.
+ */
+export const learnedFactTexts = {
+  show: '올리기',
+  hide: '안 올림',
+  showAll: '모두 올리기',
+  later: '나중에',
+  fix: '고치기',
+  lower: '내리기',
+  fixSave: '고쳐서 올리기',
+  cancel: '취소',
+  restore: '되돌리기',
+  reload: '다시 읽기',
+  /** 읽어 주는 도구용 단추 이름: "지금 도금 방식 외주 줌 올리기" */
+  actionLabel: (line: string, action: string) => `${line} ${action}`,
+  /** 줄 이름과 값 사이: "지금 도금 방식 외주 줌" */
+  line: (name: string, value: string) => `${name} ${value}`,
+  /** 출처 한 줄: "11/7 통화 · 영업 담당". 종류나 사람을 모르면 그 조각을 뺀다. */
+  source: (parts: readonly (string | null)[]) =>
+    parts.filter((part): part is string => Boolean(part)).join(' · '),
+  /** "11/7 통화" */
+  heardOn: (date: string, kind: string | null) => (kind ? `${date} ${kind}` : date),
+  /** 메모에서 온 글의 출처: 메모 / 접촉(통화 · 메일 · 대면) 기록의 한 줄 메모. */
+  memoKind: { NOTE: '메모', OUTCOME: '접촉 메모' } as const,
+
+  // ── 가. 접촉을 저장한 뒤(기록 남기기 칸)
+  askTitle: (count: number) => `이번에 알아낸 것 ${count}가지`,
+  askLead: '기업 정보(한눈에 · 왜 이 회사인가)에 올릴까요?',
+  askHint:
+    '올린 것만 기업 정보에 근거로 보입니다. 들은 말이 확실하지 않으면 [안 올림]을 누르세요. 나중에 기업 상세에서 바꿀 수 있습니다.',
+
+  // ── 나. 기업 상세 › 한눈에
+  glanceLabel: '통화로 알아낸 것',
+  /** 줄 끝 링크(뒤에 ↓): 누르면 오른쪽 "기록" 칸의 그 줄로 간다. */
+  recordLink: '기록',
+  memoLink: '메모',
+  /** 줄 뒤 흐린 덧말: "담당자 확인 · 11/7 통화" / "담당자가 고침 · 11/7 통화" */
+  confirmed: '담당자 확인',
+  corrected: '담당자가 고침',
+  pendingLead: '통화로 알아낸 것 가운데',
+  pendingCount: (count: number) => `아직 정하지 않은 것 ${count}가지`,
+  pendingTail: '가 있습니다',
+  /** 알림 줄의 첫 줄 내용: "자료·견적 요청: 견적 요청 (11/25 메일)" */
+  pendingLine: (name: string, value: string, heardOn: string) => `${name}: ${value} (${heardOn})`,
+  /** 여러 가지일 때 첫 줄 뒤: "외 1가지" */
+  pendingMore: (rest: number) => `외 ${rest}가지`,
+  pendingOpen: '모두 보기',
+  pendingClose: '접기',
+  pendingListLabel: '아직 정하지 않은 것',
+
+  // ── 다. 기업 상세 › 왜 이 회사인가 › 담당자가 확인한 것
+  groupTitle: '담당자가 확인한 것',
+  groupHint: '통화 · 메일 · 대면에서 들은 것 · 출처는 그 기록',
+  recordView: '기록 보기',
+  memoView: '메모 보기',
+  /** 메모에서 온 줄의 이름 칸. */
+  memoName: '메모에서',
+  /** 고친 줄 아래 작은 글: 통화에서는 "외주 줌" (11/7 통화) */
+  heardWas: (answer: string, heardOn: string) => `통화에서는 "${answer}" (${heardOn})`,
+  /** 고친 줄의 출처: "담당자가 고침 · 11/29 · 영업 담당" */
+  correctedBy: (date: string | null, name: string | null) =>
+    ['담당자가 고침', date, name].filter((part): part is string => Boolean(part)).join(' · '),
+  /** 결정 전인 것이 있을 때 묶음 안 한 줄. 정하는 곳은 위 "한눈에"의 주황 줄 하나다. */
+  pendingInGroup: (count: number) =>
+    `아직 정하지 않은 것 ${count}가지는 위 "한눈에"의 주황 줄에서 정합니다.`,
+  hiddenToggle: (count: number) => `올리지 않은 것 ${count}가지`,
+  hiddenListLabel: '올리지 않은 것',
+  /** 메모에서 온 글을 내린 직후 그 자리에. */
+  lowered: '내렸습니다',
+
+  // ── 마. [고치기]
+  fixing: '고치는 중',
+  fixAsk: '무엇으로 고칠까요?',
+  fixNote: '기업 정보에 보이는 내용만 바뀝니다. 통화 기록의 답과 영업 단계 · 점수는 그대로입니다.',
+  /** 들은 답과 같은 보기를 다시 고르면 고침을 되돌린다. */
+  fixBackToHeard: '통화에서 들은 답으로 되돌립니다.',
+  /** 꼬리 질문 묶음을 못 읽었거나 그 질문이 묶음에 없어 보기를 보일 수 없을 때. */
+  fixNoQuestions: '질문 목록을 읽지 못해 [고치기]를 쓸 수 없습니다. 화면을 새로 고쳐 주세요.',
+  memoFixLabel: '기업 정보에 보일 글',
+  memoFixEmpty: '글을 적어 주세요.',
+  memoFixContact: '전화번호나 이메일이 들어 있어 올릴 수 없습니다. 지우고 올려 주세요.',
+
+  // ── 저장 · 오류
+  saveFailed: '저장하지 못했습니다.',
+  stale: '그 사이 답이 바뀌었습니다.',
+  staleHint: '[다시 읽기]를 눌러 지금 알아낸 것을 확인해 주세요.',
+  pickStaffFirst: '먼저 담당자를 고르세요',
+
+  // ── 기록으로 가기(활동 이력)
+  recordMissing: '그 기록을 찾지 못했습니다. 오래된 기록이면 활동 이력에 보이지 않을 수 있습니다.',
 } as const;
 
 /**

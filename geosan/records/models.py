@@ -115,6 +115,58 @@ class OutcomeAnswer(CommonColumns, Base):
     filled_by: Mapped[str | None] = mapped_column(String(16))
 
 
+class LearnedFact(CommonColumns, Base):
+    """통화로 알아낸 것을 기업 정보에 올릴지에 대한 담당자 결정(#997, 계약 C6, PM 결정 2026-11-29).
+
+    덧붙이기만 한다(수정·삭제 없음). 같은 회사·같은 질문·같은 들은 답의 마지막 행이 현재 결정과
+    고친 값이다. 같은 질문에 다른 답이 새로 저장되면 그 답에는 행이 없으므로 결정 전으로 돌아간다.
+    질문·보기 코드만 둔다(답 글·메모 글·연락처 없음). 외부 AI·엑셀·질문 목록으로 내보내지 않는다.
+    """
+
+    __tablename__ = "rec_learned_fact"
+
+    fact_id: Mapped[str] = mapped_column(String(40), primary_key=True)
+    opp_id: Mapped[str] = mapped_column(
+        String(40), ForeignKey("opp_opportunity.opp_id"), nullable=False, index=True
+    )
+    question_id: Mapped[str] = mapped_column(String(40), nullable=False)
+    # 통화에서 들은 답(rec_outcome_answer.answer_id와 같은 값). 고쳐도 이 칸은 그대로다.
+    answer_id: Mapped[str] = mapped_column(String(40), nullable=False)
+    # C0 learnedFactDecision: SHOWN(올림) / HIDDEN(올리지 않음).
+    decision: Mapped[str] = mapped_column(String(16), nullable=False)
+    # [고치기]로 고친 보기. 기업 정보에는 이 보기로 보인다. 안 고쳤거나 되돌렸으면 비운다.
+    corrected_answer_id: Mapped[str | None] = mapped_column(String(40))
+    staff_key: Mapped[str] = mapped_column(String(64), nullable=False)
+
+
+class MemoFact(CommonColumns, Base):
+    """메모 글에서 AI가 뽑은 사실 가운데 담당자가 확인해 기업 정보에 올린 글(#997 2단계, 계약 C6).
+
+    덧붙이기만 한다(수정·삭제 없음). 같은 fact_key의 마지막 행이 현재 글과 결정이고 첫 행이 처음
+    올린 글이다. 근거(source_record_kind·source_record_id)는 같은 fact_key 안에서 바뀌지 않는다.
+    메모에서 온 글이라 영업 메모와 같은 취급이다: 검색·엑셀·질문 목록·사례 파일로 내보내지 않고
+    외부 AI로 새로 보내지 않는다. 전화번호·이메일이 든 글은 저장 창구가 거부한다.
+    """
+
+    __tablename__ = "rec_memo_fact"
+
+    fact_row_id: Mapped[str] = mapped_column(String(40), primary_key=True)
+    # 한 사실의 묶음 번호. 처음 올릴 때 서버가 만든다. 고치기·내리기·다시 올리기도 이 번호로 쌓는다.
+    fact_key: Mapped[str] = mapped_column(String(40), nullable=False, index=True)
+    opp_id: Mapped[str] = mapped_column(
+        String(40), ForeignKey("opp_opportunity.opp_id"), nullable=False, index=True
+    )
+    # 기업 정보에 보일 글. 저장 때 설정 records.memoLineMaxLength 이하만 받는다.
+    # 열 길이 200은 그 설정이 가질 수 있는 가장 큰 값이다(판단 기준이 아니다).
+    text: Mapped[str] = mapped_column(String(200), nullable=False)
+    # 근거가 된 메모: 활동 이력 줄의 recordKind(NOTE | OUTCOME)·recordId와 같은 값.
+    source_record_kind: Mapped[str] = mapped_column(String(16), nullable=False)
+    source_record_id: Mapped[str] = mapped_column(String(40), nullable=False)
+    # C0 learnedFactDecision: SHOWN(올림) / HIDDEN(내림).
+    decision: Mapped[str] = mapped_column(String(16), nullable=False)
+    staff_key: Mapped[str] = mapped_column(String(64), nullable=False)
+
+
 class ReviewCheck(CommonColumns, Base):
     """검토사항 체크·해제는 모두 새 행이며 마지막으로 저장한 행이 현재 값이다(C6, #227)."""
 

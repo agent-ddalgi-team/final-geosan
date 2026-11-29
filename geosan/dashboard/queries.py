@@ -197,6 +197,9 @@ TODAY_SCHEDULE_OVERDUE = "SCHEDULE_OVERDUE"
 TODAY_CHECK_LEFT = "CHECK_LEFT"
 # #771: 지금 담당자에게 온 확인 전 전달 사항이 있는 회사.
 TODAY_HANDOFF_FOR_ME = "HANDOFF_FOR_ME"
+# #998 시스템이 남긴 전달 사항의 보낸 쪽(api.merge_notices.PROGRAM_STAFF와 같은 값). 이 부품은
+# api를 가져오지 않으므로(부품 의존 허용표) 글자로 둔다.
+PROGRAM_STAFF = "system"
 # #854: 지금 담당자가 보냈는데 받는 사람이 아직 확인하지 않은 전달 사항이 있는 회사.
 TODAY_HANDOFF_FROM_ME = "HANDOFF_FROM_ME"
 _KST = ZoneInfo("Asia/Seoul")
@@ -634,9 +637,20 @@ def _handoff_row(
     staff_key: str,
     staff_names: Mapping[str, str],
     staff_teams: Sequence[str] = (),
+    dataset_kind: str | None = None,
 ) -> TodayCheckRow:
     """#771 나에게 온 확인 전 전달 사항. 회사마다 한 줄(가장 최근 전달), 보낸 사람·날짜와
-    #794 전달 글 앞부분. 받는 사람 본인 화면에만 가므로 메모 화면 규칙(C4) 그대로다."""
+    #794 전달 글 앞부분. 받는 사람 본인 화면에만 가므로 메모 화면 규칙(C4) 그대로다.
+
+    #998 시스템이 남긴 전달 사항(같은 회사일 수 있는 쌍)은 후보 찾기로 들어와 관심을 아직 안 켠
+    회사에도 붙으므로, 관심 범위(population) 밖이어도 같은 묶음(dataset_kind)이면 보인다.
+    """
+    in_scope = Note.opp_id.in_(population)
+    if dataset_kind is not None:
+        in_scope = or_(
+            in_scope,
+            and_(Note.staff_key == PROGRAM_STAFF, Opportunity.dataset_kind == dataset_kind),
+        )
     rows = session.execute(
         select(Note.note_id, Note.opp_id, Note.staff_key, Note.created_at, Customer.name, Note.text)
         .join(Opportunity, Note.opp_id == Opportunity.opp_id)
@@ -651,7 +665,7 @@ def _handoff_row(
             ),
             Note.confirmed_at.is_(None),
             Note.cancelled_at.is_(None),
-            Note.opp_id.in_(population),
+            in_scope,
         )
         .order_by(Note.created_at.desc(), Note.note_id)
     ).all()
@@ -718,6 +732,7 @@ def build_today_checks(
     staff_names: Mapping[str, str] | None = None,
     staff_teams: Sequence[str] = (),
     team_names: Mapping[str, str] | None = None,
+    dataset_kind: str | None = None,
 ) -> list[TodayCheckRow]:
     """맨 위 "오늘 확인할 것" 줄 목록(#679). AI 없이 저장된 값으로만 만든다.
 
@@ -744,7 +759,11 @@ def build_today_checks(
         schedule_row(TODAY_SCHEDULE_OVERDUE, [row for row in schedule if row.overdue]),
     ]
     if staff_key and population is not None:
-        rows.append(_handoff_row(session, population, staff_key, staff_names or {}, staff_teams))
+        rows.append(
+            _handoff_row(
+                session, population, staff_key, staff_names or {}, staff_teams, dataset_kind
+            )
+        )
         rows.append(
             _handoff_from_me_row(
                 session, population, staff_key, staff_names or {}, team_names or {}
@@ -1058,6 +1077,7 @@ def today_badge_count(
         population=population,
         staff_key=staff_key,
         staff_teams=staff_teams,
+        dataset_kind=dataset_kind,
     )
     return sum(row.count for row in rows if row.kind in MENU_BADGE_TODAY_KINDS)
 
@@ -1154,6 +1174,7 @@ def build_dashboard(
                 staff_names=staff_names,
                 staff_teams=staff_teams,
                 team_names=team_names,
+                dataset_kind=dataset_kind,
             ),
             progress_companies=build_progress_companies(
                 session, population, classified, won_ids, today, stalled_after_days, staff_names

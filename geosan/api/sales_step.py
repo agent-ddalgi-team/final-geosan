@@ -72,6 +72,10 @@ class KnownAnswer:
     answer: str
     at: date
     by: str
+    # (#997) 그 답을 들은 접촉의 기록 번호와 접촉 방법. 상세 records.learnedFacts가 쓴다.
+    # 화면 응답의 known 모양은 그대로다(이 두 칸은 싣지 않는다).
+    outcome_id: str = ""
+    method: str | None = None
 
 
 @dataclass
@@ -190,6 +194,8 @@ def compute_sales_step(
                     answer=label,
                     at=_day(row),
                     by=row.created_by,
+                    outcome_id=row.outcome_id,
+                    method=row.method,
                 )
             )
     if not contacted or (status is not None and OutcomeStatus(status) in CLOSED_STAGES):
