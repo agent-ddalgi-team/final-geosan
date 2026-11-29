@@ -14,6 +14,8 @@
 // 카드 안 단추를 눌러야 시작한다). 카드가 그려진 때([분석] 탭이고 분석표가 있을 때)만 보인다.
 // #985(PM 결정 2026-11-29): 그림 묶음 아래 · 기록에서 배우기 위에 "상대 반응 — 거산의 강점 · 약점" 카드.
 // 같은 기간으로 따로 읽고(GET /sales-analysis/reactions), 못 읽어도 그 카드 안에만 안내가 뜨고 다른 표는 그대로다.
+// #1025(PM 결정 2026-11-30): 숫자 카드 바로 아래 · 그림 위에 "영업기회 · 예상 매출" 카드. 새 영업기회 건수와 담당자가
+// 기업 상세에 적은 예상 거래 금액의 단계별 합계 · 성사율 · 기대 매출 · 기대 이익(GET /deal-numbers). 기간은 새 영업기회에만 쓰인다.
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { getDashboard } from '../api/dashboard';
@@ -32,6 +34,7 @@ import PastAnalyses from '../components/analysis/PastAnalyses';
 import ReactionAnalysis from '../components/analysis/ReactionAnalysis';
 import SalesPatterns from '../components/analysis/SalesPatterns';
 import CompanyAnalysisTable from '../components/analysis/CompanyAnalysisTable';
+import DealNumbersCard from '../components/analysis/DealNumbersCard';
 import InterestBreakdown from '../components/analysis/InterestBreakdown';
 import ProcessAnalysisTable from '../components/analysis/ProcessAnalysisTable';
 import PeriodPicker from '../components/analysis/PeriodPicker';
@@ -246,6 +249,9 @@ export default function SalesAnalysisPage() {
             </div>
             {/* #972(PM 결정 11/27): 숫자 카드 4칸(접촉 · 진행 중 · 성사 · 거절). 응답 합계 그대로, 고른 기간을 따른다. */}
             <AnalysisNumberCards data={data} />
+            {/* #1025(PM 결정 11/30): 영업기회 · 예상 매출. 새 영업기회 건수와 담당자가 적은 예상 거래 금액의 합계 · 기대값.
+                같은 기간으로 따로 읽고(GET /deal-numbers), 못 읽어도 이 카드 안에만 안내가 뜬다. AI를 쓰지 않는다. */}
+            <DealNumbersCard period={period} reloadKey={reload} />
             {/* #802(11/22): 최근 12개월 월별 접촉·성사·거절(기간 선택과 상관없이)을 깔때기 왼쪽에 둔다(#972 시안). */}
             <AnalysisCharts
               data={data}

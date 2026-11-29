@@ -18,6 +18,12 @@ import type { Envelope } from '../../api/types';
 import { tagPalette } from '../../theme/tokens';
 import dashboardFixture from '../../test/fixtures/dashboard.json';
 
+// 영업 실적 숫자(#1025: 숫자 네 칸 · 표의 "예상 연 매출" 열)는 DashboardPage.dealNumbers.test.tsx에서 따로 본다.
+// 여기서는 응답이 오지 않게 막아 둔다(그 칸 · 그 열 없이 전과 같은 영업 홈이다).
+vi.mock('../../api/dealEstimates', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('../../api/dealEstimates')>()),
+  getDealNumbers: vi.fn(() => new Promise(() => {})),
+}));
 vi.mock('../../api/dashboard', () => ({ getDashboard: vi.fn() }));
 vi.mock('../../api/dayMemos', async (importOriginal) => ({
   ...(await importOriginal<typeof import('../../api/dayMemos')>()),
