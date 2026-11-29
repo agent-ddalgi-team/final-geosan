@@ -135,7 +135,8 @@ CONTRACT_COMMAND = "py -m geosan export-contracts --check"
 
 @pytest.mark.parametrize("args", [["check.py"], ["check.py", "python"], ["check.py", "fast"]])
 def test_contract_compare_runs_in_every_python_check(fake_env, monkeypatch, args):
-    """Given 전체·파이썬만·빠른 검사 / When 돌림 / Then 명세 비교가 견주기만 하는 모양(--check)으로 한 번 돈다."""
+    """Given 전체·파이썬만·빠른 검사 / When 돌림 /
+    Then 명세 비교가 견주기만 하는 모양(--check)으로 한 번 돈다."""
     calls, _fail_when, _secrets = fake_env
     monkeypatch.setattr(check, "changed_unit_tests", lambda: [])
     assert check.main(args) == 0
@@ -164,7 +165,8 @@ def test_web_only_check_skips_contract_compare(fake_env):
 
 
 def test_shell_script_and_ci_run_the_same_contract_compare():
-    """Given 맥용 검사 스크립트 · CI 설정 / When 읽음 / Then 둘 다 같은 견주기 명령을 돌린다(한쪽만 빠지지 않게)."""
+    """Given 맥용 검사 스크립트 · CI 설정 / When 읽음 /
+    Then 둘 다 같은 견주기 명령을 돌린다(한쪽만 빠지지 않게)."""
     shell = (check.ROOT / "scripts" / "check.sh").read_text(encoding="utf-8")
     assert shell.count('step "$CONTRACT_STEP" "$PY" -m geosan export-contracts --check') == 2
     assert f'CONTRACT_STEP="{check.CONTRACT_STEP}"' in shell
