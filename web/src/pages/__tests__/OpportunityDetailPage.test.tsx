@@ -22,6 +22,7 @@ import { FrameContext } from '../../components/frame/FrameContext';
 import {
   coachSteps,
   contactPersonsTexts,
+  dealEstimateTexts,
   detailReport,
   detailSections,
   frame,
@@ -33,6 +34,21 @@ import {
 } from '../../labels/ko';
 import detailFixture from '../../test/fixtures/opportunity-detail-apjeong.json';
 import { chipOf } from '../../test/chipOf';
+
+// #1025: 예상 거래 칸은 스스로 읽는다. 여기서는 "아직 적은 금액이 없음"으로 답하게 해 둔다(칸 자체는 DealEstimateCard.test.tsx).
+vi.mock('../../api/dealEstimates', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('../../api/dealEstimates')>()),
+  getDealEstimates: vi.fn(async () => ({
+    data: {
+      current: null,
+      history: [],
+      stage: { status: null, salesStep: null, winRate: null },
+      expected: null,
+      inPipeline: false,
+    },
+    meta: {},
+  })),
+}));
 
 vi.mock('../../api/client', async (importOriginal) => ({
   ...(await importOriginal<typeof import('../../api/client')>()),
@@ -235,6 +251,14 @@ describe('OpportunityDetailPage', () => {
     const finance = within(row).getByTestId('detail-cell-finance');
     const stage = within(row).getByTestId('detail-cell-stage');
     expect(finance.compareDocumentPosition(stage) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    // #1025: 예상 거래 칸은 재무정보 칸 안, 재무정보 바로 아래에 있다(영업 단계 칸에는 없다).
+    const deal = within(finance).getByTestId('deal-estimate');
+    expect(
+      within(finance).getByRole('region', { name: '재무정보' }).compareDocumentPosition(deal) &
+        Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+    expect(within(stage).queryByTestId('deal-estimate')).not.toBeInTheDocument();
+    expect(await within(deal).findByTestId('deal-estimate-empty')).toBeInTheDocument();
     expect(within(row).queryByTestId('detail-cell-contacts')).not.toBeInTheDocument();
     const side = screen.getByTestId('detail-cell-records');
     const contacts = within(side).getByTestId('detail-cell-contacts');
@@ -256,6 +280,10 @@ describe('OpportunityDetailPage', () => {
     const row = screen.getByTestId('detail-row-stage');
     expect(within(row).getByTestId('detail-cell-contacts')).toBeInTheDocument();
     expect(within(row).queryByTestId('detail-cell-finance')).not.toBeInTheDocument();
+    // #1025: 재무정보 칸이 없으면 예상 거래 칸은 영업 단계 칸 안, 영업 단계 아래에 있다.
+    const stage = within(row).getByTestId('detail-cell-stage');
+    expect(within(stage).getByTestId('deal-estimate')).toBeInTheDocument();
+    expect(screen.getAllByTestId('deal-estimate')).toHaveLength(1);
   });
 
   it('재무 항목은 억 · 만 단위로, 없는 항목은 "미확인", 출처 줄에 결산연도 · 재무제표 구분 · 출처를 한 번만 보인다 (#1020)', async () => {
@@ -329,7 +357,9 @@ describe('OpportunityDetailPage', () => {
     // 둘째 줄 오른쪽에 "담당자 연락처" 칸이 생겨 제목(h2) 맨 앞에 하나가 더해졌다(전에는 한눈에가 첫 제목).
     // #803(PM 결정 2026-11-16): "통화에서 확인할 것"은 영업 코치 판 "① 통화 전 — 물어볼 것"으로 옮겼다
     // (이 시험은 코치 판 자리 없이 그려 기록 구역 안에 놓인다). "근거 자료"는 따로 구역을 두지 않는다.
-    expect(headings.slice(0, 4)).toEqual([
+    // #1025(PM 결정 2026-11-30): 영업 단계 아래에 "예상 거래" 칸이 생겨 제목(h2) 맨 앞에 하나가 더해졌다.
+    expect(headings.slice(0, 5)).toEqual([
+      dealEstimateTexts.title,
       contactPersonsTexts.title,
       detailReport.glance.title,
       detailSections.reasons,
@@ -530,7 +560,9 @@ describe('OpportunityDetailPage', () => {
     // #803(PM 결정 2026-11-16): 산업군 카드·검토 의견 카드·"여기부터 적는 곳" 구분 줄을 없앴다.
     // 이 응답(base)은 검토사항을 안 주는 옛 응답이라 후속 조치가 예전 부품("통화에서 확인할 것")으로 남는다.
     // #980(PM 결정 2026-11-28): 비슷한 회사 다음에 점수 자세히 보기(맨 아래).
+    // #1025(PM 결정 2026-11-30): 영업 단계 아래 "예상 거래" 칸의 제목이 맨 앞에 더해졌다.
     expect(headings).toEqual([
+      dealEstimateTexts.title,
       contactPersonsTexts.title,
       detailReport.glance.title,
       detailSections.reasons,
@@ -1010,6 +1042,8 @@ describe('OpportunityDetailPage', () => {
           'company-phone-fix-button',
           'company-representative-fix-button',
           'contact-add-button',
+          // #1025(PM 결정 2026-11-30): 예상 거래 칸의 [예상 금액 적기](누르면 그 자리에 입력칸).
+          'deal-estimate-add',
           // 이 시험은 영업 코치 칸 없이 그려 기록 칸이 본문 안에 있으므로 이동 단추가 보인다(#996).
           'detail-go-record-button',
           // #996: 요약 줄의 [정보 고치기](누르면 바로 아래에 고치기 칸이 펼쳐진다).
