@@ -842,12 +842,13 @@ export const detailHeader = {
  * 금액은 억 · 만 단위로 줄이고(원 단위 전체 금액은 출처에서 본다), 처음엔 펼쳐 있고 접어 둘 수 있다.
  */
 export const detailFinance = {
-  title: '재무',
+  // (바뀜 #1024, PM 결정 2026-11-30) 예전: '재무'.
+  title: '재무정보',
   tag: '공시 자료',
   hide: '접기',
   show: '펼치기',
-  hideAria: '재무 칸 접기',
-  showAria: '재무 칸 펼치기',
+  hideAria: '재무정보 칸 접기',
+  showAria: '재무정보 칸 펼치기',
   /** 접었을 때 제목 옆. 예: "숨김 · 2025년 결산 4개 항목". */
   hiddenSummary: (year: number, count: number) => `숨김 · ${year}년 결산 ${count}개 항목`,
   none: '공시 재무 없음 — 작은 회사·개인사업자는 대부분 공시하지 않습니다',
@@ -857,10 +858,14 @@ export const detailFinance = {
   liabilities: '부채',
   missing: '미확인',
   fiscalYear: (year: number) => `${year}년 결산`,
+  /** #1024: 네 칸 나란히의 작은 글(좁아서 "결산"은 출처 줄에). 예: "2025년". */
+  yearShort: (year: number) => `${year}년`,
   /** 영업이익 아래. 같은 해 매출이 있을 때만. 예: "매출의 8%". */
   ofRevenue: (percent: number) => `매출의 ${percent}%`,
-  /** 부채 아래. 같은 해 자산이 있을 때만. 예: "자산 55.1억의 59%". */
-  ofAssets: (assets: string, percent: number) => `자산 ${assets}의 ${percent}%`,
+  /** 부채 아래. 같은 해 자산이 있을 때만. 예: "자산의 59%"(#1024, 자산 금액은 출처 줄에). */
+  ofAssets: (percent: number) => `자산의 ${percent}%`,
+  /** 출처 줄의 자산 금액. 예: "자산 55.1억". */
+  assets: (amount: string) => `자산 ${amount}`,
   scope: { OFS: '개별 재무제표', CFS: '연결 재무제표' },
   source: '출처',
   /** 금액 단위. */

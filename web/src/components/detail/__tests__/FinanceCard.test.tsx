@@ -44,17 +44,22 @@ describe('formatKrwShort', () => {
 });
 
 describe('FinanceCard', () => {
-  it('Given 같은 해 매출 · 자산 When 펼친 칸 Then 영업이익은 "매출의 8%", 부채는 "자산 55.1억의 59%"를 아래에 보인다', () => {
+  // (바뀜 #1024, PM 결정 2026-11-30 캔버스 "7-수정안 3") 예전 기대(#1020): 부채 아래 "자산 55.1억의 59%",
+  // 연매출 아래 "2025년 결산". 네 칸을 반 폭에 나란히 두려고 짧게 줄이고 결산 · 자산 금액은 출처 줄로 옮겼다.
+  it('Given 같은 해 매출 · 자산 When 펼친 칸 Then 영업이익은 "매출의 8%", 부채는 "자산의 59%", 출처 줄에 결산 · 자산 금액', () => {
     render(<FinanceCard annualRevenue={revenue} financialMetrics={metrics} />);
-    expect(screen.getByTestId('detail-finance-revenue')).toHaveTextContent('28.6억');
+    expect(screen.getByTestId('detail-finance-revenue')).toHaveTextContent('28.6억2025년');
+    expect(screen.getByTestId('detail-finance-revenue')).not.toHaveTextContent('결산');
     expect(screen.getByTestId('detail-finance-operatingProfit')).toHaveTextContent(
       '2.3억매출의 8%',
     );
     expect(screen.getByTestId('detail-finance-netIncome')).toHaveTextContent('8,685만');
-    expect(screen.getByTestId('detail-finance-liabilities')).toHaveTextContent(
-      '32.7억자산 55.1억의 59%',
+    expect(screen.getByTestId('detail-finance-liabilities')).toHaveTextContent('32.7억자산의 59%');
+    expect(screen.getByTestId('detail-finance-source')).toHaveTextContent(
+      '2025년 결산 · 개별 재무제표 · 자산 55.1억 · 출처',
     );
     // 출처는 한 번만.
+    expect(screen.getByRole('region', { name: '재무정보' })).toBeInTheDocument();
     expect(screen.getAllByRole('link')).toHaveLength(1);
   });
 
@@ -65,9 +70,11 @@ describe('FinanceCard', () => {
         financialMetrics={{ ...metrics, totalAssets: null }}
       />,
     );
-    expect(screen.getByTestId('detail-finance-operatingProfit')).toHaveTextContent('2025년 결산');
+    // (바뀜 #1024) 예전 기대: 칸 아래 "2025년 결산". 이제 "2025년"(결산은 출처 줄).
+    expect(screen.getByTestId('detail-finance-operatingProfit')).toHaveTextContent('2025년');
     expect(screen.getByTestId('detail-finance-operatingProfit')).not.toHaveTextContent('매출의');
-    expect(screen.getByTestId('detail-finance-liabilities')).toHaveTextContent('2025년 결산');
+    expect(screen.getByTestId('detail-finance-liabilities')).toHaveTextContent('2025년');
+    expect(screen.getByTestId('detail-finance-liabilities')).not.toHaveTextContent('자산의');
     expect(screen.getByTestId('detail-finance-source')).toHaveTextContent(
       '2025년 결산 · 2024년 결산 · 개별 재무제표',
     );
@@ -76,9 +83,9 @@ describe('FinanceCard', () => {
   it('Given 펼친 칸 When [접기]를 누르면 Then 제목 줄만 남고 브라우저가 기억해 다음에도 접혀 열린다', async () => {
     const user = userEvent.setup();
     const { unmount } = render(<FinanceCard annualRevenue={revenue} financialMetrics={metrics} />);
-    const section = screen.getByRole('region', { name: '재무' });
+    const section = screen.getByRole('region', { name: '재무정보' });
     expect(section).toHaveAttribute('data-state', 'open');
-    await user.click(within(section).getByRole('button', { name: '재무 칸 접기' }));
+    await user.click(within(section).getByRole('button', { name: '재무정보 칸 접기' }));
     expect(section).toHaveAttribute('data-state', 'hidden');
     expect(within(section).queryByTestId('detail-finance-revenue')).not.toBeInTheDocument();
     expect(within(section).getByTestId('detail-finance-hidden-summary')).toHaveTextContent(
@@ -88,16 +95,16 @@ describe('FinanceCard', () => {
     unmount();
 
     render(<FinanceCard annualRevenue={revenue} financialMetrics={metrics} />);
-    const again = screen.getByRole('region', { name: '재무' });
+    const again = screen.getByRole('region', { name: '재무정보' });
     expect(again).toHaveAttribute('data-state', 'hidden');
-    await user.click(within(again).getByRole('button', { name: '재무 칸 펼치기' }));
+    await user.click(within(again).getByRole('button', { name: '재무정보 칸 펼치기' }));
     expect(again).toHaveAttribute('data-state', 'open');
     expect(window.localStorage.getItem(FINANCE_HIDDEN_STORAGE_KEY)).toBeNull();
   });
 
   it('Given 공시 재무가 하나도 없다 When 칸 Then "공시 재무 없음" 한 줄이고 단추가 없다', () => {
     render(<FinanceCard annualRevenue={null} financialMetrics={null} />);
-    const section = screen.getByRole('region', { name: '재무' });
+    const section = screen.getByRole('region', { name: '재무정보' });
     expect(section).toHaveAttribute('data-state', 'none');
     expect(within(section).getByTestId('detail-finance-none')).toHaveTextContent('공시 재무 없음');
     expect(within(section).queryByRole('button')).not.toBeInTheDocument();
