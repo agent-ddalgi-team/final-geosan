@@ -377,6 +377,14 @@ export const homePalette = {
   mapLabelBg: tone.paper,
 } as const;
 
+/**
+ * 영업 홈 "진행 중인 회사" 표(PM 결정 2026-11-29 #1011).
+ * rowsShown = 한 번에 보이는 줄 수. 넘는 줄은 표 안에서 아래로 넘겨 본다(상자 높이는 화면에서 앞 줄들을 재서 정한다).
+ */
+export const homeProgressTable = {
+  rowsShown: 5,
+} as const;
+
 /** #925 영업 홈 묶음 제목 앞 색 막대(PM 요청 2026-11-25). 글자가 늘 함께 있어 색은 보조 신호다. #972부터 지난 일정 = 주의색, 오늘 = 보라. */
 export const groupMarkPalette = {
   overdue: homePalette.redText,

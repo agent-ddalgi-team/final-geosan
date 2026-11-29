@@ -5,7 +5,7 @@
 //   회사 이름 옆 "멈춘 회사" 주의 꼬리표, 단계 꼬리표는 보라(성사만 초록, 미접촉·보류는 중립).
 // 기본은 접촉 · 견적·샘플 · 성사 칸의 회사. 맨 위 단계 칩을 누르면 그 단계(미접촉·보류 포함)만 보인다.
 // 데이터는 대시보드 응답의 progressCompanies(#800, #921 칸 더함) 그대로다. 메모·연락처는 오지 않는다.
-// 순서: 멈춘 회사 → 다음 일정 가까운 순 → 마지막 접촉 오래된 순 → 이름. 앞 8곳만 보이고 [모두 보기]로 편다.
+// 순서: 멈춘 회사 → 다음 일정 가까운 순 → 마지막 접촉 오래된 순 → 이름.
 // #983(PM이 고른 시안 2026-11-28):
 //   - 카드 머리 아래에 작은 단계 칸(stages)을 끼운다. 맨 위에 따로 있던 큰 단계 카드 5칸을 이 카드로 합쳤다.
 //   - 다음 일정 칸에서 바로 일정을 잡고 바꾼다: 일정이 없으면 "일정 없음" + [일정 잡기], 있으면 지금 글 + [바꾸기].
@@ -17,7 +17,12 @@
 //   - 제목 줄 아래 설명 한 줄: "영업 단계 칸을 누르면 아래 목록이 그 단계 회사만 보입니다 · 지금 "접촉" 4곳을 보는 중
 //     [모든 단계 보기] · 숫자 옆 "+2"는 이번 주에 들어온 곳". 가운데는 단계를 골랐을 때만, 끝은 "+n" 꼬리표가 보일 때만.
 //     (#983의 칸 옆 안내 글과 표 위 "○○만 보는 중" 줄을 이 한 줄로 합쳤다.)
-import { Fragment, useState } from 'react';
+// #1011(PM 결정 2026-11-29): 표는 5줄 높이로 보이고 나머지 줄은 표 안에서 아래로 넘겨 본다(영업 홈이 한 화면에 들어오게).
+//   - 줄은 모두 그린다. 줄이 5곳을 넘으면 표 상자 높이를 "제목 줄 + 앞 5줄"로 묶는다. 줄 높이는 줄마다 달라서
+//     (꼬리표 · 펴진 일정 잡기 칸) 고정 값이 아니라 화면에서 재서 정하고, 줄 · 걸러 보기 · 일정 잡기 칸 · 창 크기가 바뀌면 다시 잰다.
+//   - 제목 줄은 넘겨도 위에 붙어 있다. 표 아래에 "아래로 넘기면 나머지 n곳이 보입니다" 한 줄.
+//   - 전에는 앞 8곳만 그리고 [모두 보기 (n곳)] · [접기] 단추로 폈다(펴면 영업 홈이 다시 길어졌다).
+import { Fragment, useLayoutEffect, useRef, useState } from 'react';
 import type { CSSProperties, ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { Button } from 'antd';
@@ -27,6 +32,7 @@ import {
   choiceChip,
   colors,
   homePalette,
+  homeProgressTable,
   radius,
   spacing,
   tagPalette,
@@ -36,7 +42,6 @@ import ScheduleQuickEdit from '../schedule/ScheduleQuickEdit';
 import { daysBetween } from './ProgressCompanyList';
 import { stageName } from './StageChips';
 
-export const TABLE_SHOWN = 8;
 /** 단계를 고르지 않았을 때 보이는 칸. */
 export const DEFAULT_BANDS: ProgressBandKey[] = ['IN_CONTACT', 'QUOTE_SAMPLE', 'WON'];
 
@@ -114,7 +119,23 @@ const th: CSSProperties = {
   padding: '8px 10px',
   borderBottom: `1px solid ${colors.borderSecondary}`,
   whiteSpace: 'nowrap',
+  // #1011: 표 안에서 아래로 넘겨도 제목 줄은 위에 붙어 있다. 카드와 같은 바탕색으로 덮어 아래 줄 글이 비치지 않게 한다.
+  position: 'sticky',
+  top: 0,
+  zIndex: 1,
+  background: colors.bgContainer,
 };
+
+/**
+ * #1011 넘겨 보는 표 상자의 높이 = 제목 줄 + 앞 `count`줄의 실제 높이(px).
+ * 줄 높이는 줄마다 다르다(꼬리표 · 펴진 일정 잡기 칸). 0이면 아직 잴 수 없는 것이다(그리기 전 · 화면 없는 환경).
+ */
+function shownHeight(box: HTMLElement, count: number): number {
+  const head = box.querySelector<HTMLElement>('thead');
+  const lines = Array.from(box.querySelectorAll<HTMLElement>('tbody > tr')).slice(0, count);
+  return (head?.offsetHeight ?? 0) + lines.reduce((sum, line) => sum + line.offsetHeight, 0);
+}
+
 const td: CSSProperties = {
   padding: '12px 10px',
   borderBottom: `1px solid ${colors.borderSecondary}`,
@@ -149,10 +170,11 @@ export default function ProgressTable({
   onReload?: () => void;
 }) {
   const [filter, setFilter] = useState<Filter>('all');
-  const [all, setAll] = useState(false);
   // 바로 일정 잡기 칸을 편 줄(단계-회사 번호). 한 번에 한 줄만.
   const [editing, setEditing] = useState<string | null>(null);
-  if (companies === undefined && !stages) return null;
+  // #1011 넘겨 보는 표 상자와 그 높이(제목 줄 + 앞 5줄을 잰 값). null이면 높이를 묶지 않는다.
+  const scrollRef = useRef<HTMLDivElement>(null);
+  const [boxHeight, setBoxHeight] = useState<number | null>(null);
   const hasTable = companies !== undefined;
   const every = tableRows(companies, stage ? [stage] : DEFAULT_BANDS);
   const rows = every.filter((row) =>
@@ -162,7 +184,56 @@ export default function ProgressTable({
         ? row.lastContactStaffKey === staffKey
         : true,
   );
-  const shown = all ? rows : rows.slice(0, TABLE_SHOWN);
+  const rowsShown = homeProgressTable.rowsShown;
+  // 줄이 5곳을 넘을 때만 높이를 묶고 넘겨 본다. 5곳 이하면 전과 같은 모습이다.
+  const scrolls = hasTable && rows.length > rowsShown;
+  // 높이를 정하는 앞 줄들이 바뀌었는지(줄 수 · 걸러 보기 · 순서). 바뀌면 다시 잰다.
+  const measuredRows = rows
+    .slice(0, rowsShown)
+    .map((row) => `${row.band}-${row.oppId}`)
+    .join('|');
+  useLayoutEffect(() => {
+    const box = scrollRef.current;
+    if (!box || !scrolls) {
+      setBoxHeight(null);
+      return undefined;
+    }
+    const measure = () => {
+      const height = shownHeight(box, rowsShown);
+      // 좁은 화면에서 상자 아래에 가로 넘김 막대가 생기면 그 두께만큼 더한다(막대가 5번째 줄을 가리지 않게).
+      const bar = Math.max(0, box.offsetHeight - box.clientHeight);
+      // 잰 값이 0이면 높이를 묶지 않는다: 줄이 가려지는 것보다 길게 보이는 편이 낫다.
+      setBoxHeight(height > 0 ? height + bar : null);
+    };
+    measure();
+    // 창 크기가 바뀌어 글이 줄바꿈되거나 줄 내용이 바뀌면 표 높이가 바뀐다. 그때도 다시 잰다.
+    const table = box.querySelector('table');
+    if (typeof ResizeObserver === 'undefined' || !table) return undefined;
+    const observer = new ResizeObserver(measure);
+    observer.observe(table);
+    return () => observer.disconnect();
+  }, [scrolls, rowsShown, measuredRows, editing]);
+  // 아래쪽 줄(6번째부터)에서 일정 잡기 칸을 펴면 상자 아래로 내려가 안 보일 수 있다. 그 줄이 보이게 상자 안에서만 넘긴다.
+  useLayoutEffect(() => {
+    const box = scrollRef.current;
+    if (!box || editing === null || boxHeight === null) return;
+    // 방금 편 줄 때문에 상자 높이가 바뀌는 중이면(앞 5줄 안에서 폄) 새 높이가 적용된 뒤에 맞춘다.
+    const bar = Math.max(0, box.offsetHeight - box.clientHeight);
+    if (shownHeight(box, rowsShown) + bar !== boxHeight) return;
+    const line = box.querySelector<HTMLElement>('tr[data-editing="true"]');
+    if (!line) return;
+    const headHeight = box.querySelector<HTMLElement>('thead')?.offsetHeight ?? 0;
+    // 제목 줄이 위에 붙어 있으므로 줄의 윗부분은 제목 줄 바로 아래까지만 올린다.
+    const top = Math.max(0, line.offsetTop - headHeight);
+    const bottom = line.offsetTop + line.offsetHeight;
+    if (top < box.scrollTop) box.scrollTop = top;
+    else if (bottom > box.scrollTop + box.clientHeight) {
+      box.scrollTop = Math.min(top, bottom - box.clientHeight);
+    }
+  }, [editing, boxHeight, rowsShown]);
+  // 실제로 높이를 묶었을 때만 "넘겨 보기" 안내 · 초점 · 이름을 붙인다(묶지 못했으면 줄이 모두 보이므로).
+  const limited = scrolls && boxHeight !== null;
+  if (companies === undefined && !stages) return null;
   const filters: Filter[] = staffKey ? ['all', 'mine', 'stalled'] : ['all', 'stalled'];
   const filterName = {
     all: t.tableFilterAll,
@@ -306,8 +377,25 @@ export default function ProgressTable({
           {t.tableEmpty}
         </p>
       ) : (
-        <div style={{ overflowX: 'auto' }}>
-          <table style={{ width: '100%', borderCollapse: 'collapse', minWidth: 560 }}>
+        <div
+          ref={scrollRef}
+          data-testid="dashboard-progress-scroll"
+          // 줄이 5곳을 넘으면 키보드로도 넘길 수 있게 한다(상자에 초점 → 화살표 · PageDown).
+          {...(limited ? { tabIndex: 0, role: 'region', 'aria-label': t.tableScrollLabel } : {})}
+          style={{
+            overflowX: 'auto',
+            ...(limited ? { maxHeight: boxHeight, overflowY: 'auto' } : {}),
+          }}
+        >
+          {/* 테두리를 칸마다 따로 둔다(separate): 합친 테두리(collapse)는 위에 붙은 제목 줄을 따라오지 않아 넘길 때 밑줄이 사라진다. */}
+          <table
+            style={{
+              width: '100%',
+              borderCollapse: 'separate',
+              borderSpacing: 0,
+              minWidth: 560,
+            }}
+          >
             <thead>
               <tr>
                 <th style={th}>{t.tableColumns.company}</th>
@@ -319,7 +407,7 @@ export default function ProgressTable({
               </tr>
             </thead>
             <tbody>
-              {shown.map((row) => {
+              {rows.map((row) => {
                 const palette = STAGE_COLORS[row.band];
                 const rowKey = `${row.band}-${row.oppId}`;
                 const open = editing === rowKey;
@@ -330,6 +418,7 @@ export default function ProgressTable({
                     key={rowKey}
                     data-testid="dashboard-progress-row"
                     data-stalled={row.stalled ? 'true' : undefined}
+                    data-editing={open ? 'true' : undefined}
                   >
                     <td style={{ ...cell, fontWeight: 600, whiteSpace: 'nowrap' }}>
                       <Link
@@ -442,17 +531,17 @@ export default function ProgressTable({
           </table>
         </div>
       )}
-      {hasTable && rows.length > TABLE_SHOWN ? (
-        <div style={{ textAlign: 'right' }}>
-          <Button
-            type="link"
-            size="small"
-            onClick={() => setAll((open) => !open)}
-            data-testid="dashboard-progress-show-all"
-          >
-            {all ? t.tableShowLess : t.tableShowAll(rows.length)}
-          </Button>
-        </div>
+      {limited ? (
+        <span
+          data-testid="dashboard-progress-scroll-hint"
+          style={{
+            textAlign: 'right',
+            fontSize: typography.fontSizeSecondary - 1,
+            color: colors.textDimmed,
+          }}
+        >
+          {t.tableScrollHint(rows.length - rowsShown)}
+        </span>
       ) : null}
     </section>
   );
