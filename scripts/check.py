@@ -34,6 +34,10 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 
 
+# 다르면 실패다. 고칠 때는 PM 확인을 받고 사람이 `python -m geosan export-contracts`를 돌린다.
+CONTRACT_STEP = "[명세] 약속 파일 비교 (export-contracts --check)"
+
+
 def find_python() -> str:
     """check.sh와 같은 순서: .venv의 파이썬이 있으면 그것, 없으면 지금 실행 중인 파이썬."""
     for candidate in (ROOT / ".venv" / "Scripts" / "python.exe", ROOT / ".venv" / "bin" / "python"):
@@ -173,6 +177,13 @@ def run_python(failed: list[str]) -> None:
         lambda: run([py, "-m", "ruff", "check", "."]),
     )
 
+    # 코드가 만든 명세와 올라온 contracts/openapi.json이 같은지만 본다(파일을 고치지 않는다, #1034).
+    step(
+        failed,
+        CONTRACT_STEP,
+        lambda: run([py, "-m", "geosan", "export-contracts", "--check"]),
+    )
+
     step(
         failed,
         "[3/5] 단위 테스트 + 커버리지 80% 하한",
@@ -254,6 +265,13 @@ def run_python_fast(failed: list[str], extra: list[str]) -> None:
         "[2/5] 코드 모양 (ruff format --check, ruff check)",
         lambda: run([py, "-m", "ruff", "format", "--check", "."]),
         lambda: run([py, "-m", "ruff", "check", "."]),
+    )
+
+    # 코드가 만든 명세와 올라온 contracts/openapi.json이 같은지만 본다(파일을 고치지 않는다, #1034).
+    step(
+        failed,
+        CONTRACT_STEP,
+        lambda: run([py, "-m", "geosan", "export-contracts", "--check"]),
     )
 
     tests = sorted(set(changed_unit_tests()) | set(extra))
