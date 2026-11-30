@@ -97,14 +97,14 @@ function DistributionChart({
   const total = parts.reduce((sum, part) => sum + part.value, 0);
   if (total === 0) return <p style={{ margin: 0, ...secondary }}>{texts.chartEmpty}</p>;
 
+  const stops: string[] = [];
   let used = 0;
-  const stops = parts
-    .filter(({ value }) => value > 0)
-    .map(({ color, value }) => {
-      const from = (used / total) * 100;
-      used += value;
-      return color + ' ' + from + '% ' + (used / total) * 100 + '%';
-    });
+  for (const { color, value } of parts) {
+    if (value <= 0) continue;
+    const from = (used / total) * 100;
+    used += value;
+    stops.push(color + ' ' + from + '% ' + (used / total) * 100 + '%');
+  }
 
   return (
     <figure
@@ -839,9 +839,7 @@ function dotStyle(filled: boolean, step: boolean) {
   };
 }
 
-const rowStyle = { display: 'flex', flexWrap: 'wrap', gap: 16 } as const;
 /** 줄 안의 넓은 칸(1.45)과 좁은 칸(1). 좁은 화면에서는 아래로 쌓인다. */
-const wideCell = { flex: '1.45 1 420px', minWidth: 0, display: 'grid' } as const;
 export default function AnalysisCharts({ data }: { data: SalesAnalysis }) {
   const ranks = data.companies.map(funnelRank);
   const palette = [accent.softDeep, accent.line, accent.bright, accent.bg, chartTheme.barStrong];
