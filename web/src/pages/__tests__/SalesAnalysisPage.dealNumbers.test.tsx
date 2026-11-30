@@ -79,17 +79,16 @@ describe('영업 분석 화면 › 영업기회 · 예상 매출 카드 (#1025)'
     vi.unstubAllEnvs();
   });
 
-  it('Given 기간 없이 연 화면 Then 카드는 숫자 카드 바로 아래 · 그림 위에 있고, 기간 없이 한 번만 읽으며 저장 요청은 없다', async () => {
+  it('Given 기간 없이 연 화면 Then 카드는 분석 지표 바로 위에 있고, 기간 없이 한 번만 읽으며 저장 요청은 없다', async () => {
     const paths = installFetch();
     renderAt('/sales-analysis');
     await screen.findByTestId('deal-tiles');
     const card = screen.getByTestId('deal-numbers');
-    const numbers = screen.getByTestId('analysis-number-cards');
+    const comparison = screen.getByTestId('analysis-comparison-layout');
     const charts = screen.getByTestId('analysis-charts');
-    expect(numbers.compareDocumentPosition(card) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-    expect(card.compareDocumentPosition(charts) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-    // 숫자 카드와 이 카드 사이에 다른 칸이 끼지 않는다.
-    expect(numbers.nextElementSibling).toBe(card);
+    expect(card.nextElementSibling).toContainElement(comparison);
+    expect(comparison).toContainElement(charts);
+    expect(screen.queryByTestId('analysis-number-cards')).not.toBeInTheDocument();
     expect(within(card).getByTestId('deal-tile-new')).toHaveTextContent(
       '새 영업기회4건이번 달 · 지난달 2건',
     );
@@ -135,7 +134,7 @@ describe('영업 분석 화면 › 영업기회 · 예상 매출 카드 (#1025)'
     expect(dealPaths(paths)).toEqual([]);
   });
 
-  it('Given 이 카드 읽기가 실패할 때 Then 카드 안에만 한 줄 안내와 [다시 읽기]가 뜨고 숫자 카드 · 그림 · 표는 그대로 보인다', async () => {
+  it('Given 이 카드 읽기가 실패할 때 Then 카드 안에만 한 줄 안내와 [다시 읽기]가 뜨고 영업 단계별 분포와 상세 집계표는 그대로 보인다', async () => {
     installFetch('fail');
     renderAt('/sales-analysis');
     const error = await screen.findByTestId('deal-numbers-error');
@@ -146,7 +145,7 @@ describe('영업 분석 화면 › 영업기회 · 예상 매출 카드 (#1025)'
     expect(screen.queryByTestId('deal-tiles')).not.toBeInTheDocument();
     // 다른 표는 그대로다(화면 전체 오류로 바뀌지 않는다).
     expect(screen.queryByTestId('analysis-error')).not.toBeInTheDocument();
-    expect(screen.getByTestId('analysis-number-cards')).toBeInTheDocument();
+    expect(screen.getByTestId('analysis-stage-pie')).toBeInTheDocument();
     expect(screen.getByTestId('analysis-charts')).toBeInTheDocument();
     expect(screen.getByTestId('analysis-process-table')).toBeInTheDocument();
     expect(screen.getByTestId('analysis-company-table')).toBeInTheDocument();

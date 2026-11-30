@@ -1,3 +1,4 @@
+import { createPortal } from 'react-dom';
 // 영업 분석 › "상대 반응 — 거산의 강점 · 약점"(#985, PM이 승인한 시안 2026-11-29).
 // 접촉마다 남긴 상대 반응(긍정적 · 보통 · 부정적)과 좋게 본 부분(= 거산의 강점) · 걸린 부분(= 약점)을
 // 파이 세 개로 보이고, 산업별 · 공정별 표에서 [이것만 보기]로 좁혀 본다. 조각이나 범례 줄을 누르면
@@ -647,9 +648,14 @@ export interface ReactionAnalysisProps {
   period: AnalysisPeriod;
   /** 위 분석표의 [다시 시도]와 같이 다시 읽는다. */
   reloadKey: number;
+  claimsTarget?: HTMLElement | null;
 }
 
-export default function ReactionAnalysis({ period, reloadKey }: ReactionAnalysisProps) {
+export default function ReactionAnalysis({
+  period,
+  reloadKey,
+  claimsTarget,
+}: ReactionAnalysisProps) {
   const periodKey = `${period.from ?? ''}~${period.to ?? ''}`;
   // 이 카드만 다시 읽는 [다시 시도] 횟수.
   const [retry, setRetry] = useState(0);
@@ -744,12 +750,17 @@ export default function ReactionAnalysis({ period, reloadKey }: ReactionAnalysis
       </Shell>
     );
   }
-  // 기간이 바뀌거나 다시 읽으면 골라 보던 묶음·펼친 조각은 처음으로 돌린다.
+  const claims = (
+    <ClaimList key={`claims|${key}`} data={data} questions={questions} maxRows={DETAIL_ROWS} />
+  );
   return (
     <>
       <ReactionBody key={key} data={data} questions={questions} />
-      {/* #1002: 같은 응답의 접촉 줄에서 클레임만 모은다(0건이면 그리지 않는다). 기간이 바뀌면 [더 보기]도 접는다. */}
-      <ClaimList key={`claims|${key}`} data={data} questions={questions} maxRows={DETAIL_ROWS} />
+      {claimsTarget === undefined
+        ? claims
+        : claimsTarget
+          ? createPortal(claims, claimsTarget)
+          : null}
     </>
   );
 }

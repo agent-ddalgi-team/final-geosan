@@ -2405,15 +2405,15 @@ export const listExport = {
 export const salesAnalysisTexts = {
   loadError: '영업 분석표를 불러오지 못했습니다.',
   /** 맨 위 꼬리표(#845). "밖으로 안 나감"은 [분석 받기](#824, PM 결정 #821) 뒤로 맞지 않아 이 화면에서는 쓰지 않는다. */
-  badge: '내부 참고 · 고객 제출용 아님',
+  badge: '내부 검토용',
   intro:
-    '아래 표와 자동 요약은 담당자가 남긴 접촉·단계·거절 이유 기록만으로 계산합니다(AI 없음). [AI 분석 받기]를 누를 때만 숫자 표와 회사별 기록(메모·사유·답)을 외부 AI에 보냅니다. 전화·이메일·사람 이름은 지우고 회사 이름은 "회사 A1"처럼 바꿔 보냅니다.',
+    '영업 지표는 저장된 접촉·단계·거절 사유 기록을 기준으로 집계합니다. [AI 분석 요청]을 선택할 때만 전화번호·이메일·이름을 제거하고 회사명을 가명 처리한 자료를 외부 AI에 전송합니다.',
   /** "11/13 09:00 기준 · 접촉 기록이 있는 회사 3곳 · 성사·거절은 최근 365일 안의 것만" */
   basis: (asOf: string | null, companyCount: number, windowDays: number) =>
     [
       asOf ? `${asOf} 기준` : null,
       `접촉 기록이 있는 회사 ${companyCount}곳`,
-      `성사·거절은 최근 ${windowDays}일 안의 것만`,
+      `성사·거절 집계 기준 최근 ${windowDays}일`,
     ]
       .filter(Boolean)
       .join(' · '),
@@ -2722,13 +2722,13 @@ export const analysisCharts = {
   methodChartTitle: '연락 방법별 연결',
   /** "연결 2 / 시도 5" */
   methodValue: (reached: number, tried: number) => `연결 ${reached} / 시도 ${tried}`,
-  lostChartTitle: '거절 이유',
-  chartEmpty: '아직 셀 기록이 없습니다.',
+  lostChartTitle: '거절 사유 분포',
+  chartEmpty: '집계할 기록이 없습니다.',
   /** 막대에 손을 올리면 보이는 글 */
   barTip: (label: string, series: string, value: number) => `${label} · ${series} ${value}곳`,
   countTip: (label: string, value: number, unit: string) => `${label} ${value}${unit}`,
   unitTimes: '번',
-  tablesTitle: '자세한 표',
+  tablesTitle: '상세 집계표',
   /**
    * #801(PM 지시 2026-11-16) 그림 위주 영업 분석: 깔때기 · 거절 이유 · 공정 × 산업 칸 · 회사별 타임라인.
    * 위의 숫자 칸·도넛·공정 막대 글은 그림이 바뀌어 쓰지 않지만 대응표는 더하기만 하므로 남겨 둔다.
@@ -2752,14 +2752,14 @@ export const analysisCharts = {
   funnelOpen: (count: number) => `진행 중 ${count}`,
   funnelNote:
     '회사마다 기록으로 이른 가장 먼 단계로 셉니다. 거절·보류로 끝난 회사는 그때 머문 단계에서 멈춘 것으로 봅니다.',
-  gridTitle: '어느 조합에서 잘 되나',
+  gridTitle: '공정·산업별 영업 성과',
   /** 칸 글 두 줄: "3곳" / "성사 1" */
   gridContacted: (contacted: number) => `${contacted}곳`,
   gridWon: (won: number) => `성사 ${won}`,
   gridRate: (percent: number) => `성사율 ${percent}%`,
   gridCorner: '공정 ↓ · 산업 →',
   gridNote: (min: number) =>
-    `회색 칸은 접촉한 회사가 ${min}곳보다 적어 성사율을 보지 않습니다. 한 회사가 공정·산업이 여럿이면 칸마다 셉니다.`,
+    `접촉 기업이 ${min}곳 미만인 조합은 성사율을 표시하지 않습니다. 기업에 공정·산업이 여러 개 등록된 경우 조합별로 집계합니다.`,
   gridTip: (process: string, industry: string, contacted: number, won: number) =>
     `${process} × ${industry} · 접촉 ${contacted}곳 · 성사 ${won}곳`,
   timelineTitle: '회사별로 어디서 멈췄나',
@@ -2773,7 +2773,8 @@ export const analysisCharts = {
   timelineLess: '접기',
   timelineBefore: '흐린 점은 고른 기간 앞의 기록입니다.',
   /** 표 접기 */
-  tablesToggle: '표로 보기',
+  tablesToggle: '상세 집계표 보기',
+  activityTrendTitle: '영업 추세',
 } as const;
 
 /**
@@ -3826,37 +3827,37 @@ export const listSimple = {
 /** #824 영업 분석 맨 위 "AI 분석 피드백" 카드. AI가 쓴 글이라 늘 "확인 필요"를 붙인다. */
 export const analysisFeedbackTexts = {
   title: 'AI 분석 피드백',
-  aiTag: 'AI가 쓴 글 · 확인 필요',
+  aiTag: 'AI 생성 · 담당자 검토 필요',
   intro:
-    '숫자 표와 회사별 기록(영업 메모·거절·성사 사유·꼬리 질문 답)을 AI가 함께 읽고, 표만 봐서는 알기 어려운 실제 원인과 다음 영업 전략을 근거와 함께 씁니다. 전화·이메일·사람 이름은 지우고 회사 이름은 바꿔 보낸 뒤 화면에서 되돌립니다.',
-  request: 'AI 분석 받기',
+    '집계 결과와 비식별 처리한 영업 기록을 분석해 성과·정체 요인과 후속 영업 활동을 제안합니다.',
+  request: 'AI 분석 요청',
   /** (#974) 영업 분석 머리 오른쪽 바로가기. 누르면 아래 이 카드로 내려가기만 하고 분석은 시작하지 않는다. */
-  jump: 'AI 분석 받기 ↓',
-  jumpHint: '아래 "AI 분석 피드백" 카드로 내려갑니다. 분석은 카드 안 단추를 눌러야 시작됩니다.',
-  refresh: '다시 받기',
-  stale: '기록이 바뀌었습니다',
-  loading: 'AI가 분석을 쓰는 중입니다…',
+  jump: 'AI 분석 피드백으로 이동',
+  jumpHint: 'AI 분석 피드백으로 이동합니다. 분석은 카드의 요청 버튼을 선택할 때 실행됩니다.',
+  refresh: '재분석 요청',
+  stale: '분석 이후 기록 변경',
+  loading: 'AI 분석을 진행 중입니다…',
   switchOff: '영업 기록을 AI에 보내는 설정이 꺼져 있습니다.',
   needStaff: '담당자를 고르면 분석을 받을 수 있습니다.',
-  empty: '아직 받은 분석이 없습니다.',
-  failureTitle: '❌ 왜 실패했나',
-  successTitle: '✅ 왜 성공했나',
-  nextTitle: '➡ 다음엔',
+  empty: '저장된 AI 분석 결과가 없습니다.',
+  failureTitle: '거절 및 진행 정체 요인',
+  successTitle: '영업 성과 요인',
+  nextTitle: '후속 영업 제안',
   heldBackTitle: '판단 보류',
   /** #887 지난 분석 제안을 돌아본 묶음. */
-  lookBackTitle: '🔁 지난 제안 돌아보기',
+  lookBackTitle: '이전 제안 검토',
   lookBackFrom: (day: string) => `${day}에 받은 분석의 제안을 그 뒤 기록과 견줌`,
   /** #887 다음 할 일을 일정으로. [넣기]를 눌러야 저장된다. */
-  suggestionsTitle: '일정으로 넣기',
+  suggestionsTitle: '후속 일정 제안',
   suggestionsNote: '[넣기]를 눌러야 그 회사 다음 일정으로 저장됩니다.',
   parts: {
-    where: '어디서',
-    why: '왜',
-    signals: '실패 전 신호',
-    vsSuccess: '성공과 다른 점',
-    next: '다음엔',
+    where: '발생 단계',
+    why: '주요 원인',
+    signals: '사전 징후',
+    vsSuccess: '성사 사례와의 차이',
+    next: '후속 조치',
   } as Record<string, string>,
-  successParts: { where: '어디까지', why: '결정적이었던 것', signals: '공통 신호' } as Record<
+  successParts: { where: '도달 단계', why: '핵심 요인', signals: '공통 징후' } as Record<
     string,
     string
   >,
@@ -4025,7 +4026,7 @@ export const preferenceLabels = {
  * 못 읽었거나 지금 질문 파일에 없는 보기면 id 그대로 보인다. 여기에는 틀 글자만 둔다.
  */
 export const reactionAnalysisTexts = {
-  title: '상대 반응 — 거산의 강점 · 약점',
+  title: '고객 반응 분석',
   /** 제목 옆: "통화 · 메일 · 대면 41건 가운데 반응을 남긴 34건" */
   basis: (contactCount: number, answeredCount: number) =>
     `통화 · 메일 · 대면 ${contactCount}건 가운데 반응을 남긴 ${answeredCount}건`,
@@ -4034,11 +4035,11 @@ export const reactionAnalysisTexts = {
   empty:
     '아직 상대 반응을 남긴 접촉이 없습니다. 기록 남기기에서 통화 · 메일 · 대면을 저장할 때 상대 반응을 고르면 여기에 쌓입니다.',
   /** 반응을 남긴 접촉이 표본 기준보다 적은 묶음: 비율 없이 건수만. */
-  smallSample: (min: number) => `기록이 더 쌓이면 비율을 보입니다(반응을 남긴 접촉 ${min}건부터).`,
+  smallSample: (min: number) => `반응 기록이 ${min}건 이상일 때 비율을 표시합니다.`,
   pies: {
-    reaction: '반응',
-    good: '좋게 본 부분',
-    bad: '걸린 부분',
+    reaction: '반응 유형',
+    good: '긍정 평가 요인',
+    bad: '부정 평가 요인',
   },
   /** 파이 제목 옆: "반응을 남긴 접촉 34건" */
   reactionSub: (count: number) => `반응을 남긴 접촉 ${count}건`,
@@ -4047,7 +4048,7 @@ export const reactionAnalysisTexts = {
     picked < count
       ? `${reactionName} ${count}건 가운데 부분을 고른 ${picked}건`
       : `${reactionName} ${count}건 가운데`,
-  pieEmpty: '아직 없습니다.',
+  pieEmpty: '해당 기록이 없습니다.',
   /** 6가지를 넘는 부분을 묶은 조각. */
   rest: '그 밖',
   count: (count: number) => `${count}건`,
@@ -4064,7 +4065,7 @@ export const reactionAnalysisTexts = {
   scopeChip: (name: string) => `${name}만 보는 중`,
   scopeClear: '전체로 돌아가기',
   split: {
-    title: '나눠 보기',
+    title: '분류별 반응',
     industry: '산업별',
     process: '공정별',
     hintIndustry:
@@ -4228,19 +4229,14 @@ export const dealNumbersTexts = {
     `보류 ${count}곳의 예상 매출 ${revenue}은 합계에 넣지 않았습니다`,
 
   // ── [영업 분석 › 영업기회 · 예상 매출 › 오른쪽: 달마다 새 영업기회 · 성사한 곳]
-  monthlyTitle: '달마다 새 영업기회',
-  /** "최근 6개월" */
-  monthlyHint: (months: number) => `최근 ${months}개월`,
+  monthlyTitle: '새 영업기회',
   /** "6월" */
   monthLabel: (yearMonth: string) => `${Number(yearMonth.slice(5))}월`,
   /** 그림을 읽어 주는 말의 조각: "6월 1건" */
   monthlyPart: (month: string, count: number) => `${month} ${count}건`,
-  /** 그림을 읽어 주는 말: "달마다 새 영업기회: 6월 1건, 7월 2건" */
-  monthlyAria: (parts: string) => `달마다 새 영업기회: ${parts}`,
-  wonLead: '성사한 곳',
-  wonRevenue: '성사 때 적혀 있던 예상 매출',
-  wonProfit: '예상 이익',
-  wonNote: '실제로 들어온 매출이 아니라 성사 시점의 추정입니다',
+  /** 그림을 읽어 주는 말: "새 영업기회: 6월 1건, 7월 2건" */
+  monthlyAria: (parts: string) => `새 영업기회: ${parts}`,
+  wonLead: '성사 기업',
 
   // ── [영업 분석 › 영업기회 · 예상 매출 › 숫자를 내는 방법(접힘)]
   methodTitle: '숫자를 내는 방법',

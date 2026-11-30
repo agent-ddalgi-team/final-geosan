@@ -123,7 +123,7 @@ describe('영업 분석 › 클레임이 있었던 거래처 (#1002)', () => {
     expect(screen.getAllByTestId('claim-list-earlier')).toHaveLength(1);
   });
 
-  it('Given 클레임 4건 When 카드와 구역을 함께 보면 Then 구역의 건수는 카드 "걸린 부분 › 클레임" 건수와 같다', async () => {
+  it('Given 클레임 4건 When 카드와 구역을 함께 보면 Then 구역의 건수는 카드 "부정 평가 요인 › 클레임" 건수와 같다', async () => {
     given(CLAIM_SAMPLE);
     renderCard();
     await screen.findByTestId('claim-list');
@@ -267,7 +267,7 @@ describe('영업 분석 › 클레임이 있었던 거래처 (#1002)', () => {
     await screen.findByTestId('claim-list');
     await screen.findAllByText(/클레임\(바꾼 보기 글\)/);
     expect(screen.getByTestId('claim-list-hint')).toHaveTextContent(
-      /^걸린 부분 › 클레임\(바꾼 보기 글\)로 남긴 접촉을 회사별로 모았습니다 · 최근 클레임부터$/,
+      /^부정 평가 요인 › 클레임\(바꾼 보기 글\)로 남긴 접촉을 회사별로 모았습니다 · 최근 클레임부터$/,
     );
   });
 
@@ -277,7 +277,7 @@ describe('영업 분석 › 클레임이 있었던 거래처 (#1002)', () => {
     await screen.findByTestId('claim-list');
     expect(screen.getByTestId('claim-list-summary')).toHaveTextContent('기간 안 클레임 4건 · 3곳');
     expect(screen.getAllByTestId('claim-list-row')).toHaveLength(3);
-    expect(screen.getByTestId('claim-list-hint')).toHaveTextContent('걸린 부분 › CLAIM');
+    expect(screen.getByTestId('claim-list-hint')).toHaveTextContent('부정 평가 요인 › CLAIM');
   });
 
   it('Given 줄의 "클레임 n건" 꼬리표 When 모양을 보면 Then 주의색이고 글자가 함께 있다(색만으로 가르지 않는다)', async () => {

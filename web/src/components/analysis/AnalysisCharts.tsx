@@ -23,6 +23,7 @@ import {
   chartTheme,
   colors,
   radius,
+  reactionPalette,
   tagPalette,
   typography,
   warn,
@@ -30,8 +31,6 @@ import {
 import ChartFrame, { chartSecondary } from '../common/ChartFrame';
 import {
   funnelReading,
-  gridReading,
-  lostReading,
   mostStoppedStage,
   timelineReading,
   type ChartReading,
@@ -46,10 +45,12 @@ function ChartCard({
   legend,
   reading,
   children,
+  compact = false,
 }: {
   id: string;
   title: string;
   legend?: ReactNode;
+  compact?: boolean;
   /** 판 아래 요약 문장과 말풍선(#898). */
   reading?: ChartReading | null;
   children: ReactNode;
@@ -61,6 +62,7 @@ function ChartCard({
       legend={legend}
       callout={reading?.callout ?? null}
       summary={reading?.summary ?? null}
+      compact={compact}
       fill
     >
       {children}
@@ -69,95 +71,155 @@ function ChartCard({
 }
 
 // ---------------------------------------------------------------------------
-// 가로 막대 목록: 거절 이유
+// 도넛 차트와 색상 범례
 // ---------------------------------------------------------------------------
 
-interface HBarRow {
+interface DistributionPart {
   key: string;
   label: string;
   value: number;
-  /** 막대 길이를 정하는 바탕 값(연결/시도처럼 비율로 그릴 때). 없으면 가장 큰 값 기준. */
-  of?: number;
-  /** 막대 오른쪽 글. 없으면 "n번". */
-  text: string;
-  note?: string | null;
+  color: string;
 }
 
-function HBars({
+function DistributionChart({
   id,
-  title,
-  rows,
-  color,
-  reading,
+  rowId,
+  label,
+  totalLabel,
+  parts,
 }: {
   id: string;
-  title: string;
-  rows: HBarRow[];
-  color: string;
-  reading?: ChartReading | null;
+  rowId: string;
+  label: string;
+  totalLabel: string;
+  parts: DistributionPart[];
 }) {
-  const max = Math.max(1, ...rows.map((row) => row.of ?? row.value));
+  const total = parts.reduce((sum, part) => sum + part.value, 0);
+  if (total === 0) return <p style={{ margin: 0, ...secondary }}>{texts.chartEmpty}</p>;
+
+  const stops: string[] = [];
+  let used = 0;
+  for (const { color, value } of parts) {
+    if (value <= 0) continue;
+    const from = (used / total) * 100;
+    used += value;
+    stops.push(color + ' ' + from + '% ' + (used / total) * 100 + '%');
+  }
+
   return (
-    <ChartCard id={id} title={title} reading={reading}>
-      {rows.length === 0 ? (
-        <p style={{ margin: 0, ...secondary }}>{texts.chartEmpty}</p>
-      ) : (
-        <ul style={{ listStyle: 'none', margin: 0, padding: 0, display: 'grid', gap: 14 }}>
-          {rows.map((row) => {
-            const base = row.of ?? max;
-            const width = base > 0 ? Math.max((row.value / base) * 100, row.value > 0 ? 2 : 0) : 0;
-            return (
-              <li
-                key={row.key}
-                data-testid={`${id}-row`}
-                title={`${row.label} · ${row.text}`}
-                style={{
-                  display: 'grid',
-                  gridTemplateColumns: 'minmax(96px, 42%) minmax(0, 1fr)',
-                  alignItems: 'center',
-                  gap: 12,
-                }}
+    <figure
+      data-testid={id}
+      aria-label={label}
+      style={{
+        margin: 0,
+        display: 'flex',
+        alignItems: 'center',
+        justifyContent: 'center',
+        flexWrap: 'wrap',
+        gap: '10px 18px',
+      }}
+    >
+      <div
+        aria-hidden="true"
+        style={{
+          width: 'clamp(110px, 19vw, 132px)',
+          aspectRatio: 1,
+          borderRadius: '50%',
+          background: 'conic-gradient(' + stops.join(', ') + ')',
+          display: 'grid',
+          placeItems: 'center',
+        }}
+      >
+        <div
+          style={{
+            width: '64%',
+            aspectRatio: 1,
+            borderRadius: '50%',
+            display: 'grid',
+            placeContent: 'center',
+            textAlign: 'center',
+            background: chartTheme.cardBg,
+          }}
+        >
+          <strong style={{ fontSize: 24, lineHeight: 1.15 }}>{total}곳</strong>
+          <span style={secondary}>{totalLabel}</span>
+        </div>
+      </div>
+      <figcaption style={{ flex: '1 1 164px', minWidth: 0, maxWidth: 320 }}>
+        <ul
+          style={{
+            listStyle: 'none',
+            margin: 0,
+            padding: 0,
+            display: 'grid',
+            gap: 4,
+            lineHeight: 1.4,
+          }}
+        >
+          {parts.map(({ key, label, value, color }) => (
+            <li
+              key={key}
+              data-testid={rowId}
+              style={{
+                display: 'grid',
+                gridTemplateColumns: '10px minmax(0, 1.25fr) minmax(18px, 1fr) max-content',
+                alignItems: 'center',
+                gap: 8,
+              }}
+            >
+              <span aria-hidden="true" style={{ height: 12, borderRadius: 3, background: color }} />
+              <span style={{ overflowWrap: 'anywhere' }}>{label}</span>
+              <span
+                aria-hidden="true"
+                style={{ height: 6, borderRadius: 6, background: chartTheme.track }}
               >
-                <span style={{ overflowWrap: 'anywhere' }}>
-                  {row.label} <strong style={{ color: chartTheme.text }}>({row.text})</strong>
-                  {row.note ? (
-                    <span style={{ ...secondary, display: 'block' }}>{row.note}</span>
-                  ) : null}
-                </span>
-                {/* 시안대로 바탕 칸 없이 얇은 막대만 둔다(값은 왼쪽 글자에 있다). */}
-                <div aria-hidden="true" style={{ height: 8 }}>
-                  <div
-                    style={{
-                      width: `${width}%`,
-                      height: '100%',
-                      borderRadius: radius.tag,
-                      background: color,
-                    }}
-                  />
-                </div>
-              </li>
-            );
-          })}
+                <span
+                  data-testid="distribution-bar"
+                  style={{
+                    display: 'block',
+                    width: (100 * value) / total + '%',
+                    height: '100%',
+                    borderRadius: 'inherit',
+                    background: color,
+                  }}
+                />
+              </span>
+              <span style={{ fontVariantNumeric: 'tabular-nums', whiteSpace: 'nowrap' }}>
+                <strong>{value}곳</strong>
+                <span style={secondary}> · {Math.round((1000 * value) / total) / 10}%</span>
+              </span>
+            </li>
+          ))}
         </ul>
-      )}
-    </ChartCard>
+      </figcaption>
+    </figure>
   );
 }
 
-export function LostReasonBars({ total }: { total: AnalysisStats }) {
+export function LostReasonChart({ total }: { total: AnalysisStats }) {
+  const palette = [
+    accent.bg,
+    reactionPalette.negative,
+    reactionPalette.neutral,
+    reactionPalette.good[0],
+    reactionPalette.bad[4],
+    accent.line,
+  ];
   return (
-    <HBars
-      id="chart-lost"
-      title={texts.lostChartTitle}
-      color={accent.line}
-      reading={lostReading(total)}
-      rows={total.lostReasons.map((item) => ({
-        key: item.code,
-        label: labelFor(lostReasonLabels, item.code),
-        value: item.count,
-        text: `${item.count}${texts.unitCompany}`,
-      }))}
-    />
+    <ChartCard id="chart-lost" title={texts.lostChartTitle} compact>
+      <DistributionChart
+        id="analysis-lost-pie"
+        rowId="chart-lost-row"
+        label={texts.lostChartTitle}
+        totalLabel="거절 사유 기록"
+        parts={total.lostReasons.map((item, index) => ({
+          key: item.code,
+          label: labelFor(lostReasonLabels, item.code),
+          value: item.count,
+          color: palette[index % palette.length],
+        }))}
+      />
+    </ChartCard>
   );
 }
 
@@ -374,36 +436,35 @@ export function ProcessIndustryGrid({
     ...rows.flatMap((row) => row.byIndustry.map((item) => item.contactedCount)),
   );
   const cellStyle = {
-    padding: '8px 6px',
+    padding: '4px 6px',
+    lineHeight: 1.35,
     borderBottom: `1px solid ${chartTheme.line}`,
     textAlign: 'left' as const,
     verticalAlign: 'middle' as const,
-    whiteSpace: 'nowrap' as const,
+    overflowWrap: 'anywhere' as const,
   };
-  // 공정·산업 이름은 길면 꺾고(좁은 폭에서 칸이 옆으로 넘치지 않게), 숫자 칸은 꺾지 않는다.
-  const headStyle = { whiteSpace: 'normal' as const, minWidth: 64, maxWidth: 120 };
   // 표 머리(산업 이름)는 흐린 글자 + 얇은 아래 선, 줄 머리(공정 이름)는 굵게.
-  const columnHead = { ...headStyle, color: colors.textDimmed, fontWeight: 400 };
-  const rowHead = { ...headStyle, fontWeight: 600 };
+  const columnHead = { color: colors.textDimmed, fontWeight: 400 };
+  const rowHead = { fontWeight: 600 };
   return (
-    <ChartCard id="chart-grid" title={texts.gridTitle} reading={gridReading(rows, minSample)}>
+    <ChartCard id="chart-grid" title={texts.gridTitle} compact>
       {rows.length === 0 || industries.length === 0 ? (
         <p style={{ margin: 0, ...secondary }}>{texts.chartEmpty}</p>
       ) : (
-        <div style={{ overflowX: 'auto' }}>
+        <div style={{ overflowX: 'auto', minWidth: 0 }}>
           <table
+            aria-label={texts.gridTitle}
             style={{
               borderCollapse: 'collapse',
               width: '100%',
+              minWidth: 'var(--sales-matrix-min-width, ' + (150 + industries.length * 86) + 'px)',
+              tableLayout: 'fixed',
               fontSize: typography.fontSizeSecondary,
             }}
           >
             <thead>
               <tr>
-                <th
-                  scope="col"
-                  style={{ ...cellStyle, ...secondary, color: colors.textDimmed, fontWeight: 400 }}
-                >
+                <th scope="col" style={{ ...cellStyle, ...secondary, ...columnHead, width: '22%' }}>
                   {texts.gridCorner}
                 </th>
                 {industries.map((name) => (
@@ -443,12 +504,19 @@ export function ProcessIndustryGrid({
                         )}
                         style={{ ...cellStyle, background: small ? chartTheme.track : undefined }}
                       >
-                        <span style={{ display: 'inline-flex', alignItems: 'center', gap: 8 }}>
+                        <span
+                          style={{
+                            display: 'flex',
+                            flexWrap: 'wrap',
+                            alignItems: 'center',
+                            gap: '1px var(--sales-matrix-cell-gap, 6px)',
+                          }}
+                        >
                           <span
                             aria-hidden="true"
                             style={{
-                              width: size,
-                              height: size,
+                              width: 'min(' + size + 'px, var(--sales-matrix-bubble-max, 22px))',
+                              height: 'min(' + size + 'px, var(--sales-matrix-bubble-max, 22px))',
                               borderRadius: '50%',
                               flex: 'none',
                               boxSizing: 'border-box',
@@ -456,7 +524,7 @@ export function ProcessIndustryGrid({
                               background: small ? accent.softDeep : accent.bright,
                             }}
                           />
-                          <span style={{ display: 'grid' }}>
+                          <span style={{ display: 'grid', minWidth: 0 }}>
                             <strong>{texts.gridContacted(item.contactedCount)}</strong>
                             <span style={secondary}>
                               {texts.gridWon(item.wonCount)}
@@ -475,7 +543,7 @@ export function ProcessIndustryGrid({
           </table>
         </div>
       )}
-      <p style={{ margin: 0, ...secondary }}>{texts.gridNote(minSample)}</p>
+      <p style={{ margin: 0, ...secondary, lineHeight: 1.35 }}>{texts.gridNote(minSample)}</p>
     </ChartCard>
   );
 }
@@ -771,43 +839,28 @@ function dotStyle(filled: boolean, step: boolean) {
   };
 }
 
-const rowStyle = { display: 'flex', flexWrap: 'wrap', gap: 16 } as const;
 /** 줄 안의 넓은 칸(1.45)과 좁은 칸(1). 좁은 화면에서는 아래로 쌓인다. */
-const wideCell = { flex: '1.45 1 420px', minWidth: 0, display: 'grid' } as const;
-const narrowCell = { flex: '1 1 300px', minWidth: 0, display: 'grid' } as const;
+export default function AnalysisCharts({ data }: { data: SalesAnalysis }) {
+  const ranks = data.companies.map(funnelRank);
+  const palette = [accent.softDeep, accent.line, accent.bright, accent.bg, chartTheme.barStrong];
+  const parts = FUNNEL_KEYS.map((key, index) => ({
+    key,
+    label: key === 'CONTACTED' ? '미연결' : key === 'REACHED' ? '연결' : texts.funnelStages[key],
+    value: ranks.filter((rank) => rank === index).length,
+    color: palette[index],
+  }));
 
-/**
- * 네 그림 묶음. 아래 [표로 보기]는 화면이 따로 그린다.
- * #972 시안 배치: [앞 칸(월별 추세) | 어디서 빠지나] · [거절 이유 | 어느 조합에서 잘 되나] · 회사별로 어디서 멈췄나.
- * lead가 없으면(옛 서버라 월별 값이 없을 때 등) 깔때기가 첫 줄을 다 쓴다.
- */
-export default function AnalysisCharts({
-  data,
-  lead,
-}: {
-  data: SalesAnalysis;
-  /** 깔때기 왼쪽에 나란히 둘 칸(영업 분석 화면은 월별 추세를 넣는다). */
-  lead?: ReactNode;
-}) {
-  const minSample = data.basis.minSampleForRatio;
   return (
     <div data-testid="analysis-charts" style={{ display: 'grid', gap: 16 }}>
-      <div data-testid="analysis-lead-cards" style={rowStyle}>
-        {lead ? <div style={wideCell}>{lead}</div> : null}
-        <div style={narrowCell}>
-          <SalesFunnel companies={data.companies} minSample={minSample} />
-        </div>
-      </div>
-      {/* 거절 이유를 조합 칸 옆에 둔다(시안). 좁으면 아래로 쌓인다. */}
-      <div data-testid="analysis-bar-cards" style={rowStyle}>
-        <div style={narrowCell}>
-          <LostReasonBars total={data.total} />
-        </div>
-        <div style={wideCell}>
-          <ProcessIndustryGrid rows={data.byProcess} minSample={minSample} />
-        </div>
-      </div>
-      <CompanyTimeline companies={data.companies} periodFrom={data.basis.from ?? null} />
+      <ChartCard id="chart-sales-progress" title="영업 단계별 분포" compact>
+        <DistributionChart
+          id="analysis-stage-pie"
+          rowId="analysis-stage-pie-row"
+          label="최종 도달 단계별 기업 수"
+          totalLabel="전체 기업"
+          parts={parts}
+        />
+      </ChartCard>
     </div>
   );
 }
