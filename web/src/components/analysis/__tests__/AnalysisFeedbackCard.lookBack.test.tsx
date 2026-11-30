@@ -71,7 +71,7 @@ beforeEach(() => {
 });
 
 describe('AI 분석 피드백 · 지난 제안 돌아보기 (#887)', () => {
-  it('지난 분석을 돌아본 글이 있으면 받은 날과 함께 맨 위에 보인다', async () => {
+  it('분석 근거를 펼치면 이전 제안 검토와 받은 날이 보인다', async () => {
     renderWith({
       ...BASE,
       lookBack: [
@@ -83,7 +83,10 @@ describe('AI 분석 피드백 · 지난 제안 돌아보기 (#887)', () => {
       lookBackFrom: '2026-11-15',
     });
     const section = await screen.findByTestId('feedback-look-back');
-    expect(section).toHaveTextContent('🔁 지난 제안 돌아보기');
+    expect(section).not.toBeVisible();
+    await userEvent.click(screen.getByText('분석 근거 및 판단 보류'));
+    expect(section).toBeVisible();
+    expect(section).toHaveTextContent('이전 제안 검토');
     expect(section).toHaveTextContent('2026-11-15에 받은 분석의 제안을 그 뒤 기록과 견줌');
     expect(section).toHaveTextContent("지난번 '물량 먼저'");
   });

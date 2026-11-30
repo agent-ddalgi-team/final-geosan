@@ -157,7 +157,11 @@ describe('영업 분석 › 지난 분석 탭 (#918)', () => {
     const rows = await screen.findAllByTestId('past-analysis-row');
     await user.click(rows[1]);
     const body = await screen.findByTestId('past-analysis-body');
-    expect(await within(body).findByText('자료·견적에서 멈춘 곳이 많다.')).toBeInTheDocument();
+    expect(
+      await within(within(body).getByTestId('feedback-failure')).findByText(
+        '자료·견적에서 멈춘 곳이 많다.',
+      ),
+    ).toBeVisible();
     expect(rows[1]).toHaveAttribute('aria-expanded', 'true');
     expect(paths).toContain('/sales-analysis/feedback/history/feedback-1');
     // 읽기만 한다: 분석을 새로 받는 요청(POST)은 없다.

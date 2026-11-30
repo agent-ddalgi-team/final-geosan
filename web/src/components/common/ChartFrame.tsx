@@ -75,6 +75,7 @@ export default function ChartFrame({
   callout,
   summary,
   fill = false,
+  compact = false,
   children,
 }: {
   id: string;
@@ -88,6 +89,7 @@ export default function ChartFrame({
    * 기본(끔)은 전처럼 카드가 내용만큼만 높다.
    */
   fill?: boolean;
+  compact?: boolean;
   children: ReactNode;
 }) {
   const Heading = headingLevel === 3 ? 'h3' : 'h2';
@@ -99,7 +101,9 @@ export default function ChartFrame({
         display: 'grid',
         gap: 14,
         minWidth: 0,
-        ...(fill ? { gridTemplateRows: 'minmax(0, 1fr) auto' } : { alignContent: 'start' }),
+        ...(fill
+          ? { gridTemplateRows: summary ? 'minmax(0, 1fr) auto' : 'minmax(0, 1fr)' }
+          : { alignContent: 'start' }),
       }}
     >
       <div
@@ -107,10 +111,10 @@ export default function ChartFrame({
           background: chartTheme.cardBg,
           border: `1px solid ${chartTheme.cardBorder}`,
           borderRadius: radius.card,
-          padding: 24,
+          padding: compact ? '16px 20px' : 24,
           color: chartTheme.text,
           display: 'grid',
-          gap: 16,
+          gap: compact ? 10 : 16,
           alignContent: 'start',
           minWidth: 0,
         }}

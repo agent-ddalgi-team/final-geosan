@@ -1,7 +1,12 @@
 // #802 월별 추세: 서버가 센 12개월 값을 달마다 읽는 글로 보인다. #972부터 접촉은 선 + 옅은 면으로 그리고
 // 성사·거절은 달에 손을 올리면 뜨는 글·화면 읽기용 글·아래 요약 문장으로 전한다. 숫자는 가상이다.
-import { render, screen } from '@testing-library/react';
-import MonthlyTrend, { TREND_HEIGHT_SHORT, trendLinePath, trendPoints } from '../MonthlyTrend';
+import { fireEvent, render, screen } from '@testing-library/react';
+import MonthlyTrend, {
+  MonthlyTrendChart,
+  TREND_HEIGHT_SHORT,
+  trendLinePath,
+  trendPoints,
+} from '../MonthlyTrend';
 
 const months = Array.from({ length: 12 }, (_, index) => {
   const month = ((index + 11) % 12) + 1;
@@ -106,4 +111,36 @@ it('#983: 그림 높이를 주면 그 높이로 줄여 그리고(영업 홈은 �
   expect(
     screen.getAllByTestId('monthly-trend-month').map((month) => month.getAttribute('aria-label')),
   ).toEqual(labels);
+});
+
+it('접촉·성사·거절을 최근 12개 월에 같은 기준으로 그리고 범례와 선을 구분한다', () => {
+  const rows = months.map((row, index) =>
+    index === 11 ? { ...row, contacted: 4, won: 2, lost: 1 } : row,
+  );
+  render(<MonthlyTrendChart rows={rows} showOutcomes />);
+  expect(screen.getAllByTestId('monthly-trend-month')).toHaveLength(12);
+  expect(screen.getByTestId('monthly-trend-series')).toHaveTextContent('접촉성사거절');
+  const contact = screen.getByTestId('monthly-trend-path');
+  const won = screen.getByTestId('monthly-trend-won-path');
+  const lost = screen.getByTestId('monthly-trend-lost-path');
+  expect(contact.getAttribute('d')).toMatch(/L575 24$/);
+  expect(won.getAttribute('d')).toMatch(/L575 93$/);
+  expect(lost.getAttribute('d')).toMatch(/L575 127.5$/);
+  expect(won.getAttribute('stroke-dasharray')).not.toBe(lost.getAttribute('stroke-dasharray'));
+  expect(Number(contact.getAttribute('stroke-width'))).toBeGreaterThan(
+    Number(won.getAttribute('stroke-width')),
+  );
+  expect(Number(won.getAttribute('stroke-width'))).toBeGreaterThan(
+    Number(lost.getAttribute('stroke-width')),
+  );
+  const wonLegend = screen.getByRole('button', { name: '성사' });
+  fireEvent.click(wonLegend);
+  expect(wonLegend).toHaveAttribute('aria-pressed', 'false');
+  expect(screen.queryByTestId('monthly-trend-won-path')).not.toBeInTheDocument();
+  expect(screen.getByTestId('monthly-trend-lost-path')).toHaveAttribute(
+    'd',
+    lost.getAttribute('d'),
+  );
+  fireEvent.click(wonLegend);
+  expect(screen.getByTestId('monthly-trend-won-path')).toHaveAttribute('d', won.getAttribute('d'));
 });

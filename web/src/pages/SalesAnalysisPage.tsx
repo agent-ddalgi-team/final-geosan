@@ -23,12 +23,14 @@ import type { DashboardBreakdown } from '../api/dashboardTypes';
 import { getSalesAnalysis } from '../api/salesAnalysis';
 import type { AnalysisPeriod, SalesAnalysis } from '../api/salesAnalysis';
 import type { Meta } from '../api/types';
-import AnalysisCharts from '../components/analysis/AnalysisCharts';
+import AnalysisCharts, {
+  LostReasonChart,
+  ProcessIndustryGrid,
+} from '../components/analysis/AnalysisCharts';
 import AnalysisFeedbackCard, {
   ANALYSIS_FEEDBACK_ID,
 } from '../components/analysis/AnalysisFeedbackCard';
-import AnalysisNumberCards from '../components/analysis/AnalysisNumberCards';
-import MonthlyTrend from '../components/analysis/MonthlyTrend';
+import { MonthlyTrendChart } from '../components/analysis/MonthlyTrend';
 import PreferencePanel from '../components/analysis/PreferencePanel';
 import PastAnalyses from '../components/analysis/PastAnalyses';
 import ReactionAnalysis from '../components/analysis/ReactionAnalysis';
@@ -40,6 +42,7 @@ import ProcessAnalysisTable from '../components/analysis/ProcessAnalysisTable';
 import PeriodPicker from '../components/analysis/PeriodPicker';
 import StepAnalysisTable from '../components/analysis/StepAnalysisTable';
 import { proposalHitText } from '../components/analysis/analysisText';
+import { observeSalesMatrixLayout } from '../components/analysis/salesMatrixLayout';
 import FiveStates from '../components/common/FiveStates';
 import { useFrame } from '../components/frame/FrameContext';
 import {
@@ -70,6 +73,11 @@ const sectionStyle = {
   padding: spacing.cardPadding,
 } as const;
 const titleStyle = { fontSize: typography.fontSizeCardTitle, margin: 0 } as const;
+const toggleStyle = {
+  cursor: 'pointer',
+  fontSize: typography.fontSizeCardTitle,
+  fontWeight: 600,
+} as const;
 const secondary = {
   margin: 0,
   color: colors.textSecondary,
@@ -79,6 +87,11 @@ const secondary = {
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
 
 export default function SalesAnalysisPage() {
+  const [claimsSlot, setClaimsSlot] = useState<HTMLDivElement | null>(null);
+  const [comparisonLayout, setComparisonLayout] = useState<HTMLDivElement | null>(null);
+  useEffect(() => {
+    if (comparisonLayout) return observeSalesMatrixLayout(comparisonLayout);
+  }, [comparisonLayout]);
   const { setBannerMeta } = useFrame();
   const [reload, setReload] = useState(0);
   const [result, setResult] = useState<Result | null>(null);
@@ -195,8 +208,6 @@ export default function SalesAnalysisPage() {
       <p data-testid="analysis-internal-note" style={secondary}>
         {texts.badge} · {texts.intro}
       </p>
-      {/* #943 되먹임 ③: 담당자 선호 제안·승인. 설정이 꺼져 있으면 그리지 않는다. */}
-      <PreferencePanel />
       <FiveStates
         data-testid="analysis"
         state={state}
@@ -212,77 +223,112 @@ export default function SalesAnalysisPage() {
       >
         {data ? (
           <div style={{ display: 'grid', gap: spacing.cardGap }}>
-            <div style={{ display: 'grid', gap: 4 }}>
-              <p data-testid="analysis-basis" style={secondary}>
-                {periodMode
-                  ? analysisCharts.basisPeriod(
-                      formatMonthDayTime(data.asOf),
-                      usedRange,
-                      data.basis.companyCount,
-                    )
-                  : texts.basis(
-                      formatMonthDayTime(data.asOf),
-                      data.basis.companyCount,
-                      data.basis.closedWindowDays,
-                    )}
-                {data.basis.olderClosedExcluded > 0
-                  ? ` · ${
-                      periodMode
-                        ? analysisCharts.olderExcludedPeriod(data.basis.olderClosedExcluded)
-                        : texts.olderExcluded(data.basis.olderClosedExcluded)
-                    }`
-                  : ''}
-              </p>
-              {periodMode ? (
-                <p data-testid="analysis-period-rule" style={secondary}>
-                  {analysisCharts.periodRule}
-                </p>
-              ) : null}
-              <p data-testid="analysis-count-rule" style={secondary}>
-                {texts.countRuleConfirmed(data.basis.minSampleForRatio)}
-              </p>
-              {hitText ? (
-                <p data-testid="analysis-proposal-hit" style={{ margin: 0 }}>
-                  {hitText}
-                </p>
-              ) : null}
-            </div>
-            {/* #972(PM 결정 11/27): 숫자 카드 4칸(접촉 · 진행 중 · 성사 · 거절). 응답 합계 그대로, 고른 기간을 따른다. */}
-            <AnalysisNumberCards data={data} />
-            {/* #1025(PM 결정 11/30): 영업기회 · 예상 매출. 새 영업기회 건수와 담당자가 적은 예상 거래 금액의 합계 · 기대값.
-                같은 기간으로 따로 읽고(GET /deal-numbers), 못 읽어도 이 카드 안에만 안내가 뜬다. AI를 쓰지 않는다. */}
             <DealNumbersCard period={period} reloadKey={reload} />
-            {/* #802(11/22): 최근 12개월 월별 접촉·성사·거절(기간 선택과 상관없이)을 깔때기 왼쪽에 둔다(#972 시안). */}
-            <AnalysisCharts
-              data={data}
-              lead={
-                data.monthly && data.monthly.length > 0 ? (
-                  <MonthlyTrend rows={data.monthly} />
-                ) : null
-              }
-            />
-            {/* #985: 상대 반응(파이 세 개 + 산업별 · 공정별). 기간 고르기와 같은 기간으로 읽고, 기간이 바뀌면 다시 읽는다.
-                #1002: 이 부품이 같은 응답으로 카드 바로 아래 "클레임이 있었던 거래처"도 그린다(요청은 그대로 한 번). */}
-            <ReactionAnalysis period={period} reloadKey={reload} />
-            {/* #802 1단계: 기록에서 배우기(실패 먼저). AI 없이 저장된 기록만 센 값.
-                #824: AI 분석 피드백(실패 먼저, 근거 숫자)은 💰 단추로만 부르고 기간마다 저장본을 먼저 읽는다.
-                #972 시안: 둘을 한 줄에 나란히(왼쪽 AI 분석 피드백 | 오른쪽 기록에서 배우기 머리·자동 요약). */}
-            <SalesPatterns
-              period={period}
-              reloadKey={reload}
-              processNames={processNames}
-              total={data.total}
-              beside={<AnalysisFeedbackCard period={period} reloadKey={reload} />}
-            />
-            <details data-testid="analysis-tables" style={{ display: 'grid', marginTop: 16 }}>
-              <summary
-                data-testid="analysis-tables-toggle"
-                style={{
-                  cursor: 'pointer',
-                  fontSize: typography.fontSizeCardTitle,
-                  fontWeight: 600,
-                }}
+            <div className="sales-analysis-width">
+              <div
+                ref={setComparisonLayout}
+                className="sales-analysis-comparison"
+                style={{ gap: spacing.cardGap }}
+                data-testid="analysis-comparison-layout"
               >
+                <section
+                  className="sales-analysis-data"
+                  data-testid="analysis-data-column"
+                  aria-label="영업 데이터 분석"
+                >
+                  {data.monthly?.length ? (
+                    <section
+                      aria-labelledby="analysis-contact-trend-title"
+                      data-testid="analysis-contact-trend"
+                      style={{ ...sectionStyle, padding: '16px 20px', gap: 10 }}
+                    >
+                      <h3 id="analysis-contact-trend-title" style={titleStyle}>
+                        {analysisCharts.activityTrendTitle}
+                      </h3>
+                      <MonthlyTrendChart rows={data.monthly} height={138} showOutcomes />
+                    </section>
+                  ) : null}
+                  <div className="sales-analysis-outcomes" data-testid="analysis-outcome-charts">
+                    <div className="sales-analysis-stage">
+                      <AnalysisCharts data={data} />
+                    </div>
+                    <div className="sales-analysis-lost">
+                      <LostReasonChart total={data.total} />
+                    </div>
+                  </div>
+                </section>
+                <div className="sales-analysis-industry">
+                  <ProcessIndustryGrid
+                    rows={data.byProcess}
+                    minSample={data.basis.minSampleForRatio}
+                  />
+                </div>
+                <div className="sales-analysis-reaction" data-testid="analysis-reaction-row">
+                  <ReactionAnalysis period={period} reloadKey={reload} claimsTarget={claimsSlot} />
+                </div>
+                <div className="sales-analysis-feedback" data-testid="analysis-feedback-column">
+                  <AnalysisFeedbackCard period={period} reloadKey={reload} />
+                </div>
+              </div>
+            </div>
+
+            <details data-testid="analysis-reference">
+              <summary data-testid="analysis-reference-title" style={toggleStyle}>
+                참고 자료 보기
+              </summary>
+              <div style={{ display: 'grid', gap: spacing.cardGap, marginTop: 16 }}>
+                <div style={{ display: 'grid', gap: 4 }}>
+                  <p data-testid="analysis-basis" style={secondary}>
+                    {periodMode
+                      ? analysisCharts.basisPeriod(
+                          formatMonthDayTime(data.asOf),
+                          usedRange,
+                          data.basis.companyCount,
+                        )
+                      : texts.basis(
+                          formatMonthDayTime(data.asOf),
+                          data.basis.companyCount,
+                          data.basis.closedWindowDays,
+                        )}
+                    {data.basis.olderClosedExcluded > 0
+                      ? ` · ${
+                          periodMode
+                            ? analysisCharts.olderExcludedPeriod(data.basis.olderClosedExcluded)
+                            : texts.olderExcluded(data.basis.olderClosedExcluded)
+                        }`
+                      : ''}
+                  </p>
+                  {periodMode ? (
+                    <p data-testid="analysis-period-rule" style={secondary}>
+                      {analysisCharts.periodRule}
+                    </p>
+                  ) : null}
+                  <p data-testid="analysis-count-rule" style={secondary}>
+                    {texts.countRuleConfirmed(data.basis.minSampleForRatio)}
+                  </p>
+                  {hitText ? (
+                    <p data-testid="analysis-proposal-hit" style={{ margin: 0 }}>
+                      {hitText}
+                    </p>
+                  ) : null}
+                </div>
+                <PreferencePanel />
+                <div ref={setClaimsSlot} style={{ display: 'contents' }} />
+              </div>
+            </details>
+            <details data-testid="analysis-learning">
+              <summary style={toggleStyle}>기록에서 배우기</summary>
+              <div style={{ marginTop: 16 }}>
+                <SalesPatterns
+                  period={period}
+                  reloadKey={reload}
+                  processNames={processNames}
+                  total={data.total}
+                />
+              </div>
+            </details>
+            <details data-testid="analysis-tables" style={{ display: 'grid', marginTop: 16 }}>
+              <summary data-testid="analysis-tables-toggle" style={toggleStyle}>
                 {analysisCharts.tablesToggle}
               </summary>
               <div style={{ display: 'grid', gap: spacing.sectionGap, marginTop: 16 }}>
@@ -326,7 +372,12 @@ export default function SalesAnalysisPage() {
         ) : null}
       </FiveStates>
       {/* 분석표가 아직 없거나 못 읽었어도 관심 기업 분포는 따로 보인다. */}
-      {state === 'ready' ? null : breakdownSection}
+      {state === 'ready' ? null : (
+        <>
+          <PreferencePanel />
+          {breakdownSection}
+        </>
+      )}
     </div>
   );
 

@@ -298,7 +298,7 @@ describe('영업 분석 › 영업기회 · 예상 매출 카드 (#1025)', () =>
     expect(screen.queryByTestId('deal-on-hold')).not.toBeInTheDocument();
   });
 
-  it('달마다 새 영업기회: 막대 여섯 개가 오래된 달부터 놓이고, 그림을 읽어 주는 말에 달마다 건수가 들어 있으며, 이번 달만 진한 색이다', async () => {
+  it('새 영업기회: 막대 여섯 개가 오래된 달부터 놓이고, 그림을 읽어 주는 말에 달마다 건수가 들어 있으며, 이번 달만 진한 색이다', async () => {
     given(
       dealNumbersWith({
         newOpportunities: {
@@ -319,7 +319,7 @@ describe('영업 분석 › 영업기회 · 예상 매출 카드 (#1025)', () =>
     expect(chart).toHaveAttribute('role', 'img');
     expect(chart).toHaveAttribute(
       'aria-label',
-      '달마다 새 영업기회: 6월 1건, 7월 2건, 8월 0건, 9월 3건, 10월 2건, 11월 4건',
+      '새 영업기회: 6월 1건, 7월 2건, 8월 0건, 9월 3건, 10월 2건, 11월 4건',
     );
     const bars = within(chart).getAllByTestId('deal-monthly-bar');
     expect(bars.map((bar) => bar.textContent)).toEqual([
@@ -340,37 +340,22 @@ describe('영업 분석 › 영업기회 · 예상 매출 카드 (#1025)', () =>
     expect(fills[5].style.background).not.toBe(fills[4].style.background);
   });
 
-  it('성사한 곳 상자: 금액이 적혀 있으면 곳 수 · 예상 매출 · 예상 이익과 "추정" 풀이를 보인다', async () => {
+  it('성사 기업 상자: 성사 당시 금액이 있어도 기업 수만 표시한다', async () => {
     given();
     renderCard();
     const box = await screen.findByTestId('deal-won');
-    expect(box.textContent).toBe(
-      '성사한 곳 4곳 · 성사 때 적혀 있던 예상 매출 2.1억 · 예상 이익 4,100만실제로 들어온 매출이 아니라 성사 시점의 추정입니다',
-    );
+    expect(box.textContent).toBe('성사 기업 4곳');
   });
 
-  it('성사한 곳 상자: 금액을 적은 곳이 없으면 곳 수만 보이고 금액 말은 숨긴다', async () => {
+  it('성사 기업 상자: 금액이 저장된 곳이 없어도 기업 수를 표시한다', async () => {
     given(
       dealNumbersWith({
-        won: { companyCount: 4, filledCount: 0, revenueManwon: 0, profitManwon: 0 },
+        won: { companyCount: 2, filledCount: 0, revenueManwon: 0, profitManwon: 0 },
       }),
     );
     renderCard();
     const box = await screen.findByTestId('deal-won');
-    expect(box.textContent).toBe('성사한 곳 4곳');
-    expect(screen.queryByTestId('deal-won-amounts')).not.toBeInTheDocument();
-  });
-
-  it('성사한 곳 상자: 원가를 적은 곳이 없어 예상 이익이 0이면 이익 말만 뺀다', async () => {
-    given(
-      dealNumbersWith({
-        won: { companyCount: 2, filledCount: 2, revenueManwon: 9000, profitManwon: 0 },
-      }),
-    );
-    renderCard();
-    const box = await screen.findByTestId('deal-won');
-    expect(box).toHaveTextContent('성사한 곳 2곳 · 성사 때 적혀 있던 예상 매출 9,000만');
-    expect(box).not.toHaveTextContent('예상 이익');
+    expect(box.textContent).toBe('성사 기업 2곳');
   });
 
   it('"숫자를 내는 방법"은 접혀 있고, 다섯 줄에 서버가 준 기준(수요 확인 · 최근 12개월 · 10곳)이 들어 있다', async () => {

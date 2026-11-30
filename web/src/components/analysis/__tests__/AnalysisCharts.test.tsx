@@ -2,6 +2,10 @@
 // 서버 숫자를 세기만 하는지 글자로 확인한다(색은 보지 않는다). 회사 이름·숫자는 모두 가상이다.
 import { fireEvent, render, screen, within } from '@testing-library/react';
 import AnalysisCharts, {
+  CompanyTimeline,
+  LostReasonChart,
+  ProcessIndustryGrid,
+  SalesFunnel,
   funnelRank,
   funnelStages,
   gridIndustries,
@@ -94,7 +98,7 @@ describe('AnalysisCharts › 어디서 빠지나(깔때기)', () => {
   });
 
   it('칸마다 곳 수, 사이에 넘어간 비율과 멈춘 회사(거절 이유·보류·진행 중)를 글로 보인다', () => {
-    render(<AnalysisCharts data={withCompanies(SIX, 1)} />);
+    render(<SalesFunnel companies={SIX} minSample={1} />);
     const funnel = screen.getByTestId('chart-funnel');
     expect(
       within(funnel)
@@ -113,7 +117,7 @@ describe('AnalysisCharts › 어디서 빠지나(깔때기)', () => {
   });
 
   it('막대는 옅은 보라이고 마지막 "성사"만 진한 보라, 가장 많이 멈춘 단계는 주의색 글자와 꼬리표로 띄운다(#972)', () => {
-    render(<AnalysisCharts data={withCompanies(SIX, 1)} />);
+    render(<SalesFunnel companies={SIX} minSample={1} />);
     const funnel = screen.getByTestId('chart-funnel');
     const bars = within(funnel).getAllByTestId('chart-funnel-bar');
     expect(bars).toHaveLength(5);
@@ -133,18 +137,16 @@ describe('AnalysisCharts › 어디서 빠지나(깔때기)', () => {
 
   it('멈춘 회사가 없으면 "가장 많이 멈춤" 꼬리표를 붙이지 않는다', () => {
     render(
-      <AnalysisCharts
-        data={withCompanies(
-          [company({ name: '가성사', outcomeStatus: 'WON', salesStep: null })],
-          1,
-        )}
+      <SalesFunnel
+        companies={[company({ name: '가성사', outcomeStatus: 'WON', salesStep: null })]}
+        minSample={1}
       />,
     );
     expect(screen.queryByTestId('chart-funnel-most')).not.toBeInTheDocument();
   });
 
   it('칸의 곳 수가 표본 기준보다 적으면 비율을 지어내지 않고 "표본 적음"', () => {
-    render(<AnalysisCharts data={withCompanies(SIX, 10)} />);
+    render(<SalesFunnel companies={SIX} minSample={10} />);
     const gaps = screen.getAllByTestId('chart-funnel-gap').map((el) => el.textContent);
     expect(gaps.every((text) => text?.startsWith('↓ 표본 적음'))).toBe(true);
     expect(gaps.join('')).not.toContain('%');
@@ -152,10 +154,13 @@ describe('AnalysisCharts › 어디서 빠지나(깔때기)', () => {
 });
 
 describe('AnalysisCharts › 거절 이유', () => {
-  it('거절 이유 가로 막대는 이름과 곳 수를 글로 보인다', () => {
-    render(<AnalysisCharts data={SAMPLE} />);
+  it('거절 사유 도넛은 사유별 기업 수와 전체 사유 중 비율을 표시한다', () => {
+    render(<LostReasonChart total={SAMPLE.total} />);
     const lost = screen.getAllByTestId('chart-lost-row');
-    expect(lost.map((row) => row.textContent)).toEqual(['가격 (2곳)', '기존 거래처 유지 (1곳)']);
+    expect(lost.map((row) => row.textContent)).toEqual([
+      '가격2곳 · 66.7%',
+      '기존 거래처 유지1곳 · 33.3%',
+    ]);
   });
 });
 
@@ -197,7 +202,7 @@ describe('AnalysisCharts › 어느 조합에서 잘 되나(공정 × 산업)', 
   });
 
   it('칸에 접촉·성사 곳 수, 표본 기준 이상만 성사율, 기준 밑은 회색 칸, 없는 조합은 "-"', () => {
-    render(<AnalysisCharts data={{ ...SAMPLE, byProcess: ROWS }} />);
+    render(<ProcessIndustryGrid rows={ROWS} minSample={SAMPLE.basis.minSampleForRatio} />);
     const grid = screen.getByTestId('chart-grid');
     const cells = within(grid).getAllByTestId('chart-grid-cell');
     expect(cells.map((cell) => [cell.textContent, cell.dataset.small])).toEqual([
@@ -207,7 +212,7 @@ describe('AnalysisCharts › 어느 조합에서 잘 되나(공정 × 산업)', 
     ]);
     expect(within(grid).getAllByRole('row')[2]).toHaveTextContent('아노다이징-2곳성사 0');
     expect(cells[1]).toHaveAttribute('title', '아연도금 × 방위산업 · 접촉 3곳 · 성사 1곳');
-    expect(grid).toHaveTextContent('회색 칸은 접촉한 회사가 10곳보다 적어');
+    expect(grid).toHaveTextContent('접촉 기업이 10곳 미만인 조합은 성사율을 표시하지 않습니다');
   });
 });
 
@@ -282,14 +287,7 @@ describe('AnalysisCharts › 회사별로 어디서 멈췄나(타임라인)', ()
   });
 
   it('점에 손을 올리면 날짜·방법·결과·올라간 단계가 뜨고, 고른 기간 앞 점은 흐리다', () => {
-    render(
-      <AnalysisCharts
-        data={{
-          ...withCompanies([TIMED]),
-          basis: { ...SAMPLE.basis, from: '2026-10-01', to: '2026-10-31' },
-        }}
-      />,
-    );
+    render(<CompanyTimeline companies={[TIMED]} periodFrom="2026-10-01" />);
     const row = screen.getByTestId('chart-timeline-row');
     expect(row).toHaveTextContent('가상정밀');
     expect(within(row).getByTestId('chart-timeline-end')).toHaveTextContent('거절 · 가격');
@@ -307,7 +305,7 @@ describe('AnalysisCharts › 회사별로 어디서 멈췄나(타임라인)', ()
 
   it('회사가 12곳보다 많으면 12줄만 보이고 [모두 보기]로 편다', () => {
     const many = Array.from({ length: 14 }, (_, index) => company({ name: `가상${index + 1}` }));
-    render(<AnalysisCharts data={withCompanies(many)} />);
+    render(<CompanyTimeline companies={many} periodFrom={null} />);
     expect(screen.getAllByTestId('chart-timeline-row')).toHaveLength(12);
     fireEvent.click(screen.getByTestId('chart-timeline-more'));
     expect(screen.getAllByTestId('chart-timeline-row')).toHaveLength(14);
@@ -315,47 +313,33 @@ describe('AnalysisCharts › 회사별로 어디서 멈췄나(타임라인)', ()
   });
 });
 
-describe('AnalysisCharts › 배치(#972 시안)', () => {
-  it('앞 칸(월별 추세)을 주면 깔때기와 같은 줄에, 거절 이유는 조합 칸과 같은 줄에 둔다', () => {
-    render(<AnalysisCharts data={SAMPLE} lead={<p data-testid="lead-slot">월별 추세 자리</p>} />);
-    const first = screen.getByTestId('analysis-lead-cards');
-    expect(first).toContainElement(screen.getByTestId('lead-slot'));
-    expect(first).toContainElement(screen.getByTestId('chart-funnel'));
-    const second = screen.getByTestId('analysis-bar-cards');
-    expect(second).toContainElement(screen.getByTestId('chart-lost'));
-    expect(second).toContainElement(screen.getByTestId('chart-grid'));
-    expect(second).not.toContainElement(screen.getByTestId('chart-timeline'));
-    // 순서: 앞 칸 → 깔때기 → 거절 이유 → 조합 → 회사별 점 줄
-    const order = ['lead-slot', 'chart-funnel', 'chart-lost', 'chart-grid', 'chart-timeline'].map(
-      (id) => screen.getByTestId(id),
-    );
-    for (let i = 1; i < order.length; i += 1) {
-      expect(
-        order[i - 1].compareDocumentPosition(order[i]) & Node.DOCUMENT_POSITION_FOLLOWING,
-      ).toBeTruthy();
-    }
+describe('영업 단계별 분포', () => {
+  it('기업을 최종 도달 단계 하나에만 세고 회사별 타임라인은 붙이지 않는다', () => {
+    render(<AnalysisCharts data={withCompanies(SIX, 1)} />);
+    const chart = screen.getByTestId('analysis-stage-pie');
+    const rows = within(chart).getAllByTestId('analysis-stage-pie-row');
+    expect(rows.map((row) => row.querySelector('strong')?.textContent)).toEqual([
+      '1곳',
+      '1곳',
+      '2곳',
+      '1곳',
+      '1곳',
+    ]);
+    expect(within(chart).getAllByTestId('distribution-bar')).toHaveLength(5);
+    expect(screen.queryByTestId('chart-timeline')).not.toBeInTheDocument();
   });
 
-  it('앞 칸이 없으면(옛 서버) 빈 칸을 만들지 않고 깔때기만 둔다', () => {
-    render(<AnalysisCharts data={SAMPLE} />);
-    expect(screen.getByTestId('analysis-lead-cards').children).toHaveLength(1);
-  });
-});
-
-describe('AnalysisCharts › 빈 기록', () => {
-  it('기록이 없으면 네 그림마다 "아직 셀 기록이 없습니다"', () => {
+  it('접촉 기업, 거절 사유, 공정 조합이 각각 없으면 빈 상태를 표시한다', () => {
     render(
-      <AnalysisCharts
-        data={{
-          ...SAMPLE,
-          companies: [],
-          byProcess: [],
-          bySalesStep: [],
-          total: sampleStats({ contactedCount: 0, lostReasons: [] }),
-        }}
-      />,
+      <>
+        <AnalysisCharts data={withCompanies([])} />
+        <LostReasonChart total={sampleStats({ contactedCount: 0, lostReasons: [] })} />
+        <ProcessIndustryGrid rows={[]} minSample={10} />
+      </>,
     );
-    expect(screen.getAllByText('아직 셀 기록이 없습니다.')).toHaveLength(4);
-    expect(screen.queryByTestId('kpi-contacted')).not.toBeInTheDocument();
+    expect(screen.getAllByText('집계할 기록이 없습니다.')).toHaveLength(3);
+    expect(screen.queryByTestId('analysis-stage-pie')).not.toBeInTheDocument();
+    expect(screen.queryByTestId('analysis-lost-pie')).not.toBeInTheDocument();
+    expect(screen.queryByRole('table')).not.toBeInTheDocument();
   });
 });
