@@ -200,7 +200,7 @@ describe('거래처 후보 › 맨 위 "먼저 볼 후보" (#1027)', () => {
     expect(topCalls()).toHaveLength(1);
   });
 
-  it('Given 맨 위 3곳이 보인다 When 회사 이름으로 검색했다가 [검색 풀기]를 누른다 Then 검색 중에는 칸이 없고, 풀면 다시 읽어 보인다', async () => {
+  it('Given 맨 위 3곳이 보인다 When 회사 이름으로 검색했다가 [검색 지우기]를 누른다 Then 검색 중에는 칸이 없고, 지우면 다시 읽어 보인다', async () => {
     const user = userEvent.setup();
     serve(
       () => Promise.resolve(reply(TOP_THREE)),
