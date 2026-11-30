@@ -50,6 +50,9 @@ both() {
   return "$status"
 }
 
+# 다르면 실패다. 고칠 때는 PM 확인을 받고 사람이 `python -m geosan export-contracts`를 돌린다.
+CONTRACT_STEP="[명세] 약속 파일 비교 (export-contracts --check)"
+
 ruff_format() { "$PY" -m ruff format --check .; }
 ruff_lint() { "$PY" -m ruff check .; }
 web_lint() { npm --prefix web run lint; }
@@ -59,6 +62,9 @@ run_python() {
   step "[1/5] 비밀·DB 파일 검사" bash scripts/check-secrets.sh
 
   step "[2/5] 코드 모양 (ruff format --check, ruff check)" both ruff_format ruff_lint
+
+  # 코드가 만든 명세와 올라온 contracts/openapi.json이 같은지만 본다(파일을 고치지 않는다, #1034).
+  step "$CONTRACT_STEP" "$PY" -m geosan export-contracts --check
 
   step "[3/5] 단위 테스트 + 커버리지 80% 하한" \
     "$PY" -m pytest tests/unit -q --cov=geosan --cov-report=term-missing --cov-fail-under=80
@@ -105,6 +111,9 @@ run_python_fast() {
   step "[1/5] 비밀·DB 파일 검사" bash scripts/check-secrets.sh
 
   step "[2/5] 코드 모양 (ruff format --check, ruff check)" both ruff_format ruff_lint
+
+  # 코드가 만든 명세와 올라온 contracts/openapi.json이 같은지만 본다(파일을 고치지 않는다, #1034).
+  step "$CONTRACT_STEP" "$PY" -m geosan export-contracts --check
 
   step "[3/5] 바뀐 단위 시험만 (커버리지·전체는 CI)" run_fast_unit "$@"
 

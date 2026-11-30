@@ -23,6 +23,7 @@
 //   가운데 뜨는 창이고, 닫으면 주소에서 `newCandidates`만 지운다. 관심 기업 화면에는 없다.
 // 관심 기업 보기도 공정 선택란 없이 전체에서 거른다(대시보드 "관심 기업 N곳"과 곳 수가 같아야 해서).
 // 먼저 볼 후보(#1027, PM 결정 2026-11-30): 거래처 후보 화면(view="all") 제목 바로 아래 · 조건 줄 위에 추천 순 맨 위 3곳 카드.
+//   #1036: 검색 중 · 제외한 회사 보기에서는 없고, 목록에서 [관심]을 누른 회사는 바로 빠진다.
 //   영업 홈에 있던 칸을 옮겼다. 목록과 따로 한 번 불러오고(추천 순 · 관심 기업 빼기 · 3곳), 고른 조건을 따르지 않는다.
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link, useLocation, useSearchParams } from 'react-router-dom';
@@ -131,6 +132,8 @@ export default function OpportunityListPage({ view = 'all' }: { view?: ListView 
   const processMode = !stage && !filter && !searching && !bookmarked && !excluded;
   // 전체 보기(#516): 평소 목록에서 공정을 고르지 않고 주소에 `view=all`이 있으면 묶지 않고 한 줄로 본다.
   const flat = processMode && !process && condition('view') === 'all';
+  // 맨 위 "먼저 볼 후보"(#1027 · #1036): 거래처 후보 화면에서만, 검색 중 · 관심 기업 보기 · 제외한 회사 보기가 아닐 때.
+  const showTop = view === 'all' && !searching && !bookmarked && !excluded;
   // 관심으로 고른 회사 빼기(#675): 평소 목록에서만, "함께 보기"(주소 `withBookmarked=true`)를 켜지 않았을 때.
   const withBookmarked = condition('withBookmarked') === 'true';
   const hideBookmarked = processMode && !withBookmarked;
@@ -208,6 +211,12 @@ export default function OpportunityListPage({ view = 'all' }: { view?: ListView 
   // 줄에서 검토 의견을 저장한 횟수(#981). 관심 기업 화면의 "의견 전" 띠가 곳 수를 다시 읽는 데 쓴다.
   const [opinionSaved, setOpinionSaved] = useState(0);
   const onOpinionSaved = useCallback(() => setOpinionSaved((count) => count + 1), []);
+  // 맨 위 "먼저 볼 후보"(#1036): 이 화면에서 [관심]을 누른 회사는 바로 빼고(hidden), 누르거나 풀 때마다
+  // 다시 읽게 한다(tick). 목록의 조건을 바꿔도 지우지 않는다 — 맨 위 칸은 조건과 상관없는 칸이다.
+  const [topChange, setTopChange] = useState<{ hidden: string[]; tick: number }>({
+    hidden: [],
+    tick: 0,
+  });
 
   useEffect(() => {
     const controller = new AbortController();
@@ -278,6 +287,10 @@ export default function OpportunityListPage({ view = 'all' }: { view?: ListView 
   );
   const onBookmarkedOn = useCallback(
     (card: CardData) => {
+      setTopChange((prev) => ({
+        hidden: prev.hidden.includes(card.oppId) ? prev.hidden : [...prev.hidden, card.oppId],
+        tick: prev.tick + 1,
+      }));
       if (!hideBookmarked) return;
       setMoved((prev) => ({
         key: requestKey,
@@ -287,6 +300,13 @@ export default function OpportunityListPage({ view = 'all' }: { view?: ListView 
     },
     [hideBookmarked, requestKey, filterKey],
   );
+  // [관심]을 풀면(관심 기업 함께 보기에서) 그 회사가 다시 후보이므로 맨 위 칸을 다시 읽는다(#1036).
+  const onBookmarkedOff = useCallback((card: CardData) => {
+    setTopChange((prev) => ({
+      hidden: prev.hidden.filter((id) => id !== card.oppId),
+      tick: prev.tick + 1,
+    }));
+  }, []);
 
   // 묶음 보기(#383): 공정 선택란이 있는 평소 목록에서 공정을 고르지 않았고 공정 선택지가 왔을 때. 전체 보기(#516)면 묶지 않는다.
   const grouped = processMode && !process && !flat && (meta?.processCounts ?? []).length > 0;
@@ -509,9 +529,11 @@ export default function OpportunityListPage({ view = 'all' }: { view?: ListView 
           ) : null}
         </header>
       ) : null}
-      {/* #1027: 먼저 볼 후보 3곳(추천 순 맨 위). 아래에서 고른 조건과 상관없이 늘 같은 3곳이고, 스스로 불러오며
-          못 읽거나 후보가 없으면 이 칸만 숨는다. 관심 기업 화면에는 두지 않는다. */}
-      {view === 'all' ? <TopCandidates /> : null}
+      {/* #1027: 먼저 볼 후보 3곳(추천 순 맨 위). 아래에서 고른 공정·지역·정렬과 상관없이 같은 3곳이고, 스스로
+          불러오며 못 읽거나 후보가 없으면 이 칸만 숨는다. 관심 기업 화면에는 두지 않는다.
+          #1036(PM 결정 2026-11-30): 검색 중 · 제외한 회사 보기에서는 그리지 않고(찾는 회사를 보는 중이다),
+          [관심]을 누른 회사는 바로 뺀다. */}
+      {showTop ? <TopCandidates hiddenIds={topChange.hidden} refreshKey={topChange.tick} /> : null}
       {/* #972: 조건 칸과 표 줄을 흰 칸 하나에 담는다(시안 Candidates · Bookmarks). */}
       <section
         data-testid="list-panel"
@@ -777,6 +799,7 @@ export default function OpportunityListPage({ view = 'all' }: { view?: ListView 
                             processNames={processNames}
                             showRank
                             onBookmarkedOn={onBookmarkedOn}
+                            onBookmarkedOff={onBookmarkedOff}
                           />
                         )}
                       />
@@ -818,6 +841,7 @@ export default function OpportunityListPage({ view = 'all' }: { view?: ListView 
                   // 전체 보기(#516)는 공정이 섞이므로 순위 번호를 숨긴다(PM 결정 2026-11-06과 같은 규칙).
                   showRank={processMode && !flat}
                   onBookmarkedOn={onBookmarkedOn}
+                  onBookmarkedOff={onBookmarkedOff}
                   onOpinionSaved={onOpinionSaved}
                 />
               )}
