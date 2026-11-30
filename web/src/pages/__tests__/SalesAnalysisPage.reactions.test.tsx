@@ -69,7 +69,7 @@ describe('영업 분석 화면 › 상대 반응 카드 (#985)', () => {
     vi.unstubAllEnvs();
   });
 
-  it('Given 주소에 기간이 있을 때 When 화면을 열면 Then 반응도 그 기간으로 묻고, 카드는 그림 묶음 아래 · 기록에서 배우기 위에 있다', async () => {
+  it('Given 주소에 기간이 있을 때 When 화면을 열면 Then 반응도 그 기간으로 묻고, 고객 반응은 성과표 아래에 있다', async () => {
     const paths = installFetch();
     renderAt('/sales-analysis?from=2026-10-01&to=2026-10-31');
     await screen.findByTestId('reaction-pies');
@@ -78,8 +78,8 @@ describe('영업 분석 화면 › 상대 반응 카드 (#985)', () => {
     expect(within(card).getByTestId('reaction-basis')).toHaveTextContent(
       '통화 · 메일 · 대면 41건 가운데 반응을 남긴 34건',
     );
-    const charts = screen.getByTestId('analysis-charts');
-    const patterns = screen.getByTestId('patterns-layout');
+    const charts = screen.getByTestId('chart-grid');
+    const patterns = screen.getByTestId('analysis-learning');
     expect(charts.compareDocumentPosition(card) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(card.compareDocumentPosition(patterns) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
@@ -103,7 +103,7 @@ describe('영업 분석 화면 › 상대 반응 카드 (#985)', () => {
     expect(paths).toContain(`/sales-analysis/reactions?from=${from}&to=${today}`);
   });
 
-  it('Given 반응 읽기가 실패할 때 When 화면을 열면 Then 그 카드 안에만 안내가 뜨고 숫자 카드 · 그림 · 표는 그대로 보인다', async () => {
+  it('Given 반응 읽기가 실패할 때 When 화면을 열면 Then 그 카드 안에만 안내가 뜨고 영업 단계별 분포와 상세 집계표는 그대로 보인다', async () => {
     installFetch('fail');
     renderAt('/sales-analysis');
     expect(await screen.findByTestId('reaction-error')).toHaveTextContent(
@@ -113,9 +113,9 @@ describe('영업 분석 화면 › 상대 반응 카드 (#985)', () => {
     expect(within(card).getByRole('button', { name: '다시 시도' })).toBeInTheDocument();
     // 다른 표는 그대로다(화면 전체 오류로 바뀌지 않는다).
     expect(screen.queryByTestId('analysis-error')).not.toBeInTheDocument();
-    expect(screen.getByTestId('analysis-number-cards')).toBeInTheDocument();
+    expect(screen.getByTestId('analysis-stage-pie')).toBeInTheDocument();
     expect(screen.getByTestId('analysis-charts')).toBeInTheDocument();
-    expect(screen.getByTestId('chart-funnel')).toBeInTheDocument();
+    expect(screen.getByTestId('chart-grid')).toBeInTheDocument();
     expect(screen.getByTestId('analysis-process-table')).toBeInTheDocument();
     expect(screen.getByTestId('analysis-company-table')).toBeInTheDocument();
   });
