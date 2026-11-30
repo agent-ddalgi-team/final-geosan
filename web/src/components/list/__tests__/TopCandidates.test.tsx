@@ -198,3 +198,87 @@ it('세 곳은 늘 한 줄이고, 좁으면 아래로 쌓이지 않고 옆으로
   expect(row.style.gridTemplateColumns).toBe('');
   expect(row).toHaveAttribute('tabindex', '0');
 });
+
+// --- #1036(PM 결정 2026-11-30): [관심]을 누른 회사는 바로 빼고, 다음 후보를 다시 읽어 채운다 ---
+
+const FOUR = () => [
+  card({ oppId: 'opp-a', title: '하나(가상) · 부품' }),
+  card({ oppId: 'opp-b', title: '둘(가상) · 부품' }),
+  card({ oppId: 'opp-c', title: '셋(가상) · 부품' }),
+  card({ oppId: 'opp-d', title: '넷(가상) · 부품' }),
+];
+const names = () => screen.getAllByTestId('list-top-name').map((el) => el.textContent);
+
+function box(hiddenIds: string[], refreshKey: number) {
+  return (
+    <MemoryRouter>
+      <TopCandidates hiddenIds={hiddenIds} refreshKey={refreshKey} />
+    </MemoryRouter>
+  );
+}
+
+it('Given 3곳이 보인다 When 그 가운데 한 곳이 관심으로 옮겨졌다 Then 다시 읽은 답이 오기 전에도 그 회사는 바로 빠지고 번호 · 곳 수가 맞춰지며, 답이 오면 다음 후보로 3곳이 찬다', async () => {
+  let answer: (value: ReturnType<typeof reply>) => void = () => {};
+  mockedList
+    .mockResolvedValueOnce(reply(FOUR().slice(0, 3)))
+    .mockReturnValueOnce(new Promise((resolve) => (answer = resolve)));
+  const { rerender } = render(box([], 0));
+  await screen.findByTestId('list-top');
+  expect(names()).toEqual(['하나(가상)', '둘(가상)', '셋(가상)']);
+
+  rerender(box(['opp-a'], 1));
+  // 다시 읽는 중: 옮긴 회사만 빠진 2곳이 01 · 02로 보인다(빈 카드 · 오류 없음).
+  await waitFor(() => expect(mockedList).toHaveBeenCalledTimes(2));
+  expect(names()).toEqual(['둘(가상)', '셋(가상)']);
+  expect(screen.getAllByTestId('list-top-number').map((el) => el.textContent)).toEqual([
+    '01',
+    '02',
+  ]);
+  expect(screen.getByTestId('list-top')).toHaveTextContent('거래처 후보 추천 순 맨 위 2곳');
+  // 다시 읽을 때도 처음과 같은 조건이다.
+  expect(mockedList.mock.calls[1][1]).toBe(TOP_COUNT);
+  expect(mockedList.mock.calls[1][3]).toEqual({ sort: 'contact', hideBookmarked: 'true' });
+
+  answer(reply(FOUR().slice(1)));
+  await waitFor(() => expect(names()).toEqual(['둘(가상)', '셋(가상)', '넷(가상)']));
+  expect(screen.getByTestId('list-top')).toHaveTextContent('거래처 후보 추천 순 맨 위 3곳');
+});
+
+it('Given 다시 읽기가 실패한다 When 한 곳이 관심으로 옮겨졌다 Then 남은 카드는 그대로 보이고 오류를 띄우지 않으며 옮긴 회사는 보이지 않는다', async () => {
+  mockedList.mockResolvedValueOnce(reply(FOUR().slice(0, 3))).mockRejectedValueOnce(
+    new ApiError(500, {
+      message: '문제',
+      nextAction: '다시',
+      ref: 'r-top-again',
+      kind: 'INTERNAL_ERROR',
+    }),
+  );
+  const { rerender } = render(box([], 0));
+  await screen.findByTestId('list-top');
+  rerender(box(['opp-b'], 1));
+  await waitFor(() => expect(mockedList).toHaveBeenCalledTimes(2));
+  await Promise.resolve();
+  expect(names()).toEqual(['하나(가상)', '셋(가상)']);
+  expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+});
+
+it('Given 다시 읽은 답에 방금 옮긴 회사가 아직 들어 있다 When 답이 온다 Then 그 회사는 계속 보이지 않는다', async () => {
+  mockedList
+    .mockResolvedValueOnce(reply(FOUR().slice(0, 3)))
+    .mockResolvedValueOnce(reply(FOUR().slice(0, 3)));
+  const { rerender } = render(box([], 0));
+  await screen.findByTestId('list-top');
+  rerender(box(['opp-a'], 1));
+  await waitFor(() => expect(mockedList).toHaveBeenCalledTimes(2));
+  await Promise.resolve();
+  expect(names()).toEqual(['둘(가상)', '셋(가상)']);
+});
+
+it('Given 보이던 후보가 모두 관심으로 옮겨졌고 더 없다 When 다시 읽는다 Then 빈 카드 대신 이 칸을 그리지 않는다', async () => {
+  mockedList.mockResolvedValueOnce(reply(FOUR().slice(0, 1))).mockResolvedValueOnce(reply([]));
+  const { rerender } = render(box([], 0));
+  await screen.findByTestId('list-top');
+  rerender(box(['opp-a'], 1));
+  await waitFor(() => expect(mockedList).toHaveBeenCalledTimes(2));
+  await waitFor(() => expect(screen.queryByTestId('list-top')).not.toBeInTheDocument());
+});
