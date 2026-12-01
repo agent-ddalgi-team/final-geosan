@@ -1,4 +1,4 @@
-// #766 지난 일정 — 했나요? [완료]·[날짜 바꾸기]·[필요 없어요]. 서버 요청은 가짜(실제 연결 확인은 서버 시험·브라우저).
+// #766 지난 일정 — 했나요? [완료]·[날짜 바꾸기]·[일정 취소]. 서버 요청은 가짜(실제 연결 확인은 서버 시험·브라우저).
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router-dom';
@@ -53,12 +53,12 @@ function renderChecks(rows: TodayCheckRow[], canRecord = true, onChanged = vi.fn
 beforeEach(() => mocked.mockReset());
 
 it.each([
-  ['dashboard-today-done', 'DONE'],
-  ['dashboard-today-drop', 'DROPPED'],
-] as const)('%s를 누르면 %s로 보내고 대시보드를 다시 읽는다', async (testId, action) => {
+  ['완료', 'DONE'],
+  ['일정 취소', 'DROPPED'],
+] as const)('%s를 누르면 %s로 보내고 대시보드를 다시 읽는다', async (name, action) => {
   mocked.mockResolvedValueOnce({ data: { status: 'IN_PROGRESS' }, meta: {} } as never);
   const onChanged = renderChecks(overdue());
-  await userEvent.click(screen.getByTestId(testId));
+  await userEvent.click(screen.getByRole('button', { name }));
   expect(mocked).toHaveBeenCalledWith('opp-4', { action, expectedVersion: 3 }, 'park-lee');
   await waitFor(() => expect(onChanged).toHaveBeenCalledTimes(1));
 });

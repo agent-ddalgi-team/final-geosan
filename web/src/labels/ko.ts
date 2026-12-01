@@ -339,7 +339,7 @@ export const dashboardTexts = {
   todayMoreButton: (count: number) => `더 보기 ${count}곳`,
   todayResolveDone: '완료',
   todayResolveMove: '날짜 바꾸기',
-  todayResolveDrop: '조치 불필요',
+  todayResolveDrop: '일정 취소',
   todayResolveNewDate: '새 날짜',
   todayResolveMoveSave: '옮기기',
   todayResolveFailed: '정리하지 못했습니다. 잠시 후 다시 시도해 주세요.',
