@@ -216,7 +216,7 @@ describe('진행 중인 회사 표에서 바로 일정 잡기 (#983)', () => {
         within(rowOf('가상볼트')).getByTestId('dashboard-progress-next-text'),
       ).toHaveTextContent(/^12\/2 전화 · 샘플 결과$/),
     );
-    expect(scheduleButton('가상볼트')).toHaveTextContent(/^바꾸기$/);
+    expect(scheduleButton('가상볼트')).toHaveTextContent(/^수정$/);
     expect(screen.queryByTestId('schedule-quick-edit')).not.toBeInTheDocument();
     // 상세 읽기 한 번, 저장 한 번(기업 상세의 [일정 잡기]와 같은 본문).
     expect(mockedDetail).toHaveBeenCalledTimes(1);
