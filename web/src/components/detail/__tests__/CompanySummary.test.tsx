@@ -175,7 +175,7 @@ describe('CompanySummary', () => {
     await user.click(button);
     expect(mockedConfirm).not.toHaveBeenCalled();
     expect(screen.getByTestId('company-phone-pick-staff')).toHaveTextContent(
-      companySummary.pickStaffFirst,
+      '대표번호를 확인 처리하려면 담당자를 선택해 주세요.',
     );
   });
 

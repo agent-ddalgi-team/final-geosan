@@ -1085,7 +1085,9 @@ describe('DashboardPage', () => {
         renderPage();
         const today = await screen.findByTestId('dashboard-today');
         const notice = within(today).getByTestId('dashboard-no-opinion-notice');
-        expect(notice).toHaveTextContent(/^검토 의견 미입력 기업 4개사검토 의견 입력 →$/);
+        expect(notice).toHaveTextContent(
+          /^검토 의견 미입력 기업 4개사검토 의견 미입력 기업 보기 →$/,
+        );
         // 알림은 오늘 할 일 칸에만 하나 있다(전달 사항 칸에는 없다).
         expect(screen.getAllByTestId('dashboard-no-opinion-notice')).toHaveLength(1);
         // 일정 목록 · 확인할 회사 묶음 아래에 놓인다.

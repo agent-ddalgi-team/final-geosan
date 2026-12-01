@@ -242,7 +242,7 @@ describe('질문 파일에서 읽는 것 (#691)', () => {
     };
     render(<SalesStepSummary step={step} status="IN_PROGRESS" questions={QUESTIONS} />);
     expect(screen.getByTestId('sales-step-known')).toHaveTextContent(
-      /^이번 접촉 확인 사항: 지금 도금은 어떻게 하나요\? 직접 함$/,
+      /^지금까지 확인한 사항: 지금 도금은 어떻게 하나요\? 직접 함$/,
     );
     // "아직 모르는 것"에도 없다(모든 단계 질문은 넣지 않는다).
     expect(screen.getByTestId('sales-step-unknown')).not.toHaveTextContent('누가 먼저');

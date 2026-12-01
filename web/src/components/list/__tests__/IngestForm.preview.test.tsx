@@ -99,7 +99,7 @@ describe('IngestForm 맞는 공장 수 줄 (#549)', () => {
 
     await waitFor(() =>
       expect(screen.getByTestId('ingest-preview-counts')).toHaveTextContent(
-        '조건에 맞는 공장 1,518곳 (상 134 · 중 1,382 · 하 2) · 등록된 영업 후보 102개사 · 미등록 공장 32곳(적합도 상)',
+        '조건에 맞는 공장 1,518곳 (상 134 · 중 1,382 · 하 2) · 이미 후보로 등록된 공장 102곳 · 미등록 공장 32곳(적합도 상)',
       ),
     );
     expect(screen.getByTestId('ingest-preview-counts')).not.toHaveTextContent('AI 판단 전');
@@ -230,14 +230,14 @@ describe('IngestForm 맞는 공장 수 줄 (#549)', () => {
     await userEvent.click(screen.getByTestId('ingest-process-ZINC_PLATING'));
     await waitFor(() =>
       expect(screen.getByTestId('ingest-preview-counts')).toHaveTextContent(
-        '등록된 영업 후보 102개사',
+        '이미 후보로 등록된 공장 102곳',
       ),
     );
     mockedPreview.mockResolvedValueOnce(envelope({ registeredCount: 152 }));
     act(() => rerunning(false));
     await waitFor(() =>
       expect(screen.getByTestId('ingest-preview-counts')).toHaveTextContent(
-        '등록된 영업 후보 152개사',
+        '이미 후보로 등록된 공장 152곳',
       ),
     );
     expect(mockedPreview).toHaveBeenCalledTimes(2);

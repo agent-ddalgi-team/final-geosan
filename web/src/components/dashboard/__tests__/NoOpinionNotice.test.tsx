@@ -19,7 +19,7 @@ it('Given 의견 전인 관심 기업 3곳 When 영업 홈 Then 곳 수와 [고�
     'href',
     '/bookmarks?filter=NO_OPINION',
   );
-  expect(screen.getByRole('link', { name: /검토 의견 입력/ })).toBeInTheDocument();
+  expect(screen.getByRole('link', { name: '검토 의견 미입력 기업 보기' })).toBeInTheDocument();
 });
 
 it.each([[0], [undefined]])(

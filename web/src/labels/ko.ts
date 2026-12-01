@@ -431,7 +431,7 @@ export const dashboardTexts = {
   workTitle: '오늘 할 일',
   /** (#981) 오늘 할 일 칸 아래 알림. 예: "관심에 담고 의견을 안 고른 회사 3곳" */
   noOpinionNotice: (count: number) => `검토 의견 미입력 기업 ${count}개사`,
-  noOpinionLink: '검토 의견 입력',
+  noOpinionLink: '검토 의견 미입력 기업 보기',
   workEmpty: '지난 일정도 오늘 일정도 없습니다',
   handoffTitle: '전달 사항',
   handoffEmpty: '확인할 전달 사항이 없습니다',
@@ -1340,7 +1340,7 @@ export const listTable = {
  */
 export const companyAdd = {
   title: '기업명으로 등록',
-  hint: '기업명으로 검색해 관심 기업에 바로 등록할 수 있습니다. 직접 등록에는 AI 비용이 발생하지 않습니다.',
+  hint: '기업 검색·등록은 무료입니다. 자동 조사가 실행되면 AI 비용이 발생할 수 있습니다.',
   nameLabel: '회사 이름',
   namePlaceholder: '예: 대성금속',
   search: '찾기',
@@ -1462,7 +1462,7 @@ export const candidateSearch = {
   previewMatched: (n: number) => `조건에 맞는 공장 ${n.toLocaleString('ko-KR')}곳`,
   previewFits: (high: number, medium: number, low: number) =>
     `(상 ${high.toLocaleString('ko-KR')} · 중 ${medium.toLocaleString('ko-KR')} · 하 ${low.toLocaleString('ko-KR')})`,
-  previewRegistered: (n: number) => `등록된 영업 후보 ${n.toLocaleString('ko-KR')}개사`,
+  previewRegistered: (n: number) => `이미 후보로 등록된 공장 ${n.toLocaleString('ko-KR')}곳`,
   previewAddableHigh: (n: number) => `미등록 공장 ${n.toLocaleString('ko-KR')}곳(적합도 상)`,
   /** 고른 지역에 AI가 아직 판단하지 않은 공장이 있을 때(#549 ②). 예: "아직 AI 판단 전 17,358곳 · 판단에 약 $34.72" */
   previewUnjudged: (n: number, judgeUsd: number) =>
@@ -1569,7 +1569,7 @@ export const companySummary = {
   phoneConfirmButton: '맞음',
   phoneConfirmFailed: '대표번호를 확인하지 못했습니다.',
   phoneStale: '연락처가 변경되었습니다. 기업 상세를 새로고침한 뒤 다시 시도해 주세요.',
-  pickStaffFirst: '기업 정보를 확인하려면 담당자를 선택해 주세요.',
+  pickStaffFirst: '대표번호를 확인 처리하려면 담당자를 선택해 주세요.',
   reload: '새로 불러오기',
   bandNeedsConfirmation: '홈페이지 확인 필요',
   bandNotFound: '공식 홈페이지 미확인',
@@ -1740,7 +1740,7 @@ export const salesQuestionTexts = {
   stepNone: '아직 접촉 없음',
   stepClosed: '보류·성사·거절에는 세부 단계가 없습니다',
   overridden: '담당자 수정',
-  known: '이번 접촉 확인 사항',
+  known: '지금까지 확인한 사항',
   knownNone: '아직 없음',
   unknown: '미확인 사항',
   questionsTitle: '이번 접촉 확인 사항',
@@ -3652,7 +3652,7 @@ export const quickRecordTexts = {
   change: '바꾸기',
   changeClose: '접기',
   fromMemo: '(메모에서 읽음)',
-  skipped: '건너뛰기',
+  skipped: '건너뜀',
   dateLabel: '접촉 날짜',
   dateFuture: '접촉 날짜는 오늘까지입니다.',
   dateEmpty: '접촉 날짜를 입력해 주세요.',
@@ -4268,7 +4268,7 @@ export const dealNumbersTexts = {
   methodProfit: '예상 매출 − 예상 원가. 예상 원가 미입력 기업은 집계에서 제외합니다.',
   methodRatioTerm: '성사율',
   methodRatio: (window: string, minSample: number) =>
-    `${window} 동안 해당 단계에 진입하고 결과가 확정된 기업 중 성사된 기업의 비율입니다. 표본이 ${minSample}개사 미만이면 성사율 산정을 보류합니다.`,
+    `해당 단계까지 도달한 기업 중 ${window} 동안 성사 또는 거절이 확정된 기업의 성사 비율입니다. 표본이 ${minSample}개사 미만이면 성사율 산정을 보류합니다.`,
   methodExpectedTerm: '기대 매출 · 기대 이익',
   methodExpected: '예상 매출과 예상 이익에 단계별 성사율을 곱합니다.',
 

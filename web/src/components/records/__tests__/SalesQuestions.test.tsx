@@ -138,7 +138,7 @@ describe('세부 단계 요약 (#607)', () => {
     );
     expect(screen.getByTestId('sales-step-current')).toHaveTextContent('접촉 · 연결됨 (11/10부터)');
     expect(screen.getByTestId('sales-step-known')).toHaveTextContent(
-      '이번 접촉 확인 사항: 누구와 이야기했나요? 담당 부서',
+      '지금까지 확인한 사항: 누구와 이야기했나요? 담당 부서',
     );
     expect(screen.getByTestId('sales-step-unknown')).toHaveTextContent(
       '미확인 사항: 지금 도금은 어떻게 하나요?',

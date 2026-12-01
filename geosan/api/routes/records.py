@@ -3,6 +3,7 @@
 관심(찜) 켜고 끄기와 자동 관심도 여기에 둔다(#356).
 """
 
+import re
 from dataclasses import dataclass
 from datetime import date
 from typing import Annotated, Literal
@@ -1103,7 +1104,11 @@ class ScheduleResolveRequest(_RequestModel):
 
 
 _WEEKDAYS = "월화수목금토일"
-_RESOLVE_WORDS = {"DONE": "완료로 정리", "DROPPED": "필요 없어 지움"}
+_RESOLVE_WORDS = {"DONE": "완료로 정리", "DROPPED": "일정 취소"}
+_LEGACY_SCHEDULE_CANCELLATION = re.compile(
+    r"\A(\d{1,2}/\d{1,2}\([월화수목금토일]\) 일정(?:\(.*\))? — )필요 없어 지움\Z",
+    re.DOTALL,
+)
 
 
 def _day_label(day: date) -> str:
@@ -1504,6 +1509,10 @@ def activity(
         if row.kind == NoteKind.CHANGE:
             # #731: 프로그램이 남긴 변경 기록. 잘못 입력으로 표시할 수 없으니
             # 저장 행 번호를 주지 않는다.
+            # 이전 일정 취소는 저장 원문을 보존하고 화면에만 새 문구로 표시한다.
+            summary = _LEGACY_SCHEDULE_CANCELLATION.sub(
+                rf"\g<1>{_RESOLVE_WORDS['DROPPED']}", summary
+            )
             items.append(
                 ActivityItem(
                     at=row.created_at,

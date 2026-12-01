@@ -201,7 +201,7 @@ describe('알아낸 것 요약 (#652)', () => {
       <SalesStepSummary step={{ ...STEP, known }} status="IN_PROGRESS" questions={QUESTIONS} />,
     );
     expect(screen.getByTestId('sales-step-known')).toHaveTextContent(
-      '이번 접촉 확인 사항: 어떤 공정을 맡길 수 있나요? 아연도금, 크로메이트',
+      '지금까지 확인한 사항: 어떤 공정을 맡길 수 있나요? 아연도금, 크로메이트',
     );
   });
 });

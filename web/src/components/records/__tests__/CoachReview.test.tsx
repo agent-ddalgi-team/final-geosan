@@ -883,7 +883,7 @@ describe('다. 확인 화면 — × 건너뛰기 (#985)', () => {
     await user.click(skip);
     const row = within(box).getByTestId('coach-missing-REACTION');
     expect(row).toHaveAttribute('data-skipped', 'true');
-    expect(row).toHaveTextContent('건너뛰기');
+    expect(row).toHaveTextContent('건너뜀');
     expect(within(row).getByText('상대 반응은 어땠나요?')).toHaveStyle({
       textDecoration: 'line-through',
     });
