@@ -288,7 +288,7 @@ def test_changed_lost_code_does_not_inherit_an_older_matching_code(records_env):
         )
     rejected = post(client, opp_id, "outcomes", {"status": "LOST", "lostReasonCode": "OTHER"})
     assert rejected.status_code == 400
-    assert "기타를 고르면 이유를 적어 주세요" in rejected.text
+    assert "기타를 선택한 경우 사유를 입력해 주세요." in rejected.text
     with session_scope() as session:
         assert session.scalar(select(func.count()).select_from(Outcome)) == 2
 

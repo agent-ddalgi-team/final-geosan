@@ -104,7 +104,7 @@ def test_suggestions_keep_only_checked_companies_actions_and_dates(assistant_env
             "oppId": opp_ids[2],
             "name": name_c,
             "actionId": "RECONTACT",
-            "actionLabel": "다시 연락",
+            "actionLabel": "재연락",
             "date": day(0),
             "currentScheduleAt": None,
             "currentScheduleNote": None,

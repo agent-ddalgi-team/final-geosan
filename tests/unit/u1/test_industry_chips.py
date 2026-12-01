@@ -108,7 +108,7 @@ def test_empty_list_returns_to_unconfirmed(confirm_env):
     [
         (
             ["반도체", "없는 산업"],
-            "산업군 목록에 없는 값입니다. 화면을 새로 고쳐 주세요.",
+            "산업군 목록에 없는 값입니다. 화면을 새로고침해 주세요.",
             ["industries[1]"],
         ),
         (["반도체", "반도체"], "같은 산업군을 두 번 골랐습니다.", ["industries[1]"]),

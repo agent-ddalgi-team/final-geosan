@@ -147,10 +147,10 @@ def test_list_shows_only_target_questions_in_file_order_before_any_decision(reco
         "question": "지금 도금은 어떻게 하나요?",
         "keyword": "지금 도금 방식",
         "answerId": "OUTSOURCED",
-        "answer": "외주 줌",
+        "answer": "외주 처리",
         "corrected": False,
         "heardAnswerId": "OUTSOURCED",
-        "heardAnswer": "외주 줌",
+        "heardAnswer": "외주 처리",
         "day": "2026-10-20",
         "method": "CALL",
         "recordId": record_id,
@@ -230,7 +230,7 @@ def test_several_decisions_are_saved_together(records_env):
 
 
 def test_new_different_answer_needs_confirmation_again_and_same_answer_keeps_it(records_env):
-    """Given '외주 줌'을 올림 / When 같은 답이 다시 저장됨 → 다른 답 '직접 함'이 저장됨
+    """Given '외주 처리'를 올림 / When 같은 답이 다시 저장됨 → 다른 답 '자체 처리'가 저장됨
     / Then 같은 답이면 결정이 그대로이고, 다른 답이면 결정 전(null)으로 돌아간다."""
     client, opp_id = records_env
     save(client, opp_id, contact(answers=[OUTSOURCED], attemptedAt="2026-10-20"))
@@ -240,14 +240,18 @@ def test_new_different_answer_needs_confirmation_again_and_same_answer_keeps_it(
     assert (fact["decision"], fact["day"]) == ("SHOWN", "2026-10-22")
     save(client, opp_id, contact(answers=[IN_HOUSE], attemptedAt="2026-10-23"))
     fact = fact_of(client, opp_id)
-    assert (fact["answerId"], fact["answer"], fact["day"]) == ("IN_HOUSE", "직접 함", "2026-10-23")
+    assert (fact["answerId"], fact["answer"], fact["day"]) == (
+        "IN_HOUSE",
+        "자체 처리",
+        "2026-10-23",
+    )
     assert (fact["decision"], fact["decidedAt"], fact["decidedBy"]) == (None, None, None)
     # 앞선 결정 행은 그대로 남아 있다(지우지 않는다).
     assert saved_rows() == [("PLATING_NOW", "OUTSOURCED", "SHOWN", None)]
 
 
 def test_stale_answer_is_rejected_and_nothing_is_saved(records_env):
-    """Given 화면이 '외주 줌'을 보는 사이 답이 '직접 함'으로 바뀜 / When 옛 답으로 올리기
+    """Given 화면이 '외주 처리'를 보는 사이 답이 '자체 처리'로 바뀜 / When 옛 답으로 올리기
     / Then 409(그 사이 바뀜)이고, 같은 요청의 맞는 결정도 저장되지 않는다."""
     client, opp_id = records_env
     save(client, opp_id, contact(answers=[OUTSOURCED, ("WHO_TALKED", "RIGHT_PERSON")]))
@@ -263,8 +267,9 @@ def test_stale_answer_is_rejected_and_nothing_is_saved(records_env):
 
 
 def test_cancelled_contact_answer_follows_the_known_answers(records_env):
-    """Given '직접 함' 통화 뒤 '외주 줌' 통화를 올림 / When '외주 줌' 통화를 잘못 입력으로 취소
-    / Then 목록은 알아낸 것과 같이 앞 통화의 '직접 함'(결정 전)으로 돌아간다.
+    """Given '자체 처리' 통화 뒤 '외주 처리' 통화를 기록함
+    / When '외주 처리' 통화를 잘못 입력으로 취소
+    / Then 목록은 알아낸 것과 같이 앞 통화의 '자체 처리'(결정 전)으로 돌아간다.
     취소된 답으로는 올릴 수 없다."""
     client, opp_id = records_env
     save(client, opp_id, contact(answers=[IN_HOUSE], attemptedAt="2026-10-18"))
@@ -393,22 +398,23 @@ def test_decisions_do_not_change_scores_steps_evaluations_or_other_records(recor
 
 
 def test_corrected_answer_is_shown_and_the_heard_answer_is_kept(records_env):
-    """Given '외주 줌'을 들은 통화 / When '직접 함'으로 고쳐 올림 / Then 목록의 보일 값은 '직접 함',
-    들은 답은 '외주 줌' 그대로이고, 알아낸 것·세부 단계·점수는 통화 기록의 답 그대로다."""
+    """Given 통화에서 '외주 처리'를 확인함 / When '자체 처리'로 수정함
+    / Then 목록에는 '자체 처리'가 표시되고, 들은 답은 '외주 처리'로 남는다.
+    알아낸 것·세부 단계·점수는 통화 기록의 답을 유지한다."""
     client, opp_id = records_env
     save(client, opp_id, contact(answers=[OUTSOURCED]))
     before = detail(client, opp_id)
     (fact,) = decided(client, opp_id, one(OUTSOURCED, correctedAnswerId="IN_HOUSE"))
-    assert (fact["answerId"], fact["answer"], fact["corrected"]) == ("IN_HOUSE", "직접 함", True)
-    assert (fact["heardAnswerId"], fact["heardAnswer"]) == ("OUTSOURCED", "외주 줌")
+    assert (fact["answerId"], fact["answer"], fact["corrected"]) == ("IN_HOUSE", "자체 처리", True)
+    assert (fact["heardAnswerId"], fact["heardAnswer"]) == ("OUTSOURCED", "외주 처리")
     assert (fact["decision"], fact["decidedBy"]) == ("SHOWN", "park-lee")
     after = detail(client, opp_id)
     assert after["records"]["learnedFacts"] == [fact]
     step = after["records"]["salesStep"]
     assert step == before["records"]["salesStep"]
-    assert step["code"] == "DEMAND_CONFIRMED"  # '외주 줌'으로 간 단계 그대로
+    assert step["code"] == "DEMAND_CONFIRMED"  # '외주 처리'로 간 단계 그대로
     assert [(item["answerId"], item["answer"]) for item in step["known"]] == [
-        ("OUTSOURCED", "외주 줌")
+        ("OUTSOURCED", "외주 처리")
     ]
     assert (after["scores"], after["evalId"]) == (before["scores"], before["evalId"])
     with session_scope() as session:
@@ -464,7 +470,7 @@ def test_hiding_a_corrected_answer_drops_the_correction(records_env):
 
 
 def test_new_different_answer_drops_the_correction_and_the_decision(records_env):
-    """Given '외주 줌'을 '모름'으로 고쳐 올림 / When 새 통화에서 '직접 함'이 저장됨
+    """Given '외주 처리'를 '모름'으로 고쳐 올림 / When 새 통화에서 '자체 처리'가 저장됨
     / Then 고친 값도 결정도 사라져 결정 전이고, 옛 들은 답으로 다시 고치려 하면 409다."""
     client, opp_id = records_env
     save(client, opp_id, contact(answers=[OUTSOURCED], attemptedAt="2026-10-20"))
@@ -525,14 +531,18 @@ def test_removed_question_or_answer_is_not_listed(records_env, monkeypatch):
 
 
 def test_removed_corrected_option_goes_back_to_undecided(records_env, monkeypatch):
-    """Given '외주 줌'을 '모름'으로 고쳐 올림 / When 질문 파일에서 '모름' 보기가 사라짐
-    / Then 그 줄은 들은 답 '외주 줌'의 결정 전으로 돌아가 다시 확인받는다."""
+    """Given '외주 처리'를 '모름'으로 고쳐 올림 / When 질문 파일에서 '모름' 보기가 사라짐
+    / Then 그 줄은 들은 답 '외주 처리'의 결정 전으로 돌아가 다시 확인받는다."""
     client, opp_id = records_env
     save(client, opp_id, contact(answers=[OUTSOURCED]))
     decided(client, opp_id, one(OUTSOURCED, correctedAnswerId="UNKNOWN"))
     _use_questions(monkeypatch, _without_option("PLATING_NOW", "UNKNOWN"))
     fact = fact_of(client, opp_id)
-    assert (fact["answerId"], fact["answer"], fact["corrected"]) == ("OUTSOURCED", "외주 줌", False)
+    assert (fact["answerId"], fact["answer"], fact["corrected"]) == (
+        "OUTSOURCED",
+        "외주 처리",
+        False,
+    )
     assert (fact["decision"], fact["decidedAt"], fact["decidedBy"]) == (None, None, None)
 
 
