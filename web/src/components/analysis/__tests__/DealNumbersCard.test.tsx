@@ -231,7 +231,7 @@ describe('영업 분석 › 영업기회 · 예상 매출 카드 (#1025)', () =>
     expect(within(row).getByTestId('deal-step-expected-revenue').textContent).toBe('—');
     expect(within(row).getByTestId('deal-step-expected-profit').textContent).toBe('—');
     expect(screen.getByTestId('deal-held-notice').textContent).toBe(
-      '방문·샘플 2곳(예상 매출 1.7억)은 성사율 산정 표본이 기준(10곳)에 미달해 기대 매출 산정에서 제외했습니다.',
+      '방문·샘플 2곳(예상 매출 1.7억)은 성사율 표본이 10곳 미만이라 기대 매출에서 제외했습니다.',
     );
   });
 
@@ -389,9 +389,7 @@ describe('영업 분석 › 영업기회 · 예상 매출 카드 (#1025)', () =>
     expect(within(method).getAllByTestId('deal-method-line')[3]).toHaveTextContent(
       '성사율 = 해당 단계까지 도달한 기업 중 최근 180일 동안 성사 또는 거절이 확정된 기업의 성사 비율입니다. 표본이 8곳 미만이면 성사율 산정을 보류합니다.',
     );
-    expect(screen.getByTestId('deal-held-notice')).toHaveTextContent(
-      '성사율 산정 표본이 기준(8곳)에 미달해',
-    );
+    expect(screen.getByTestId('deal-held-notice')).toHaveTextContent('성사율 표본이 8곳 미만이라');
   });
 
   it('Given 진행 중인 회사도 최근 새 영업기회도 없을 때 Then 숫자 칸 · 표 대신 짧은 안내 한 줄만 보인다', async () => {

@@ -153,7 +153,7 @@ describe('AssistantAsk 예시 질문 단추와 [묻기 유료] (#981)', () => {
     renderWith(<AssistantAsk />, ON, undefined, LIST);
     const intro = screen.getByTestId('assistant-intro');
     expect(intro).toHaveTextContent(
-      /^화면에 보이는 후보와 영업 기록을 바탕으로 답합니다\. 확인할 내용을 입력해 주세요\.$/,
+      /^화면에 보이는 후보와 영업 기록을 바탕으로 답합니다\. 질문을 입력해 주세요\.$/,
     );
     // 예시 질문 글은 글 대응표의 그 화면 것 그대로, 세 개다.
     const examples = screen.getByRole('group', { name: '예시 질문' });

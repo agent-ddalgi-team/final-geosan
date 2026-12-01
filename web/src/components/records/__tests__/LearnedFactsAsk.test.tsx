@@ -182,7 +182,7 @@ describe('가. 접촉 저장 뒤 상자가 뜨는 조건 (#997)', () => {
     expect(within(box).getByTestId('learned-ask-show-all')).toHaveTextContent('모두 반영');
     expect(within(box).getByTestId('learned-ask-later')).toHaveTextContent('나중에');
     expect(within(box).getByTestId('learned-ask-hint')).toHaveTextContent(
-      '반영한 항목은 기업 정보의 근거로 표시됩니다. 확인되지 않은 내용은 [건너뛰기]를 선택해 주세요. 기업 상세에서 수정할 수 있습니다.',
+      '반영한 항목은 기업 정보의 근거가 됩니다. 미확인 항목은 [건너뛰기]를 선택해 주세요. 기업 상세에서 수정할 수 있습니다.',
     );
     // 저장만으로는 아무것도 올리지 않는다.
     expect(mockedLearned).not.toHaveBeenCalled();

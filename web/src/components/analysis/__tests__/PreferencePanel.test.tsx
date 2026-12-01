@@ -112,10 +112,8 @@ it('관리자에게는 제안과 숫자·[승인]이 보이고, 누르면 그 �
   expect(row).toHaveTextContent('아연도금 × 자동차 부품');
   expect(row).toHaveTextContent('대상 기업 14곳 중 선택 9곳 · 제외 대상 1곳은 집계에서 제외');
   expect(row).toHaveTextContent('성사 2/4 · 다른 곳 1/5');
-  expect(
-    screen.getByText(/최근 180일간 관심 기업으로 등록하거나 접촉한 기업 14곳/),
-  ).toBeInTheDocument();
-  expect(screen.getByText(/승인은 90일 후 자동으로 해제됩니다/)).toBeInTheDocument();
+  expect(screen.getByText(/최근 180일간 관심 기업에 등록하거나 접촉한 14곳/)).toBeInTheDocument();
+  expect(screen.getByText(/승인은 90일 후 자동 해제됩니다/)).toBeInTheDocument();
   expect(screen.getByTestId('preference-active')).toHaveTextContent(
     '거산에서 50km 안11/26 승인 · 2/24까지',
   );

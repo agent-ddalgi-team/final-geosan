@@ -202,7 +202,8 @@ describe('진행 중인 회사 표에서 바로 일정 잡기 (#983)', () => {
     expect(scheduleButton('가상시플')).toHaveTextContent(/^수정$/);
 
     await userEvent.click(scheduleButton('가상볼트'));
-    const editor = within(rowOf('가상볼트')).getByTestId('schedule-quick-edit');
+    const editor = within(rowOf('가상볼트')).getByRole('group', { name: '다음 일정 등록' });
+    expect(within(editor).getByTestId('schedule-quick-kind')).toHaveDisplayValue('일정 유형 선택');
     fireEvent.change(within(editor).getByTestId('schedule-quick-date'), {
       target: { value: '2026-12-02' },
     });
@@ -246,7 +247,7 @@ describe('진행 중인 회사 표에서 바로 일정 잡기 (#983)', () => {
     await userEvent.click(scheduleButton('가상시플'));
     const editor = within(rowOf('가상시플')).getByTestId('schedule-quick-edit');
     expect(within(editor).getByTestId('schedule-quick-current')).toHaveTextContent(
-      '현재 일정 11/18 방문 (기한 경과) · 저장하면 변경된 일정이 달력에 표시됩니다.',
+      '현재 일정 11/18 방문 (기한 경과) · 저장하면 달력에 반영됩니다.',
     );
     fireEvent.change(within(editor).getByTestId('schedule-quick-date'), {
       target: { value: '2026-12-05' },

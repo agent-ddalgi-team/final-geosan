@@ -277,7 +277,7 @@ describe('#1011 표는 5줄 높이로 보이고 나머지 줄은 표 안에서 �
     expect(box().style.overflowX).toBe('auto');
     expect(within(box()).getByRole('table').style.minWidth).toBe('560px');
     expect(screen.getByTestId('dashboard-progress-scroll-hint')).toHaveTextContent(
-      /^아래로 스크롤하면 나머지 3곳을 확인할 수 있습니다\.$/,
+      /^아래로 스크롤하면 나머지 3곳이 보입니다\.$/,
     );
     // 표 아래 안내는 표 상자 다음에 온다.
     expect(
@@ -297,7 +297,7 @@ describe('#1011 표는 5줄 높이로 보이고 나머지 줄은 표 안에서 �
     expect(screen.queryByRole('button', { name: '접기' })).not.toBeInTheDocument();
     expect(box().style.maxHeight).toBe(`${HEAD + SHOWN * LINE}px`);
     expect(screen.getByTestId('dashboard-progress-scroll-hint')).toHaveTextContent(
-      /^아래로 스크롤하면 나머지 6곳을 확인할 수 있습니다\.$/,
+      /^아래로 스크롤하면 나머지 6곳이 보입니다\.$/,
     );
   });
 
@@ -462,7 +462,7 @@ describe('#1011 표는 5줄 높이로 보이고 나머지 줄은 표 안에서 �
     expect(box().style.overflowY).toBe('auto');
     expect(box().style.overflowX).toBe('auto');
     expect(screen.getByTestId('dashboard-progress-scroll-hint')).toHaveTextContent(
-      /^아래로 스크롤하면 나머지 3곳을 확인할 수 있습니다\.$/,
+      /^아래로 스크롤하면 나머지 3곳이 보입니다\.$/,
     );
     // 열이 하나 늘어난 만큼 표 최소 폭을 넓힌다(다음 일정 칸 자리를 그대로 두려고). 더 좁으면 표 안에서 옆으로 넘겨 본다.
     expect(within(box()).getByRole('table').style.minWidth).toBe(
@@ -601,7 +601,7 @@ describe('#983 → #992 제목 옆 작은 단계 칸 자리', () => {
     );
     const hint = screen.getByTestId('dashboard-stage-hint');
     expect(hint).toHaveTextContent(
-      /^영업 단계를 선택하면 아래 목록에 해당 단계의 기업만 표시됩니다\. · ‘\+2’는 이번 주 해당 단계에 진입한 기업이 2곳이라는 뜻입니다\.$/,
+      /^단계를 선택하면 해당 단계의 기업만 보입니다\. · ‘\+2’는 이번 주 이 단계에 진입한 기업 수입니다\.$/,
     );
     const head = screen.getByTestId('dashboard-progress-head');
     expect(head.nextElementSibling).toBe(hint);
@@ -611,7 +611,7 @@ describe('#983 → #992 제목 옆 작은 단계 칸 자리', () => {
     view.unmount();
     renderTable({ stages: <div data-testid="stage-slot">단계 칸</div> });
     expect(screen.getByTestId('dashboard-stage-hint')).toHaveTextContent(
-      /^영업 단계를 선택하면 아래 목록에 해당 단계의 기업만 표시됩니다\.$/,
+      /^단계를 선택하면 해당 단계의 기업만 보입니다\.$/,
     );
   });
 
@@ -630,7 +630,7 @@ describe('#983 → #992 제목 옆 작은 단계 칸 자리', () => {
       </MemoryRouter>,
     );
     expect(screen.getByTestId('dashboard-stage-hint')).toHaveTextContent(
-      /^영업 단계를 선택하면 아래 목록에 해당 단계의 기업만 표시됩니다\. · 지금 "접촉" 2곳을 보는 중 모든 단계 보기 · ‘\+2’는 이번 주 해당 단계에 진입한 기업이 2곳이라는 뜻입니다\.$/,
+      /^단계를 선택하면 해당 단계의 기업만 보입니다\. · 지금 "접촉" 2곳을 보는 중 모든 단계 보기 · ‘\+2’는 이번 주 이 단계에 진입한 기업 수입니다\.$/,
     );
     expect(screen.getByTestId('dashboard-progress-stage')).toHaveTextContent(
       /^지금 "접촉" 2곳을 보는 중 모든 단계 보기$/,
@@ -699,7 +699,7 @@ describe('#983 다음 일정 칸에서 바로 일정 잡기 · 바꾸기', () =>
     expect(buttonOf('가상견적')).toHaveAttribute('aria-expanded', 'true');
     // 지난 일정(11/21, 오늘은 11/25)은 "(지남)"이 붙고, 지난 날짜는 날짜 칸에 미리 넣지 않는다.
     expect(within(editor).getByTestId('schedule-quick-current')).toHaveTextContent(
-      '현재 일정 11/21 견적 회신 (기한 경과) · 저장하면 변경된 일정이 달력에 표시됩니다.',
+      '현재 일정 11/21 견적 회신 (기한 경과) · 저장하면 달력에 반영됩니다.',
     );
     expect(within(editor).getByTestId('schedule-quick-date')).toHaveValue('');
     expect(within(editor).getByTestId('schedule-quick-date')).toHaveAttribute('min', TODAY);
@@ -726,7 +726,7 @@ describe('#983 다음 일정 칸에서 바로 일정 잡기 · 바꾸기', () =>
     expect(screen.queryByTestId('schedule-quick-edit')).not.toBeInTheDocument();
     await userEvent.click(buttonOf('가상멈춤'));
     expect(screen.getByTestId('schedule-quick-current')).toHaveTextContent(
-      '현재 일정이 없습니다. 저장하면 달력에 표시됩니다.',
+      '현재 일정 없음 · 저장하면 달력에 반영됩니다.',
     );
     await userEvent.click(buttonOf('가상멈춤'));
     expect(screen.queryByTestId('schedule-quick-edit')).not.toBeInTheDocument();

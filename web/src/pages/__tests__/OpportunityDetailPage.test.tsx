@@ -1284,11 +1284,9 @@ describe('OpportunityDetailPage', () => {
     );
     renderPage();
     const hint = await screen.findByTestId('detail-questions-hint');
-    expect(hint).toHaveTextContent('평가에 사용한 거산 회사소개서의 정보입니다.');
-    expect(hint).toHaveTextContent('상대 기업에 확인할 질문은 후속 조치에서 확인할 수 있습니다.');
-    expect(hint).toHaveTextContent(
-      '거산이 확인하면 검수가 완료되고 이 영업 기회를 다시 평가합니다.',
-    );
+    expect(hint).toHaveTextContent('거산 회사소개서에서 가져온 평가 정보입니다.');
+    expect(hint).toHaveTextContent('상대 기업에 물을 질문은 후속 조치에서 볼 수 있습니다.');
+    expect(hint).toHaveTextContent('거산이 확인하면 검수를 완료하고 다시 평가합니다.');
   });
 
   // PM 결정 2026-11-13(#659): 재접촉 관리를 하지 않으므로 "고객이 요구하는 것과 거산의 준비 상태" 구역을 그리지 않는다.

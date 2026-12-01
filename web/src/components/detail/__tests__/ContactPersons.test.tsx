@@ -148,7 +148,7 @@ describe('상세 › 상대 담당자 연락처 (#980)', () => {
     });
     renderContacts();
     expect(await screen.findByTestId('contact-retention-due')).toHaveTextContent(
-      '보관 기한이 다가왔습니다.',
+      '보관 기한이 다가왔습니다. 삭제하거나 1년 더 보관해 주세요.',
     );
     await user.click(screen.getByTestId('contact-keep'));
     expect(keepContact).toHaveBeenCalledWith('opp-1', 'contact-1', 'park-lee');

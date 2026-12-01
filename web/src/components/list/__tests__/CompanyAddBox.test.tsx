@@ -84,9 +84,7 @@ test('찾은 공장 자료 행을 골라 넣으면 rowId와 아는 홈페이지�
   const onAdded = vi.fn();
   render(wrap(<CompanyAddBox onAdded={onAdded} />));
   expect(
-    screen.getByText(
-      '기업 검색·등록은 무료입니다. 자동 조사가 실행되면 AI 비용이 발생할 수 있습니다.',
-    ),
+    screen.getByText('기업 검색·등록은 무료입니다. 자동 조사 시 AI 비용이 발생할 수 있습니다.'),
   ).toBeInTheDocument();
   await searchFor('진행금속');
   expect(lookupCompanies).toHaveBeenCalledWith('진행금속');

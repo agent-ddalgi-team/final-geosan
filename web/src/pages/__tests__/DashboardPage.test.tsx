@@ -179,9 +179,7 @@ describe('DashboardPage', () => {
       expect(header).not.toContainElement(chips);
       // #992: 누르면 무엇이 되는지 안내는 묶음 아래 한 줄이다(#983에서는 칸 묶음 안 오른쪽 끝 "칸을 누르면 아래 표가 …").
       const hint = within(card).getByTestId('dashboard-stage-hint');
-      expect(hint).toHaveTextContent(
-        /^영업 단계를 선택하면 아래 목록에 해당 단계의 기업만 표시됩니다\.$/,
-      );
+      expect(hint).toHaveTextContent(/^단계를 선택하면 해당 단계의 기업만 보입니다\.$/);
       expect(chips).not.toContainElement(hint);
       expect(head).not.toContainElement(hint);
       expect(head.compareDocumentPosition(hint) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
@@ -1610,7 +1608,7 @@ describe('영업 홈 › 수정안 3 (#992, PM 결정 2026-11-29)', () => {
       renderPage();
       const hint = await screen.findByTestId('dashboard-stage-hint');
       expect(hint).toHaveTextContent(
-        /^영업 단계를 선택하면 아래 목록에 해당 단계의 기업만 표시됩니다\. · ‘\+2’는 이번 주 해당 단계에 진입한 기업이 2곳이라는 뜻입니다\.$/,
+        /^단계를 선택하면 해당 단계의 기업만 보입니다\. · ‘\+2’는 이번 주 이 단계에 진입한 기업 수입니다\.$/,
       );
       expect(screen.queryByTestId('dashboard-progress-stage')).not.toBeInTheDocument();
       // 묶음(제목 줄) 아래 · 표 위에 놓인다.
@@ -1626,7 +1624,7 @@ describe('영업 홈 › 수정안 3 (#992, PM 결정 2026-11-29)', () => {
       await userEvent.click(cell);
       const hint = screen.getByTestId('dashboard-stage-hint');
       expect(hint).toHaveTextContent(
-        /^영업 단계를 선택하면 아래 목록에 해당 단계의 기업만 표시됩니다\. · 지금 "접촉" 2곳을 보는 중 모든 단계 보기 · ‘\+2’는 이번 주 해당 단계에 진입한 기업이 2곳이라는 뜻입니다\.$/,
+        /^단계를 선택하면 해당 단계의 기업만 보입니다\. · 지금 "접촉" 2곳을 보는 중 모든 단계 보기 · ‘\+2’는 이번 주 이 단계에 진입한 기업 수입니다\.$/,
       );
       const now = within(hint).getByTestId('dashboard-progress-stage');
       expect(now).toHaveTextContent(/^지금 "접촉" 2곳을 보는 중 모든 단계 보기$/);
@@ -1647,9 +1645,7 @@ describe('영업 홈 › 수정안 3 (#992, PM 결정 2026-11-29)', () => {
       );
       const first = renderPage();
       const hint = await screen.findByTestId('dashboard-stage-hint');
-      expect(hint).toHaveTextContent(
-        /^영업 단계를 선택하면 아래 목록에 해당 단계의 기업만 표시됩니다\.$/,
-      );
+      expect(hint).toHaveTextContent(/^단계를 선택하면 해당 단계의 기업만 보입니다\.$/);
       first.unmount();
       const { enteredThisWeek: _entered, ...old } = withCompanies;
       void _entered;

@@ -183,7 +183,7 @@ describe('모양', () => {
     expect(screen.getByTestId('schedule-quick-cancel')).toHaveTextContent(/^취소$/);
     // 지난 일정(11/18, 오늘 11/28)은 "(지남)"이 붙고, 날짜 칸은 비워 둔다(지난 날짜는 저장할 수 없다).
     expect(screen.getByTestId('schedule-quick-current')).toHaveTextContent(
-      /^현재 일정 11\/18 방문 \(기한 경과\) · 저장하면 변경된 일정이 달력에 표시됩니다\. 일정 유형을 선택하면 기본 내용이 입력됩니다\. 필요하면 수정할 수 있습니다\.$/,
+      /^현재 일정 11\/18 방문 \(기한 경과\) · 저장하면 달력에 반영됩니다\. 유형을 선택하면 기본 내용이 채워집니다\. 수정할 수 있습니다\.$/,
     );
     expect(dateInput()).toHaveValue('');
     expect(noteInput()).toHaveValue('방문');
@@ -196,7 +196,7 @@ describe('모양', () => {
     renderEdit({ currentScheduleAt: '2026-12-02', currentScheduleNote: null });
     expect(dateInput()).toHaveValue('2026-12-02');
     expect(screen.getByTestId('schedule-quick-current')).toHaveTextContent(
-      '현재 일정 12/2 · 저장하면 변경된 일정이 달력에 표시됩니다.',
+      '현재 일정 12/2 · 저장하면 달력에 반영됩니다.',
     );
     expect(saveButton()).toBeEnabled();
     await kindsLoaded();
@@ -205,7 +205,7 @@ describe('모양', () => {
   it('일정이 없으면 안내 줄이 "지금 일정 없음"으로 시작한다', async () => {
     renderEdit();
     expect(screen.getByTestId('schedule-quick-current')).toHaveTextContent(
-      /^현재 일정이 없습니다\. 저장하면 달력에 표시됩니다\. /,
+      /^현재 일정 없음 · 저장하면 달력에 반영됩니다\. /,
     );
     await kindsLoaded();
   });
