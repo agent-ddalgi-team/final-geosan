@@ -965,7 +965,7 @@ export const coachSteps = {
   before: '확인사항',
   record: '대화 기록',
   /** "알아낸 것"을 접은 묶음 제목. */
-  knownFold: (n: number) => `지금까지 들은 답 ${n}개`,
+  knownFold: (n: number) => `지금까지 확인한 사항 ${n}건`,
 } as const;
 
 /** #847 상세 "한눈에 › 공정" 옆 [고치기](PM 결정 2026-11-17: 거산 쪽 확인 질문 대신 나중에 고친다). */
