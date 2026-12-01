@@ -99,6 +99,24 @@ describe('WhyThisCompany (#674)', () => {
     expect(screen.getAllByTestId('evidence-item')).toHaveLength(1);
   });
 
+  it('긴 출처 주소는 카드 안에서 줄바꿈할 수 있고 링크는 주소 전체를 유지한다', () => {
+    const url = `https://example.invalid/equipment?reference=${'1234567890'.repeat(30)}`;
+    render(
+      <WhyThisCompany
+        header={header}
+        reasons={{ reason: '', nextAction: '', questions: [] }}
+        scoreItems={undefined}
+        evidence={[ev('ev-1', '장비 등록 정보', url)]}
+      />,
+    );
+
+    expect(screen.getByTestId('evidence-source')).toHaveStyle({
+      maxWidth: '100%',
+      overflowWrap: 'anywhere',
+    });
+    expect(screen.getByRole('link', { name: url })).toHaveAttribute('href', url);
+  });
+
   it('조사 전·홈페이지 없는 회사는 AI가 고른 이유 한 줄과 공장 등록 정보만 보인다', () => {
     const reason = '볼트·스크류 생산, 방청 도금 수요 높음';
     render(
