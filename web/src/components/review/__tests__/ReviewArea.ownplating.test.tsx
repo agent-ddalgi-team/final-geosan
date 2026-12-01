@@ -69,7 +69,11 @@ describe('ReviewArea · 표면처리를 직접 하는 회사일 수 있음 줄 (
     expect(screen.getAllByTestId('review-item')).toHaveLength(3);
     expect(screen.getByTestId('review-progress')).toHaveTextContent('확인 0 / 3');
     const tags = screen.getAllByTestId('review-tag').map((tag) => tag.textContent);
-    expect(tags).toEqual(['AI 질문·상대 회사', '표면처리 직접 · 확인 필요', '자료 못 찾음']);
+    expect(tags).toEqual([
+      'AI 질문·상대 회사',
+      '표면처리 직접 · 확인 필요',
+      '관련 자료를 찾지 못했습니다.',
+    ]);
     expect(reviewItemKindTagLabels.OWN_PLATING_LINE_SUSPECTED).toBe('표면처리 직접 · 확인 필요');
     const rows = screen.getAllByTestId('review-item');
     expect(within(rows[1]).getByTestId('review-text')).toHaveTextContent(
@@ -113,6 +117,6 @@ describe('ReviewArea · 표면처리를 직접 하는 회사일 수 있음 줄 (
   it('새 줄이 없으면(표시 없는 회사) 지금과 같은 꼬리표만 보인다', () => {
     renderArea([QUESTION, GAP]);
     const tags = screen.getAllByTestId('review-tag').map((tag) => tag.textContent);
-    expect(tags).toEqual(['AI 질문·상대 회사', '자료 못 찾음']);
+    expect(tags).toEqual(['AI 질문·상대 회사', '관련 자료를 찾지 못했습니다.']);
   });
 });

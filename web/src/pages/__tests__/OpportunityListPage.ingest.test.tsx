@@ -113,12 +113,12 @@ describe('추천 목록 · 후보 찾기 카드 표시(#316)', () => {
   });
 
   it.each([
-    ['RUNNING', '점수 전 · 조사 중'],
-    ['NO_SCORE_EVIDENCE', '점수 전 · 조사 중단'],
-    ['NOT_FOUND', '점수 전 · 조사 중단'],
-    ['READ_FAILED', '점수 전 · 조사 중단'],
-    ['NOT_TRIED', '점수 전 · 조사 전 · 생산품으로만 판단'], // #744
-    ['LIMIT_SKIPPED', '점수 전 · 조사 중단'],
+    ['RUNNING', '평가 전 · 조사 중'],
+    ['NO_SCORE_EVIDENCE', '평가 전 · 조사 중단'],
+    ['NOT_FOUND', '평가 전 · 조사 중단'],
+    ['READ_FAILED', '평가 전 · 조사 중단'],
+    ['NOT_TRIED', '평가 전 · 홈페이지 조사 전 · 생산품 기준'], // #744
+    ['LIMIT_SKIPPED', '평가 전 · 조사 중단'],
   ] as const)('조사 상태 %s면 카드에는 "%s"만 보인다(이유는 상세, #596)', async (state, text) => {
     mockedGet.mockResolvedValueOnce(reply([{ ...found, researchState: state }]));
     renderPage();
@@ -268,7 +268,7 @@ describe('추천 목록 · 후보 수집 요약(#316)과 정렬 "최근 들어�
       candidateSearch.running,
     );
     expect(within(summary).getByTestId('ingest-counts')).toHaveTextContent(
-      '훑어본 공장 3,672곳 · 고른 공장 12곳 · 조사 3/12',
+      '· 검토한 공장 3,672곳 · 선정된 공장 12곳 · 조사 3/12',
     );
   });
 
@@ -282,7 +282,7 @@ describe('추천 목록 · 후보 수집 요약(#316)과 정렬 "최근 들어�
     const summary = await screen.findByTestId('ingest-summary');
     expect(within(summary).queryByTestId('ingest-running')).not.toBeInTheDocument();
     expect(within(summary).getByTestId('ingest-counts')).toHaveTextContent(
-      '훑어본 공장 3,672곳 · 고른 공장 12곳 · 조사 12/12 · 확인 필요 2곳',
+      '· 검토한 공장 3,672곳 · 선정된 공장 12곳 · 조사 12/12 · 확인 필요 2곳',
     );
   });
 
@@ -313,7 +313,7 @@ describe('추천 목록 · 후보 수집 요약(#316)과 정렬 "최근 들어�
     );
     renderPage();
     const counts = await screen.findByTestId('ingest-counts');
-    expect(counts).toHaveTextContent('훑어본 공장 100곳 · 고른 공장 5곳');
+    expect(counts).toHaveTextContent('· 검토한 공장 100곳 · 선정된 공장 5곳');
     expect(counts).not.toHaveTextContent('조사');
   });
 

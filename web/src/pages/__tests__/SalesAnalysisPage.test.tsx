@@ -404,7 +404,7 @@ describe('영업 분석 화면 (#608)', () => {
       renderPage();
       const line = await screen.findByTestId('analysis-proposal-hit');
       expect(line).toHaveTextContent(
-        'AI 제안 적중 — 공정 2/3 (AI가 공정을 제안한 회사 가운데 담당자가 확정한 회사 기준)',
+        'AI 공정 제안 일치율 · 공정 2/3 (제안 기업 중 담당자가 공정을 확정한 기업 기준)',
       );
       expect(line.textContent).not.toContain('%');
       expect(line.textContent).not.toContain('산업');
@@ -417,7 +417,7 @@ describe('영업 분석 화면 (#608)', () => {
       });
       renderPage();
       expect(await screen.findByTestId('analysis-proposal-hit')).toHaveTextContent(
-        'AI 제안 적중 — 공정 12/15 (80%)',
+        'AI 공정 제안 일치율 · 공정 12/15 (80%)',
       );
     });
 
@@ -521,7 +521,7 @@ describe('영업 분석 화면 (#608)', () => {
     installFetch({ ...ANALYSIS, basis: { ...ANALYSIS.basis, olderClosedExcluded: 2 } });
     renderPage();
     expect(await screen.findByTestId('analysis-basis')).toHaveTextContent(
-      '그보다 오래된 성사·거절 2곳은 표에서 빠졌습니다.',
+      '집계 기간 이전에 성사·거절된 기업 2개사는 표에서 제외했습니다.',
     );
   });
 

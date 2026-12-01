@@ -164,9 +164,9 @@ describe('가. 접촉 저장 뒤 상자가 뜨는 조건 (#997)', () => {
     const box = await screen.findByTestId('learned-ask');
     expect(box).toHaveAttribute('data-count', '2');
     expect(within(box).getByTestId('learned-ask-title')).toHaveTextContent(
-      /^이번에 알아낸 것 2가지$/,
+      /^이번 접촉 확인 사항 2건$/,
     );
-    expect(box).toHaveTextContent('기업 정보(한눈에 · 왜 이 회사인가)에 올릴까요?');
+    expect(box).toHaveTextContent('기업 정보에 반영하시겠습니까?');
     const rows = within(box).getAllByTestId('learned-ask-row');
     expect(rows.map((row) => row.getAttribute('data-question'))).toEqual([
       'PLATING_NOW',
@@ -174,15 +174,15 @@ describe('가. 접촉 저장 뒤 상자가 뜨는 조건 (#997)', () => {
     ]);
     expect(rows[0]).toHaveTextContent('지금 도금 방식 외주 줌');
     expect(
-      within(rows[0]).getByRole('button', { name: '지금 도금 방식 외주 줌 올리기' }),
+      within(rows[0]).getByRole('button', { name: '지금 도금 방식 외주 줌 반영' }),
     ).toBeEnabled();
     expect(
-      within(rows[0]).getByRole('button', { name: '지금 도금 방식 외주 줌 안 올림' }),
+      within(rows[0]).getByRole('button', { name: '지금 도금 방식 외주 줌 건너뛰기' }),
     ).toBeEnabled();
-    expect(within(box).getByTestId('learned-ask-show-all')).toHaveTextContent('모두 올리기');
+    expect(within(box).getByTestId('learned-ask-show-all')).toHaveTextContent('모두 반영');
     expect(within(box).getByTestId('learned-ask-later')).toHaveTextContent('나중에');
     expect(within(box).getByTestId('learned-ask-hint')).toHaveTextContent(
-      '올린 것만 기업 정보에 근거로 보입니다. 들은 말이 확실하지 않으면 [안 올림]을 누르세요. 나중에 기업 상세에서 바꿀 수 있습니다.',
+      '반영한 항목은 기업 정보의 근거로 표시됩니다. 확인되지 않은 내용은 [건너뛰기]를 선택해 주세요. 기업 상세에서 수정할 수 있습니다.',
     );
     // 저장만으로는 아무것도 올리지 않는다.
     expect(mockedLearned).not.toHaveBeenCalled();
@@ -202,7 +202,7 @@ describe('가. 접촉 저장 뒤 상자가 뜨는 조건 (#997)', () => {
     await user.click(within(review).getByTestId('coach-save'));
     const box = await screen.findByTestId('learned-ask');
     expect(within(box).getByTestId('learned-ask-title')).toHaveTextContent(
-      /^이번에 알아낸 것 1가지$/,
+      /^이번 접촉 확인 사항 1건$/,
     );
     expect(mockedOutcome).toHaveBeenCalledTimes(1);
   });
@@ -259,7 +259,7 @@ describe('가. 상자에서 올리기 · 안 올림 · 모두 올리기 · 나�
       [{ questionId: 'PLATING_NOW', answerId: 'OUTSOURCED', decision: 'SHOWN' }],
       'park-lee',
     );
-    expect(screen.getByTestId('learned-ask')).toHaveTextContent('이번에 알아낸 것 1가지');
+    expect(screen.getByTestId('learned-ask')).toHaveTextContent('이번 접촉 확인 사항 1건');
     expect(screen.getByTestId('learned-ask-row')).toHaveAttribute('data-question', 'SWITCH_INTENT');
   });
 
@@ -372,7 +372,7 @@ describe('가. 상자 부품 · 권한 (#997)', () => {
       expect(screen.getByTestId('learned-ask-hide')).toBeDisabled();
       expect(screen.getByTestId('learned-ask-show-all')).toBeDisabled();
       expect(screen.getByTestId('learned-ask-pick-staff')).toHaveTextContent(
-        '먼저 담당자를 고르세요',
+        '먼저 담당자를 선택해 주세요.',
       );
       expect(mockedLearned).not.toHaveBeenCalled();
     },

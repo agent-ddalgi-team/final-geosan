@@ -150,7 +150,7 @@ describe('나. 한눈에 › 갈래 "통화로 알아낸 것" (#997)', () => {
     });
     expect(groups.map((group) => group.key)).toEqual(['company', 'fit', 'learned', 'check']);
     const learned = groups[2];
-    expect(learned.label).toBe('통화로 알아낸 것');
+    expect(learned.label).toBe('통화 확인 사항');
     expect(learned.tone).toBe('staff');
     expect(learned.lines).toEqual([
       {
@@ -189,7 +189,7 @@ describe('나. 한눈에 › 갈래 "통화로 알아낸 것" (#997)', () => {
       [memoFact(), memoFact({ factKey: 'mfact-2', text: '납기 걱정', edited: true })],
     );
     expect(lines.map((line) => [line.text, line.strong, line.note, line.record?.label])).toEqual([
-      ['지금 도금 방식', '직접 함', '담당자가 고침 · 11/7 통화', '기록'],
+      ['지금 도금 방식', '직접 함', '담당자 수정 · 11/7 통화', '기록'],
       ['외주처를 바꿀 생각이 있나요?', '있음', '담당자 확인 · 11/7 통화', '기록'],
       ['12월에 2호기 증설 예정', undefined, '담당자 확인 · 11/12 메모', '메모'],
       ['납기 걱정', undefined, '담당자가 고침 · 11/12 메모', '메모'],
@@ -203,7 +203,7 @@ describe('나. 한눈에 › 갈래 "통화로 알아낸 것" (#997)', () => {
     const group = screen.getByTestId('glance-key-learned');
     expect(group).toHaveAttribute('data-tone', 'staff');
     // 색과 함께 이름표 글이 늘 있다.
-    const label = within(group).getByText('통화로 알아낸 것');
+    const label = within(group).getByText('통화 확인 사항');
     expect(label).toHaveStyle({ color: staffFact.label.fg });
     const lines = within(group).getAllByTestId('glance-key-line');
     expect(lines).toHaveLength(3);
@@ -276,10 +276,10 @@ describe('나. 한눈에 위 주황 알림 "아직 정하지 않은 것" (#997)'
     const alert = screen.getByTestId('pending-facts');
     expect(alert).toHaveAttribute('data-count', '1');
     expect(screen.getByTestId('pending-facts-text')).toHaveTextContent(
-      '통화로 알아낸 것 가운데 아직 정하지 않은 것 1가지가 있습니다 · 자료·견적 요청: 견적 요청 (11/25 메일)',
+      '통화 확인 사항 가운데 아직 정하지 않은 것 1가지가 있습니다 · 자료·견적 요청: 견적 요청 (11/25 메일)',
     );
     expect(screen.queryByTestId('pending-facts-toggle')).not.toBeInTheDocument();
-    await user.click(screen.getByRole('button', { name: '자료·견적 요청 견적 요청 올리기' }));
+    await user.click(screen.getByRole('button', { name: '자료·견적 요청 견적 요청 반영' }));
     await waitFor(() => expect(onSaved).toHaveBeenCalledWith(saved));
     expect(mockedLearned).toHaveBeenCalledWith(
       'opp-1',
@@ -328,7 +328,7 @@ describe('나. 한눈에 위 주황 알림 "아직 정하지 않은 것" (#997)'
     rerender(saved);
     expect(screen.getByTestId('pending-facts')).toHaveAttribute('data-count', '1');
     expect(screen.queryByTestId('pending-facts-toggle')).not.toBeInTheDocument();
-    expect(screen.getByRole('button', { name: '지금 도금 방식 외주 줌 올리기' })).toBeEnabled();
+    expect(screen.getByRole('button', { name: '지금 도금 방식 외주 줌 반영' })).toBeEnabled();
   });
 
   it('Given 그 사이 답이 바뀜(409) When [올리기] Then "그 사이 답이 바뀌었습니다"와 [다시 읽기]가 보이고 목록은 바뀌지 않는다', async () => {
@@ -360,7 +360,7 @@ describe('나. 한눈에 위 주황 알림 "아직 정하지 않은 것" (#997)'
       expect(screen.getByTestId('pending-fact-show')).toBeDisabled();
       expect(screen.getByTestId('pending-fact-hide')).toBeDisabled();
       expect(screen.getByTestId('pending-facts-pick-staff')).toHaveTextContent(
-        '먼저 담당자를 고르세요',
+        '먼저 담당자를 선택해 주세요.',
       );
       expect(mockedLearned).not.toHaveBeenCalled();
     },

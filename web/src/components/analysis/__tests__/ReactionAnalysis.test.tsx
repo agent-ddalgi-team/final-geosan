@@ -130,7 +130,7 @@ describe('영업 분석 › 상대 반응 카드 (#985)', () => {
       within(table)
         .getAllByRole('columnheader')
         .map((cell) => cell.textContent),
-    ).toEqual(['산업', '접촉', '반응', '가장 좋게 본 부분', '가장 걸린 부분', '고르기']);
+    ).toEqual(['산업', '접촉', '반응', '주요 긍정 평가 요인', '주요 부정 평가 요인', '선택']);
     expect(screen.getAllByTestId('reaction-split-row')).toHaveLength(4);
     const car = splitRow('자동차 부품');
     expect(car).toHaveTextContent('15건');
@@ -397,11 +397,11 @@ describe('영업 분석 › 상대 반응 카드 (#985)', () => {
     expect(rows).toHaveLength(6);
     expect(rows[4]).toBe('거리·물류4건11%');
     // 그 밖 = 3 + 2 + 1
-    expect(rows[5]).toBe('그 밖6건17%');
+    expect(rows[5]).toBe('기타6건17%');
     expect(screen.getAllByTestId('reaction-pie-bad-slice')).toHaveLength(6);
-    await userEvent.click(screen.getByRole('button', { name: /그 밖/ }));
+    await userEvent.click(screen.getByRole('button', { name: /기타/ }));
     expect(screen.getByTestId('reaction-detail-title')).toHaveTextContent(
-      '부정 평가 요인 › 그 밖 6건',
+      '부정 평가 요인 › 기타 6건',
     );
     expect(screen.getAllByTestId('reaction-detail-link').map((link) => link.textContent)).toEqual([
       '가상일(가상)',
@@ -440,7 +440,7 @@ describe('영업 분석 › 상대 반응 카드 (#985)', () => {
     renderCard();
     await screen.findByText('긍정적');
     expect(screen.getByTestId('reaction-pie-good-sub')).toHaveTextContent(
-      '긍정적 14건 가운데 부분을 고른 10건',
+      '긍정적 14건 가운데 세부 항목을 선택한 10건',
     );
     // 비율은 파이에 그린 조각들(10건) 안에서의 몫이다.
     expect(legendTexts('reaction-pie-good')).toEqual(['품질·인증6건60%', '공정·기술4건40%']);
@@ -457,7 +457,7 @@ describe('영업 분석 › 상대 반응 카드 (#985)', () => {
     });
     renderCard();
     expect(await screen.findByTestId('reaction-empty')).toHaveTextContent(
-      '아직 상대 반응을 남긴 접촉이 없습니다. 기록 남기기에서 통화 · 메일 · 대면을 저장할 때 상대 반응을 고르면 여기에 쌓입니다.',
+      '상대 반응이 등록된 접촉 기록이 없습니다. 접촉을 기록할 때 반응을 선택하면 집계에 반영됩니다.',
     );
     expect(screen.getByTestId('reaction-basis')).toHaveTextContent(
       '통화 · 메일 · 대면 7건 가운데 반응을 남긴 0건',

@@ -41,7 +41,7 @@ def demand(context):
     after = detail(client, opp_id)
     step = after["records"]["salesStep"]
     assert step["code"] == "DEMAND_CONFIRMED"
-    assert [item["answer"] for item in step["known"]] == ["담당 부서", "외주 줌"]
+    assert [item["answer"] for item in step["known"]] == ["담당 부서", "외주 처리"]
     assert "SWITCH_INTENT" in step["openQuestions"]
     assert context["saved"]["status"] == "IN_PROGRESS"
     assert after["records"]["contactCount"]["call"] == 3

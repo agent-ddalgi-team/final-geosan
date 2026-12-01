@@ -173,7 +173,7 @@ describe('메모가 있는 날 표시', () => {
       /^일정지난 일정메모$/,
     );
     expect(screen.getByTestId('dashboard-calendar-hint')).toHaveTextContent(
-      /^날짜를 누르면 그날 일정과 메모가 보입니다$/,
+      /^날짜를 선택하면 해당 날짜의 일정과 메모가 표시됩니다\.$/,
     );
     await waitFor(() => expect(mockedGet).toHaveBeenCalledTimes(1));
   });

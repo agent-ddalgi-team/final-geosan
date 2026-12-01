@@ -236,7 +236,7 @@ describe('작은 달력 (#983 mini)', () => {
     expect(marks[0]).toHaveStyle({ background: sideCalendar.has.bg });
     expect(marks[1]).toHaveStyle({ background: sideCalendar.overdue.bg });
     expect(screen.getByTestId('dashboard-calendar-hint')).toHaveTextContent(
-      /^날짜를 누르면 그날 일정이 보입니다$/,
+      /^날짜를 선택하면 해당 날짜의 일정이 표시됩니다\.$/,
     );
     // 예전 상태 색 풀이(기한 지남 · 오늘 · 7일 안 · 그 뒤)는 이 모양에서 보이지 않는다.
     expect(screen.getByTestId('dashboard-calendar')).not.toHaveTextContent('7일 안');

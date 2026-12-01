@@ -113,7 +113,7 @@ def test_only_the_scrubbed_memo_and_picked_values_go_out(memo_env):
     assert "아노다이징" in payload["input"]
     # 고를 수 있는 값은 지시문에 실린다. 응답은 정해진 모양으로만 받는다.
     assert "ZINC_PLATING=아연도금(전기아연도금)" in payload["instructions"]
-    assert "RECONTACT=다시 연락" in payload["instructions"]
+    assert "RECONTACT=재연락" in payload["instructions"]
     assert "END=" not in payload["instructions"]
     assert payload["text"]["format"]["type"] == "json_schema"
     assert payload["store"] is False
@@ -152,7 +152,7 @@ def test_answer_has_summary_and_checked_proposals(memo_env):
             "kind": "NEXT_SCHEDULE",
             "values": ["SEND_MATERIAL"],
             "before": [],
-            "after": ["자료 보내기"],
+            "after": ["자료 발송"],
             "date": day(3),
             "quote": "수요일 샘플 보내기로",
             "text": None,

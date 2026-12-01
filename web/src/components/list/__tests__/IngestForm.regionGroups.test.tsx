@@ -102,9 +102,7 @@ it('자료 기준을 펼치면 종류 이름과 날짜가 보인다', async () =
 
 it('자료 기준이 빈 목록이면 "아직 넣은 공공자료가 없습니다"', () => {
   renderForm({ ...OPTIONS, dataBasis: [] });
-  expect(screen.getByTestId('ingest-data-basis')).toHaveTextContent(
-    '아직 넣은 공공자료가 없습니다',
-  );
+  expect(screen.getByTestId('ingest-data-basis')).toHaveTextContent('등록된 공공자료가 없습니다.');
 });
 
 it('옛 응답(권역·자료 기준 칸 없음)이면 지금처럼 시·군 칸만 펼쳐 보이고 자료 기준 줄은 없다', () => {

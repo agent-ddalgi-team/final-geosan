@@ -228,7 +228,7 @@ def rejected(context):
     assert response.json()["error"]["fields"] == [
         {
             "path": "answers[0]",
-            "message": "질문 목록에 없는 질문이나 보기입니다. 화면을 새로 고쳐 주세요.",
+            "message": "질문 목록에 없는 질문이나 보기입니다. 화면을 새로고침해 주세요.",
         }
     ]
     assert support.outcome_count(context["opp_id"]) == 0

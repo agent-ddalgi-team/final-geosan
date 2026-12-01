@@ -260,7 +260,7 @@ describe('네이버 지도 바탕(#671)', () => {
 
     const cards = screen.getByTestId('dashboard-map-cluster-list');
     expect(cards).toHaveTextContent(data.points[0].customerName);
-    await user.click(within(cards).getByRole('button', { name: '같이 들를 곳으로 돌아가기' }));
+    await user.click(within(cards).getByRole('button', { name: '인근 관심 기업으로 돌아가기' }));
     const visit = screen.getByTestId('dashboard-map-visit-cards');
     const picker = within(visit).getByRole('combobox', { name: '방문 기준' });
     expect(picker).toHaveValue(data.visitGroups?.[0].oppId);

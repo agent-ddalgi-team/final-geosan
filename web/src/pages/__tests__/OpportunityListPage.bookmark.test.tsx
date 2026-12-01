@@ -333,7 +333,7 @@ describe('OpportunityListPage "관심 기업" 보기 (#357)', () => {
     renderPage('/opportunities?bookmarked=true');
     expect(await screen.findByText(bookmarkList.empty)).toBeInTheDocument();
     expect(bookmarkList.empty).toBe(
-      '관심으로 고른 회사가 없습니다. 카드의 [관심]을 눌러 담아 보세요',
+      '등록된 관심 기업이 없습니다. 기업 카드에서 [관심]을 선택해 등록할 수 있습니다.',
     );
     expect(screen.queryByText(states.listEmpty)).not.toBeInTheDocument();
     expect(screen.getByTestId('list-opinion-filter')).toBeInTheDocument();
@@ -374,7 +374,7 @@ describe('OpportunityListPage "관심 기업" 보기 (#357)', () => {
         await screen.findByTestId('opportunity-card');
         const strip = await screen.findByTestId('no-opinion-strip');
         expect(within(strip).getByTestId('no-opinion-strip-text')).toHaveTextContent(
-          /^의견을 아직 안 고른 관심 기업 3곳$/,
+          /^검토 의견 미입력 관심 기업 3개사$/,
         );
         // 띠는 조건 칸·줄과 같은 흰 칸 안, 거르기 단추 위에 놓인다.
         expect(screen.getByTestId('list-panel')).toContainElement(strip);
@@ -386,7 +386,9 @@ describe('OpportunityListPage "관심 기업" 보기 (#357)', () => {
         expect(stripCalls()).toEqual([[1, 1, expect.any(AbortSignal), stripFilters()]]);
         expect(listCalls()).toHaveLength(1);
 
-        await user.click(within(strip).getByRole('button', { name: '의견 전만 보기' }));
+        await user.click(
+          within(strip).getByRole('button', { name: '검토 의견 미입력 기업만 보기' }),
+        );
         // 목록은 "의견 전" 조건으로 다시 부른다. 의견 거르기(opinion)는 보내지 않는다.
         await waitFor(() =>
           expect(lastFilters()).toEqual({
@@ -397,7 +399,7 @@ describe('OpportunityListPage "관심 기업" 보기 (#357)', () => {
         );
         expect(screen.getByTestId('location').textContent).toBe(expectedUrl);
         // 머리에 "거른 조건" 줄이 영업 홈 칸과 같은 이름으로 보이고 [거르기 풀기]가 있다.
-        expect(screen.getByTestId('list-filter-name')).toHaveTextContent(/^의견 전$/);
+        expect(screen.getByTestId('list-filter-name')).toHaveTextContent(/^검토 의견 미입력$/);
         expect(screen.getByTestId('list-filter-clear')).toHaveTextContent(bookmarkList.clearFilter);
         // 의견 거르기 단추는 "전체 보기"인 채다("기타"가 눌리는 것이 아니다).
         expect(screen.getByTestId('list-opinion-ALL')).toHaveAttribute('aria-pressed', 'true');
@@ -423,7 +425,7 @@ describe('OpportunityListPage "관심 기업" 보기 (#357)', () => {
       expect(stripCalls()).toHaveLength(0);
       expect(screen.queryByTestId('no-opinion-strip')).not.toBeInTheDocument();
       expect(screen.getByTestId('list-bookmarked-title')).toHaveTextContent(/^관심 기업$/);
-      expect(screen.getByTestId('list-filter-name')).toHaveTextContent(/^의견 전$/);
+      expect(screen.getByTestId('list-filter-name')).toHaveTextContent(/^검토 의견 미입력$/);
     });
 
     it('Given "의견 전"만 보는 중 When [거르기 풀기] Then 조건이 주소에서 빠지고 띠가 다시 곳 수를 읽어 보인다', async () => {
@@ -435,7 +437,7 @@ describe('OpportunityListPage "관심 기업" 보기 (#357)', () => {
       await waitFor(() => expect(lastFilters()).toEqual({ ...NO_FILTERS, bookmarked: 'true' }));
       expect(screen.getByTestId('location').textContent).toBe('/bookmarks');
       expect(await screen.findByTestId('no-opinion-strip-text')).toHaveTextContent(
-        /^의견을 아직 안 고른 관심 기업 3곳$/,
+        /^검토 의견 미입력 관심 기업 3개사$/,
       );
       expect(stripCalls()).toEqual([[1, 1, expect.any(AbortSignal), stripFilters()]]);
     });
@@ -472,13 +474,13 @@ describe('OpportunityListPage "관심 기업" 보기 (#357)', () => {
         bookmark as unknown as Awaited<ReturnType<typeof readBookmark>>,
       );
       renderPage('/bookmarks', 'bookmarks');
-      expect(await screen.findByTestId('no-opinion-strip-text')).toHaveTextContent('3곳');
+      expect(await screen.findByTestId('no-opinion-strip-text')).toHaveTextContent('3개사');
       // 관심에 담고 의견을 안 고른 줄: 고르기 칸 아래에 알림이 보인다.
-      expect(screen.getByTestId('opinion-nudge')).toHaveTextContent('의견을 골라 주세요');
+      expect(screen.getByTestId('opinion-nudge')).toHaveTextContent('검토 의견을 선택해 주세요.');
 
       await user.selectOptions(screen.getByTestId('opinion-select'), 'WORTH_REVIEW');
       await waitFor(() =>
-        expect(screen.getByTestId('no-opinion-strip-text')).toHaveTextContent('2곳'),
+        expect(screen.getByTestId('no-opinion-strip-text')).toHaveTextContent('2개사'),
       );
       expect(postOpinion).toHaveBeenCalledTimes(1);
       expect(stripCalls()).toHaveLength(2);
@@ -522,13 +524,13 @@ describe('OpportunityListPage "관심 기업" 보기 (#357)', () => {
         renderPage(`/bookmarks?opinion=${opinion}`, 'bookmarks');
         await screen.findByTestId('opportunity-card');
         expect(await screen.findByTestId('no-opinion-strip-text')).toHaveTextContent(
-          /^의견을 아직 안 고른 관심 기업 2곳$/,
+          /^검토 의견 미입력 관심 기업 2개사$/,
         );
         // 목록은 고른 의견으로 거르지만, 띠의 곳 수는 의견 거르기를 비우고 센다.
         expect(listCalls()[0][3]).toEqual({ ...NO_FILTERS, bookmarked: 'true', opinion });
         expect(stripCalls()).toEqual([[1, 1, expect.any(AbortSignal), stripFilters()]]);
 
-        await user.click(screen.getByRole('button', { name: '의견 전만 보기' }));
+        await user.click(screen.getByRole('button', { name: '검토 의견 미입력 기업만 보기' }));
         await waitFor(() =>
           expect(lastFilters()).toEqual({
             ...NO_FILTERS,
@@ -547,7 +549,7 @@ describe('OpportunityListPage "관심 기업" 보기 (#357)', () => {
       renderPage('/bookmarks?process=ANODIZING&region=아산시', 'bookmarks');
       await screen.findByTestId('opportunity-card');
       expect(await screen.findByTestId('no-opinion-strip-text')).toHaveTextContent(
-        /^의견을 아직 안 고른 관심 기업 1곳$/,
+        /^검토 의견 미입력 관심 기업 1개사$/,
       );
       expect(stripCalls()).toEqual([
         [1, 1, expect.any(AbortSignal), stripFilters({ process: 'ANODIZING', region: '아산시' })],
@@ -557,7 +559,7 @@ describe('OpportunityListPage "관심 기업" 보기 (#357)', () => {
 
   describe('대시보드 칸으로 걸러 본 목록', () => {
     it.each([
-      ['NO_OPINION', '의견 전'],
+      ['NO_OPINION', '검토 의견 미입력'],
       ['NEED_CHECK', '검토 중'],
       ['NOT_CONTACTED', '영업 대상 · 접촉 전'],
       ['IN_CONTACT', '접촉 중'],

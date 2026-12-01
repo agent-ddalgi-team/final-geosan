@@ -76,7 +76,7 @@ describe('영업 홈 › 영업 실적 숫자 네 칸 (#1025)', () => {
 
   it('Given 성사율을 못 낸(판단 보류) 단계의 회사가 있을 때 Then 기대 매출 칸 풀이가 "판단 보류 n곳은 빼고"로 바뀐다', () => {
     renderTiles(DEAL_NUMBERS_SAMPLE);
-    expect(tile('expected-revenue')).toHaveTextContent('기대 매출1.9억판단 보류 2곳은 빼고');
+    expect(tile('expected-revenue')).toHaveTextContent('기대 매출1.9억성사율 산정 보류 2개사 제외');
   });
 
   it('칸은 눌리지 않고, 줄 끝의 [영업 분석에서 자세히 →]만 영업 분석으로 간다', () => {

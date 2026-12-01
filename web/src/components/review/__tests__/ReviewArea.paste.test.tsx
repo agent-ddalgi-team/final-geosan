@@ -129,7 +129,7 @@ describe('ReviewArea [붙여넣고 조사]', () => {
     renderArea();
     const rows = screen.getAllByTestId('review-item');
     const open = within(rows[1]).getByTestId('review-paste-button');
-    expect(open.textContent).toBe('붙여넣고 조사');
+    expect(open.textContent).toBe('공개 본문 조사');
     // 칸을 열기 전에는 화면 어디에도 "유료" 꼬리표가 없다.
     expect(screen.queryByTestId('paid-tag')).toBeNull();
     openFirstGap();

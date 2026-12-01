@@ -44,7 +44,7 @@ describe('WhyThisCompany (#674)', () => {
         ]}
       />,
     );
-    expect(screen.getByRole('heading', { level: 2 })).toHaveTextContent(/^왜 이 회사인가$/);
+    expect(screen.getByRole('heading', { level: 2 })).toHaveTextContent(/^선정 근거$/);
     // #996: "한눈에"와 한 블록 안의 큰 제목이라 앞에 세로 강조 막대가 붙는다.
     expect(screen.getByTestId('block-heading-bar')).toBeInTheDocument();
     // 근거가 없는 항목(미확보·신호 없음)의 문장은 여기에 없다(공고 "근거 없음"도 안 보인다).
@@ -138,7 +138,7 @@ describe('WhyThisCompany (#674)', () => {
         evidence={[]}
       />,
     );
-    expect(screen.getByTestId('why-pick-reason')).toHaveTextContent(`AI가 고른 이유: ${reason}`);
+    expect(screen.getByTestId('why-pick-reason')).toHaveTextContent(`AI 선정 근거: ${reason}`);
     expect(screen.getByTestId('why-pick-reason')).toHaveTextContent('AI 판단');
     expect(screen.queryByTestId('detail-reason')).not.toBeInTheDocument();
     expect(screen.getByTestId('why-factory')).toHaveTextContent(

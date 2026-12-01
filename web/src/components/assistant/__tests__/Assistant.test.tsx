@@ -153,15 +153,15 @@ describe('AssistantAsk 예시 질문 단추와 [묻기 유료] (#981)', () => {
     renderWith(<AssistantAsk />, ON, undefined, LIST);
     const intro = screen.getByTestId('assistant-intro');
     expect(intro).toHaveTextContent(
-      /^화면에 보이는 후보와 영업 기록을 바탕으로 답합니다\. 궁금한 것을 물어보세요\.$/,
+      /^화면에 보이는 후보와 영업 기록을 바탕으로 답합니다\. 확인할 내용을 입력해 주세요\.$/,
     );
     // 예시 질문 글은 글 대응표의 그 화면 것 그대로, 세 개다.
     const examples = screen.getByRole('group', { name: '예시 질문' });
     expect(examples).toHaveAttribute('data-testid', 'assistant-examples');
     expect(exampleTexts()).toEqual(texts.examples.LIST);
     expect(exampleTexts()).toEqual([
-      '가까운 후보부터 알려줘',
-      '적합도 상인 후보는?',
+      '가까운 후보부터 알려 주세요.',
+      '적합도가 높은 후보를 알려 주세요.',
       '먼저 연락할 후보 3곳은?',
     ]);
     // 돈이 드는 것은 [묻기]뿐이라 "유료" 꼬리표는 [묻기]에만 붙는다(예시 단추에는 없다).
@@ -212,8 +212,8 @@ describe('AssistantAsk 예시 질문 단추와 [묻기 유료] (#981)', () => {
     (_name, staff) => {
       renderWith(<AssistantAsk />, ON, staff, LIST);
       const hint = screen.getByTestId('assistant-ask-hint');
-      expect(hint.textContent).toBe('담당자를 고르면 쓸 수 있습니다.');
-      expect(texts.pickStaffFirst).toBe('담당자를 고르면 쓸 수 있습니다.');
+      expect(hint.textContent).toBe('질문하려면 담당자를 선택해 주세요.');
+      expect(texts.pickStaffFirst).toBe('질문하려면 담당자를 선택해 주세요.');
       // 질문 칸 아래에 놓인다.
       expect(
         screen.getByTestId('assistant-question-input').compareDocumentPosition(hint) &
@@ -231,22 +231,22 @@ describe('AssistantAsk 예시 질문 단추와 [묻기 유료] (#981)', () => {
     expect(input).toHaveValue('');
     expect(screen.getByTestId('assistant-ask-button')).toBeDisabled();
 
-    await user.click(screen.getByRole('button', { name: '적합도 상인 후보는?' }));
+    await user.click(screen.getByRole('button', { name: '적합도가 높은 후보를 알려 주세요.' }));
     // 글만 채운다: 보내지 않고(비용 없음) 답도 "쓰는 중"도 없다. [묻기]가 눌릴 수 있게 된다.
-    expect(input).toHaveValue('적합도 상인 후보는?');
+    expect(input).toHaveValue('적합도가 높은 후보를 알려 주세요.');
     expect(mockedAsk).not.toHaveBeenCalled();
     expect(screen.queryByTestId('assistant-asking')).not.toBeInTheDocument();
     expect(screen.queryByTestId('assistant-answer')).not.toBeInTheDocument();
     expect(screen.getByTestId('assistant-ask-button')).toBeEnabled();
 
     // 다른 예시를 누르면 덧붙지 않고 그 글로 바뀐다. 여전히 요청은 없다.
-    await user.click(screen.getByRole('button', { name: '가까운 후보부터 알려줘' }));
-    expect(input).toHaveValue('가까운 후보부터 알려줘');
+    await user.click(screen.getByRole('button', { name: '가까운 후보부터 알려 주세요.' }));
+    expect(input).toHaveValue('가까운 후보부터 알려 주세요.');
     expect(mockedAsk).not.toHaveBeenCalled();
 
     await user.click(screen.getByTestId('assistant-ask-button'));
     expect(mockedAsk).toHaveBeenCalledTimes(1);
-    expect(mockedAsk).toHaveBeenCalledWith('가까운 후보부터 알려줘', 'park-lee', 'LIST');
+    expect(mockedAsk).toHaveBeenCalledWith('가까운 후보부터 알려 주세요.', 'park-lee', 'LIST');
     expect(await screen.findByTestId('assistant-answer')).toBeInTheDocument();
   });
 

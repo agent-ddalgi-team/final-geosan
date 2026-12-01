@@ -140,7 +140,7 @@ def _require_operations(session, staff: str) -> None:
     if not is_operations_staff(runtime_for(session).app_settings, staff):
         raise ForbiddenError(
             "선호 제안은 관리자만 승인할 수 있습니다.",
-            "설정 operations.staffKeys에 든 담당자로 골라 주세요.",
+            "운영 권한이 있는 담당자를 선택해 주세요.",
         )
 
 
@@ -194,14 +194,14 @@ def _check_body(body: PreferenceApproveRequest) -> Combo:
         if missing or body.distance_km is not None:
             raise InputError(
                 "승인할 제안의 칸이 맞지 않습니다.",
-                "화면을 새로 고쳐 다시 눌러 주세요.",
+                "화면을 새로고침한 뒤 다시 시도해 주세요.",
                 fields=missing or [FieldError(path="distanceKm", message="거리 제안에만 씁니다.")],
             )
         return Combo(PROCESS_INDUSTRY, process_code=body.process_code, industry=body.industry)
     if body.distance_km is None or body.process_code or body.industry:
         raise InputError(
             "승인할 제안의 칸이 맞지 않습니다.",
-            "화면을 새로 고쳐 다시 눌러 주세요.",
+            "화면을 새로고침한 뒤 다시 시도해 주세요.",
             fields=[FieldError(path="distanceKm", message="거리 제안에는 거리만 보냅니다.")],
         )
     return Combo(DISTANCE, distance_km=body.distance_km)
@@ -223,7 +223,7 @@ def approve_preference(
     if state.settings is None or found is None:
         raise AppError(
             "지금 제안에 없는 조합입니다.",
-            "이미 승인했거나 기준이 바뀌었을 수 있습니다. 화면을 새로 고쳐 다시 봐 주세요.",
+            "이미 승인했거나 기준이 바뀌었을 수 있습니다. 화면을 새로고침한 뒤 다시 확인해 주세요.",
             status=409,
             kind=NOT_SUGGESTED,
         )
@@ -271,11 +271,13 @@ def revoke_preference(
     row = session.get(PreferenceApproval, pref_id)
     dataset_kind = runtime_for(session).app_settings.active_dataset_kind.value
     if row is None or row.dataset_kind != dataset_kind:
-        raise NotFoundError("끌 선호 승인이 없습니다.", "화면을 새로 고쳐 다시 봐 주세요.")
+        raise NotFoundError(
+            "해제할 우선 조건이 없습니다.", "화면을 새로고침한 뒤 다시 확인해 주세요."
+        )
     if row.revoked_at is not None or row.expires_at <= now:
         raise AppError(
             "이미 꺼진 선호입니다.",
-            "화면을 새로 고쳐 지금 켜진 것을 다시 봐 주세요.",
+            "화면을 새로고침한 뒤 적용 중인 우선 조건을 확인해 주세요.",
             status=409,
         )
     row.revoked_at = now

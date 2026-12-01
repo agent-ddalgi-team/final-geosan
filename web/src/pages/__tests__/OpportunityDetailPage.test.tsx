@@ -748,10 +748,10 @@ describe('OpportunityDetailPage', () => {
   it.each([
     ['RUNNING', '조사 중'],
     ['NO_SCORE_EVIDENCE', '조사 중단 · 점수 근거 없음'],
-    ['NOT_FOUND', '조사 중단 · 홈페이지 못 찾음'],
+    ['NOT_FOUND', '조사 중단 · 공식 홈페이지 미확인'],
     ['READ_FAILED', '조사 중단 · 홈페이지 읽기 실패'],
-    ['NOT_TRIED', '조사 전 · 생산품으로만 판단'], // #744
-    ['LIMIT_SKIPPED', '조사 중단 · 자동 조사 한도로 조사 안 함'],
+    ['NOT_TRIED', '홈페이지 조사 전 · 생산품 기준'], // #744
+    ['LIMIT_SKIPPED', '조사 중단 · 자동 조사 한도 도달'],
   ] as const)('조사 상태 %s면 점수 줄 옆에 "%s"가 보인다 (#596)', async (state, text) => {
     mockedGet.mockResolvedValueOnce(
       reply({ ...base, header: { ...base.header, researchState: state } }),
@@ -785,7 +785,7 @@ describe('OpportunityDetailPage', () => {
     expect(nameLine).toContainElement(screen.getByTestId('bookmark-button'));
     expect(screen.getByTestId('detail-top-line')).toContainElement(back);
     expect(screen.getByTestId('detail-top-line')).not.toContainElement(rerun);
-    expect(rerun).toHaveTextContent('다시 조사');
+    expect(rerun).toHaveTextContent('AI 재조사');
     expect(screen.queryByTestId('homepage-confirm-button')).not.toBeInTheDocument();
     expect(screen.queryByTestId('homepage-edit-button')).not.toBeInTheDocument();
   });
@@ -977,7 +977,7 @@ describe('OpportunityDetailPage', () => {
       mockedGet.mockResolvedValueOnce(reply({ ...base, scores: null, reviewItems: [] }));
       renderPage();
       await screen.findByTestId('opportunity-detail');
-      expect(screen.getByTestId('detail-scores-summary')).toHaveTextContent(/^점수 전$/);
+      expect(screen.getByTestId('detail-scores-summary')).toHaveTextContent(/^평가 전$/);
       expect(screen.queryByTestId('detail-scores-toggle')).not.toBeInTheDocument();
     });
 
@@ -1284,9 +1284,11 @@ describe('OpportunityDetailPage', () => {
     );
     renderPage();
     const hint = await screen.findByTestId('detail-questions-hint');
-    expect(hint).toHaveTextContent('점수 계산에 쓴 거산 소개서 값입니다.');
-    expect(hint).toHaveTextContent("상대 회사에 물을 것은 위의 '후속 조치'에 있고");
-    expect(hint).toHaveTextContent('답 기록 기능은 11월에 들어갑니다.');
+    expect(hint).toHaveTextContent('평가에 사용한 거산 회사소개서의 정보입니다.');
+    expect(hint).toHaveTextContent('상대 기업에 확인할 질문은 후속 조치에서 확인할 수 있습니다.');
+    expect(hint).toHaveTextContent(
+      '거산이 확인하면 검수가 완료되고 이 영업 기회를 다시 평가합니다.',
+    );
   });
 
   // PM 결정 2026-11-13(#659): 재접촉 관리를 하지 않으므로 "고객이 요구하는 것과 거산의 준비 상태" 구역을 그리지 않는다.
@@ -1340,7 +1342,7 @@ describe('OpportunityDetailPage', () => {
     const items = await screen.findAllByTestId('evidence-item');
     expect(items[0]).toHaveTextContent('사실(확인)');
     expect(items[0]).toHaveTextContent('출처 등급 A');
-    expect(items[0]).not.toHaveTextContent('LLM 제안');
+    expect(items[0]).not.toHaveTextContent('AI 제안');
     expect(items[1]).toHaveTextContent('추정(강한)');
     expect(items[1]).not.toHaveTextContent('사실(확인)');
     expect(within(items[1]).getByTestId('evidence-llm-tag')).toBeInTheDocument();

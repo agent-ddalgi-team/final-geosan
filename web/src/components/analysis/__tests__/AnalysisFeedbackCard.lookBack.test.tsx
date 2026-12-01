@@ -87,7 +87,7 @@ describe('AI 분석 피드백 · 지난 제안 돌아보기 (#887)', () => {
     await userEvent.click(screen.getByText('분석 근거 및 판단 보류'));
     expect(section).toBeVisible();
     expect(section).toHaveTextContent('이전 제안 검토');
-    expect(section).toHaveTextContent('2026-11-15에 받은 분석의 제안을 그 뒤 기록과 견줌');
+    expect(section).toHaveTextContent('2026-11-15 분석의 제안을 이후 영업 기록과 비교했습니다.');
     expect(section).toHaveTextContent("지난번 '물량 먼저'");
   });
 

@@ -147,12 +147,14 @@ describe('상세 › 상대 담당자 연락처 (#980)', () => {
       meta: {},
     });
     renderContacts();
-    expect(await screen.findByTestId('contact-retention-due')).toHaveTextContent('보관 1년');
+    expect(await screen.findByTestId('contact-retention-due')).toHaveTextContent(
+      '보관 기한이 다가왔습니다.',
+    );
     await user.click(screen.getByTestId('contact-keep'));
     expect(keepContact).toHaveBeenCalledWith('opp-1', 'contact-1', 'park-lee');
     await user.click(await screen.findByTestId('contact-delete'));
     // 확인 말풍선의 [지우기](줄의 [지우기]와 이름이 같아 마지막 것).
-    const confirm = await screen.findAllByRole('button', { name: '지우기' });
+    const confirm = await screen.findAllByRole('button', { name: '삭제' });
     await user.click(confirm[confirm.length - 1]!);
     await waitFor(() =>
       expect(deleteContact).toHaveBeenCalledWith('opp-1', 'contact-1', 'RETENTION', 'park-lee'),

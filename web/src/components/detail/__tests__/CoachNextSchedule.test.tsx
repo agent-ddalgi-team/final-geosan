@@ -63,7 +63,7 @@ describe('기업 상세 › 영업 코치 › 다음 일정 (#980)', () => {
   it('Given 일정이 없음 When 보면 Then "일정 없음 [일정 잡기]"', () => {
     renderBox(null);
     expect(screen.getByTestId('coach-next-schedule-line')).toHaveTextContent('일정 없음');
-    expect(screen.getByTestId('coach-next-schedule-open')).toHaveTextContent('일정 잡기');
+    expect(screen.getByTestId('coach-next-schedule-open')).toHaveTextContent('일정 등록');
   });
 
   it('Given 앞으로 잡힌 일정 When 보면 Then 날짜 · 내용 한 줄과 [바꾸기]', () => {

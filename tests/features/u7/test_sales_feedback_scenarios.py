@@ -144,7 +144,7 @@ def saved(context):
     # 근거 숫자가 없는 주장은 버리고 판단 보류에 몇 개를 뺐는지 적는다.
     assert feedback["failure"]["signals"] == []
     assert "방문 전 접촉 횟수별 칸은 표본 부족이라 판단 보류" in feedback["heldBack"]
-    assert "근거 숫자가 없어 뺀 주장 1개" in feedback["heldBack"]
+    assert "수치 근거가 없는 주장 1건은 분석 결과에서 제외했습니다." in feedback["heldBack"]
     assert feedback["aiGenerated"] is True
     assert feedback["periodFrom"] is None and feedback["comparedToPrevious"] is None
 

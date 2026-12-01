@@ -304,7 +304,7 @@ describe('상세 › 기록 남기기 › 영업 코치 (#742)', () => {
     expect(screen.queryByTestId('records-contact-result')).not.toBeInTheDocument();
     expect(screen.getByTestId('coach-send')).toBeDisabled();
     // 코치에 보내면 AI 비용이 들어 글 뒤 "유료" 꼬리표가 붙는다(#981, 💰 대신).
-    expect(screen.getByTestId('coach-send')).toHaveAccessibleName('보내기 유료');
+    expect(screen.getByTestId('coach-send')).toHaveAccessibleName('AI 분석 요청 유료');
     await user.type(screen.getByTestId('records-contact-memo'), '외주 줌');
     expect(screen.getByTestId('coach-send')).toBeEnabled();
   });
@@ -585,7 +585,7 @@ describe('(#915) 비슷한 성사 사례에서', () => {
     renderArea();
     const review = await reachAndSend(user);
     expect(within(review).getByTestId('coach-lookups')).toHaveTextContent(
-      '찾아본 것: A정밀 기준, 공정·산업이 겹치는 거절 회사 1곳 · 지난 영업 분석 2건(최근 것부터)',
+      '참고 자료 A정밀 기준, 공정·산업이 겹치는 거절 회사 1곳 · 지난 영업 분석 2건(최근 것부터)',
     );
   });
 
@@ -696,7 +696,7 @@ describe('영업 코치 칸 글 줄이기 (#847)', () => {
     const hint = await screen.findByTestId('records-contact-memo-hint');
     expect(hint).toHaveTextContent(coachTexts.sendHint);
     // AI로 나간다는 사실은 남긴다(개인정보 안내를 없애지 않는다).
-    expect(hint).toHaveTextContent('AI에 보냅니다');
+    expect(hint).toHaveTextContent('외부 AI로 보냅니다');
     expect(hint).not.toHaveTextContent('저장은 확인한 뒤에 합니다');
     expect(hint).not.toHaveTextContent('이름은 AI로 보내지 않습니다');
   });

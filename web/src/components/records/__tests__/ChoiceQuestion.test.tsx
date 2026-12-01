@@ -152,7 +152,7 @@ describe('보낼 답과 저장 전 미리 알림 (#652)', () => {
   it('고른 공정만 보내고, 안 고른 AI 제안 수를 미리 알린다', () => {
     expect(choiceAnswerIds(PROCESS, ['ZINC_PLATING'], AI_ONLY)).toEqual(['ZINC_PLATING']);
     expect(choicePreview(PROCESS, ['ZINC_PLATING'], AI_ONLY)).toBe(
-      "저장하면 이 회사의 공정이 '아연도금'(으)로 확정되고 다른 AI 제안 2개는 빠집니다.",
+      "저장하면 이 회사의 공정이 '아연도금'(으)로 확정되고 다른 AI 제안 2개는 제외됩니다.",
     );
   });
 
@@ -167,13 +167,13 @@ describe('보낼 답과 저장 전 미리 알림 (#652)', () => {
       'PASSIVATION',
     ]);
     expect(choicePreview(PROCESS, ['PASSIVATION', 'ANODIZING'], marks)).toBe(
-      "저장하면 이 회사의 공정이 '아노다이징, 부동태'(으)로 확정되고 다른 AI 제안 1개는 빠집니다.",
+      "저장하면 이 회사의 공정이 '아노다이징, 부동태'(으)로 확정되고 다른 AI 제안 1개는 제외됩니다.",
     );
   });
 
   it('"아직 모름"이면 답을 보내지 않고 바뀌지 않는다고 알린다', () => {
     expect(choiceAnswerIds(PROCESS, [UNKNOWN_CHOICE], AI_ONLY)).toEqual([]);
-    expect(choicePreview(PROCESS, [UNKNOWN_CHOICE], AI_ONLY)).toContain('바뀌지 않고');
+    expect(choicePreview(PROCESS, [UNKNOWN_CHOICE], AI_ONLY)).toContain('기존 값이 유지되며');
   });
 
   it('산업은 고른 값을 설정 순서로 보내고 그 값으로 확정된다고 알린다', () => {
@@ -201,7 +201,7 @@ describe('알아낸 것 요약 (#652)', () => {
       <SalesStepSummary step={{ ...STEP, known }} status="IN_PROGRESS" questions={QUESTIONS} />,
     );
     expect(screen.getByTestId('sales-step-known')).toHaveTextContent(
-      '알아낸 것: 어떤 공정을 맡길 수 있나요? 아연도금, 크로메이트',
+      '이번 접촉 확인 사항: 어떤 공정을 맡길 수 있나요? 아연도금, 크로메이트',
     );
   });
 });
@@ -234,7 +234,7 @@ describe('접촉 기록에서 공정·산업을 확인한다 (#652)', () => {
       '아노다이징AI 제안',
       '크로메이트AI 제안',
       '부동태',
-      '아직 모름',
+      '미확인',
     ]);
     expect(process.querySelectorAll('input:checked')).toHaveLength(0);
     expect(screen.getByTestId('sales-question-CONFIRM_INDUSTRY')).toHaveTextContent(
@@ -243,7 +243,7 @@ describe('접촉 기록에서 공정·산업을 확인한다 (#652)', () => {
 
     await user.click(box('CONFIRM_PROCESS', 'ZINC_PLATING'));
     expect(screen.getByTestId('sales-choice-preview-CONFIRM_PROCESS')).toHaveTextContent(
-      "저장하면 이 회사의 공정이 '아연도금'(으)로 확정되고 다른 AI 제안 2개는 빠집니다.",
+      "저장하면 이 회사의 공정이 '아연도금'(으)로 확정되고 다른 AI 제안 2개는 제외됩니다.",
     );
     await user.click(box('CONFIRM_INDUSTRY', '반도체'));
     await user.click(screen.getByTestId('records-contact-save-button'));
@@ -271,7 +271,7 @@ describe('접촉 기록에서 공정·산업을 확인한다 (#652)', () => {
     await user.click(box('CONFIRM_PROCESS', 'unknown'));
     expect(box('CONFIRM_PROCESS', 'ZINC_PLATING')).not.toBeChecked();
     expect(screen.getByTestId('sales-choice-preview-CONFIRM_PROCESS')).toHaveTextContent(
-      '바뀌지 않고',
+      '기존 값이 유지되며',
     );
     await user.click(screen.getByTestId('records-contact-save-button'));
     await waitFor(() => expect(postOutcome).toHaveBeenCalledTimes(1));
@@ -349,7 +349,7 @@ describe('확인될 때까지 묻고, 확정된 것만 맞아도 답할 수 있�
   it('"지금 확정된 것이 맞음"이면 확정된 값만 답으로 보내고 빠질 AI 제안 수를 알린다', () => {
     expect(choiceAnswerIds(PROCESS, [KEEP_CHOICE], MIXED)).toEqual(['ANODIZING']);
     expect(choicePreview(PROCESS, [KEEP_CHOICE], MIXED)).toBe(
-      "저장하면 확정된 공정 '아노다이징'이(가) 맞는 것으로 남고 남은 AI 제안 2개는 빠집니다.",
+      "저장하면 확정된 공정 '아노다이징'이(가) 맞는 것으로 남고 남은 AI 제안 2개는 제외됩니다.",
     );
     expect(choiceAnswerIds(INDUSTRY, [KEEP_CHOICE], MIXED)).toEqual(['방위산업']);
     // AI 제안뿐인 산업군은 확정된 값이 아니라 보낼 것이 없다.
@@ -411,12 +411,12 @@ describe('확인될 때까지 묻고, 확정된 것만 맞아도 답할 수 있�
       /^변경됨: 아노다이징 → 아노다이징, 크로메이트$/,
     );
     expect(screen.getByTestId('sales-choice-preview-CONFIRM_PROCESS')).toHaveTextContent(
-      "저장하면 이 회사의 공정이 '아노다이징, 크로메이트'(으)로 확정되고 다른 AI 제안 1개는 빠집니다.",
+      "저장하면 이 회사의 공정이 '아노다이징, 크로메이트'(으)로 확정되고 다른 AI 제안 1개는 제외됩니다.",
     );
     // 산업: 지금 값을 빼고 다른 값을 고른다.
     await user.click(box('CONFIRM_INDUSTRY', '방위산업'));
     expect(screen.getByTestId('sales-choice-changed-CONFIRM_INDUSTRY')).toHaveTextContent(
-      '하나 이상 골라야 바뀝니다',
+      '한 항목 이상 선택해야 변경됩니다.',
     );
     await user.click(box('CONFIRM_INDUSTRY', '반도체'));
     expect(screen.getByTestId('sales-choice-changed-CONFIRM_INDUSTRY')).toHaveTextContent(
@@ -448,7 +448,7 @@ describe('확인될 때까지 묻고, 확정된 것만 맞아도 답할 수 있�
     expect(box('CONFIRM_PROCESS', 'ANODIZING')).not.toBeChecked();
     // 모두 빼면 산업과 같은 안내가 보인다.
     expect(screen.getByTestId('sales-choice-changed-CONFIRM_PROCESS')).toHaveTextContent(
-      '하나 이상 골라야 바뀝니다',
+      '한 항목 이상 선택해야 변경됩니다.',
     );
     await user.click(box('CONFIRM_PROCESS', 'CHROMATE'));
     expect(screen.getByTestId('sales-choice-changed-CONFIRM_PROCESS')).toHaveTextContent(
@@ -539,7 +539,7 @@ describe('확인될 때까지 묻고, 확정된 것만 맞아도 답할 수 있�
     await user.click(box('CONFIRM_PROCESS', 'ZINC_PLATING'));
     expect(screen.queryByTestId('sales-choice-changed-CONFIRM_PROCESS')).not.toBeInTheDocument();
     expect(screen.getByTestId('sales-choice-preview-CONFIRM_PROCESS')).toHaveTextContent(
-      "저장하면 이 회사의 공정이 '아연도금'(으)로 확정되고 다른 AI 제안 2개는 빠집니다.",
+      "저장하면 이 회사의 공정이 '아연도금'(으)로 확정되고 다른 AI 제안 2개는 제외됩니다.",
     );
   });
 });
@@ -574,7 +574,7 @@ describe('꼬리 질문 › 부품 소재 (#958)', () => {
       "'스테인리스'(으)로 확정 공정 모두에",
     );
     expect(choicePreview(MATERIAL, [UNKNOWN_CHOICE], marks)).toBe(
-      '아직 모름이면 저장해도 바뀌지 않고, 다음 접촉에서 다시 묻습니다.',
+      '‘미확인’을 선택하면 기존 값이 유지되며, 다음 접촉에서 다시 확인합니다.',
     );
   });
 

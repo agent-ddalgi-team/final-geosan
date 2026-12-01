@@ -80,7 +80,7 @@ def rejected(context):
     assert response.status_code == 400, response.text
     fields = response.json()["error"]["fields"]
     assert [(item["path"], item["message"]) for item in fields] == [
-        ("lostReasonCode", "거절 이유를 골라 주세요.")
+        ("lostReasonCode", "거절 사유를 선택해 주세요.")
     ]
     after = detail(context["client"], context["opp_id"])["records"]
     assert after == context["before"]["records"]

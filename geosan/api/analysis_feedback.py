@@ -29,7 +29,7 @@ from geosan.evidence.sales_record_gate import (
 PROMPT_PATH = Path(__file__).resolve().parents[2] / "examples" / "prompts" / "sales-analysis.md"
 SCHEMA_NAME = "sales_analysis_feedback"
 HELD_MARK = "표본 부족(결론 금지)"
-DROPPED_NOTE = "근거 숫자가 없어 뺀 주장 {count}개"
+DROPPED_NOTE = "수치 근거가 없는 주장 {count}건은 분석 결과에서 제외했습니다."
 _DIGIT = re.compile(r"\d")
 COMPARE_KEYS = ("CONTACTED", "WON", "LOST", "ON_HOLD", "IN_PROGRESS")
 # #802(11/20): 숫자 표 뒤에 붙는 회사별 맥락 글의 머리. 회사 이름은 "회사 A1"처럼 바꿔 보낸다.

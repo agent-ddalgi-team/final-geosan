@@ -261,8 +261,8 @@ describe('추천 목록 · 근거 상태 묶음 (#675)', () => {
     );
     renderPage('/opportunities?process=ZINC_PLATING');
     const cards = await screen.findAllByTestId('opportunity-card');
-    expect(within(cards[0]).getByTestId('card-score')).toHaveTextContent('점수 전 · 조사 중단');
-    expect(within(cards[1]).getByTestId('card-score')).toHaveTextContent('점수 전 · 조사 중');
+    expect(within(cards[0]).getByTestId('card-score')).toHaveTextContent('평가 전 · 조사 중단');
+    expect(within(cards[1]).getByTestId('card-score')).toHaveTextContent('평가 전 · 조사 중');
   });
 
   it('"순서 조정" 줄은 "근거 있음" 묶음에서 조정이 있는 카드에만 보인다', async () => {
@@ -313,9 +313,7 @@ describe('추천 목록 · 근거 상태 묶음 (#675)', () => {
     expect(within(cards[0]).getByTestId('card-preference')).toHaveTextContent(
       '담당자 선호(11/26 승인 · 아연도금 × 자동차 부품) → 위로',
     );
-    expect(within(cards[1]).getByTestId('card-preference')).toHaveTextContent(
-      '선호 밖 회사 자리 — 다른 곳의 기회도 함께 봅니다',
-    );
+    expect(within(cards[1]).getByTestId('card-preference')).toHaveTextContent('기타 후보 검토');
     for (const item of cards.slice(2)) {
       expect(within(item).queryByTestId('card-preference')).not.toBeInTheDocument();
     }
@@ -548,10 +546,10 @@ describe('추천 목록 · 관심으로 고른 회사는 평소 목록에서 뺀
     // #981: 옮긴 뒤 의견 고르기까지 이어지게 알리고, 링크는 관심 기업 화면의 "의견 전" 보기로 간다
     // (영업 홈 "의견 전" 칸과 같은 조건 filter=NO_OPINION. 의견 거르기 "기타"(opinion=NONE)가 아니다).
     expect(notice).toHaveTextContent(
-      /^관심 기업으로 옮겼습니다\. 의견을 골라 주세요 · 관심 기업에서 의견 고르기$/,
+      /^관심 기업으로 등록했습니다\. 검토 의견을 선택해 주세요\. · 관심 기업 검토 의견 입력$/,
     );
     const movedLink = within(notice).getByTestId('list-moved-link');
-    expect(movedLink).toHaveTextContent(/^관심 기업에서 의견 고르기$/);
+    expect(movedLink).toHaveTextContent(/^관심 기업 검토 의견 입력$/);
     expect(movedLink).toHaveAttribute('href', '/bookmarks?filter=NO_OPINION');
     // 목록을 다시 부르지는 않는다(서버 응답 한 번).
     expect(mockedGet).toHaveBeenCalledTimes(1);
@@ -576,7 +574,7 @@ describe('추천 목록 · 관심으로 고른 회사는 평소 목록에서 뺀
     const nudges = await screen.findAllByTestId('opinion-nudge');
     expect(nudges).toHaveLength(1);
     expect(screen.getAllByTestId('opportunity-card')[0]).toContainElement(nudges[0]);
-    expect(nudges[0]).toHaveTextContent(/^의견을 골라 주세요$/);
+    expect(nudges[0]).toHaveTextContent(/^검토 의견을 선택해 주세요\.$/);
     expect(titles()[0]).toBe('근거 있음 30곳');
   });
 });

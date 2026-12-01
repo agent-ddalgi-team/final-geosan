@@ -40,7 +40,7 @@ def reserve_ingest_batch(
     if running is not None:
         raise AppError(
             "지금 가져오는 중입니다.",
-            "현재 찾기가 끝난 뒤 다시 눌러 주세요.",
+            "진행 중인 후보 발굴이 완료된 뒤 다시 시도해 주세요.",
             status=409,
             kind="INGEST_RUNNING",
         )
@@ -80,7 +80,7 @@ def reserve_ingest_batch(
     return batch
 
 
-INTERRUPTED_REASON = "서버가 다시 시작되어 찾기가 중단됐습니다. 다시 눌러 주세요."
+INTERRUPTED_REASON = "서버가 재시작되어 후보 발굴이 중단되었습니다. 다시 시도해 주세요."
 
 
 def fail_interrupted_batches(session: Session) -> int:

@@ -47,7 +47,7 @@ def disabled(response):
     assert response.status_code == 422
     error = response.json()["error"]
     assert error["kind"] == "EXPORT_DISABLED"
-    assert error["message"] == "엑셀 내려받기가 꺼져 있습니다."
+    assert error["message"] == "엑셀 내려받기 기능이 비활성화되어 있습니다."
     assert "content-disposition" not in response.headers
     assert not response.content.startswith(b"PK")
 

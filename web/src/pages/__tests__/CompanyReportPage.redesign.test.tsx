@@ -154,7 +154,7 @@ describe('회사별 보고서 새 모양 (#972)', () => {
     expect(toc).toHaveClass('no-print');
     const links = within(toc).getAllByRole('link');
     expect(links.map((link) => link.textContent)).toEqual([
-      '1한눈에',
+      '1기업 개요',
       '2점수 8항목',
       '3근거',
       '4확인 질문',
@@ -227,7 +227,7 @@ describe('회사별 보고서 새 모양 (#972)', () => {
     mockedGet.mockResolvedValue(reply(detailWithRecords('2020-01-02')));
     renderPage();
     const alert = await screen.findByTestId('report-missed-alert');
-    expect(alert).toHaveTextContent('놓친 일정2020-01-02 · 다음 일정을 다시 잡아 주세요');
+    expect(alert).toHaveTextContent('기한 경과 일정2020-01-02 · 다음 일정을 다시 등록해 주세요.');
     expect(alert).not.toHaveTextContent(SCHEDULE_NOTE);
   });
 

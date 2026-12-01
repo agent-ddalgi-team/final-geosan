@@ -35,7 +35,7 @@ function Harness({
       onNone={withNone ? setNone : undefined}
       min={min}
       disabled={disabled}
-      label="언제 할까요?"
+      label="일정 날짜"
       testId="quick"
     />
   );
@@ -54,7 +54,7 @@ describe('일정 날짜 달력 (#740)', () => {
     expect(root.querySelector('input[type="date"]')).toBeNull();
     // 오늘은 낭독기에 "오늘"로 읽힌다.
     expect(screen.getByTestId(`quick-day-${TODAY}`)).toHaveAccessibleName('11/14(토) 오늘');
-    expect(screen.getByRole('group', { name: '언제 할까요?' })).toBeInTheDocument();
+    expect(screen.getByRole('group', { name: '일정 날짜' })).toBeInTheDocument();
   });
 
   it('날짜를 누르면 그 날짜(YYYY-MM-DD, 시간 없음)가 실리고 "11/20(금)"처럼 글로도 보이며, 한 번 더 누르면 지워진다', async () => {
@@ -64,12 +64,12 @@ describe('일정 날짜 달력 (#740)', () => {
     await user.click(screen.getByTestId('quick-day-2026-11-20'));
     expect(onPicked).toHaveBeenLastCalledWith('2026-11-20');
     expect(screen.getByTestId('quick-day-2026-11-20')).toHaveAttribute('aria-pressed', 'true');
-    expect(screen.getByTestId('quick-picked')).toHaveTextContent('고른 날짜: 11/20(금)');
+    expect(screen.getByTestId('quick-picked')).toHaveTextContent('선택한 날짜 11/20(금)');
 
     await user.click(screen.getByTestId('quick-day-2026-11-20'));
     expect(onPicked).toHaveBeenLastCalledWith('');
     expect(screen.getByTestId('quick-day-2026-11-20')).toHaveAttribute('aria-pressed', 'false');
-    expect(screen.getByTestId('quick-picked')).not.toHaveTextContent('고른 날짜');
+    expect(screen.getByTestId('quick-picked')).not.toHaveTextContent('선택한 날짜');
   });
 
   it('가장 이른 날(오늘)보다 앞 날짜는 눌러도 골라지지 않고, 이전 달로도 넘어가지 않는다', async () => {
@@ -92,7 +92,7 @@ describe('일정 날짜 달력 (#740)', () => {
     expect(screen.getByTestId('quick')).toHaveAttribute('data-month', '2027-01');
     expect(screen.getByTestId('quick-month')).toHaveTextContent('2027년 1월');
     expect(onPicked).toHaveBeenLastCalledWith('2027-01-05');
-    expect(screen.getByTestId('quick-picked')).toHaveTextContent('고른 날짜: 1/5(화)');
+    expect(screen.getByTestId('quick-picked')).toHaveTextContent('선택한 날짜 1/5(화)');
   });
 
   it('이미 고른 날짜가 있으면 그 달이 펼쳐진다', () => {

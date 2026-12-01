@@ -252,7 +252,7 @@ describe('기업 상세 새 구성 — 둘째 · 셋째 줄 (#996)', () => {
     renderPage({ dock: true });
     const block = await screen.findByTestId('detail-glance-why');
     const titles = within(block).getAllByRole('heading', { level: 2 });
-    expect(titles.map((title) => title.textContent)).toEqual(['한눈에', '왜 이 회사인가']);
+    expect(titles.map((title) => title.textContent)).toEqual(['기업 개요', '선정 근거']);
     // 두 제목 모두 왼쪽 세로 강조 막대가 붙은 큰 제목이다.
     expect(within(block).getAllByTestId('block-heading-bar')).toHaveLength(2);
     const band = within(block).getByTestId('detail-block-band');

@@ -110,10 +110,12 @@ it('관리자에게는 제안과 숫자·[승인]이 보이고, 누르면 그 �
   renderPanel();
   const row = await screen.findByTestId('preference-suggestion');
   expect(row).toHaveTextContent('아연도금 × 자동차 부품');
-  expect(row).toHaveTextContent('고른 14곳 가운데 9곳 (제외 1곳은 빼서 셈)');
+  expect(row).toHaveTextContent('대상 기업 14개사 중 선택 9개사 · 제외 대상 1개사는 집계에서 제외');
   expect(row).toHaveTextContent('성사 2/4 · 다른 곳 1/5');
-  expect(screen.getByText(/최근 180일 동안 관심을 켜거나 연락한 회사 14곳/)).toBeInTheDocument();
-  expect(screen.getByText(/승인은 90일 뒤 저절로 꺼짐/)).toBeInTheDocument();
+  expect(
+    screen.getByText(/최근 180일간 관심 기업으로 등록하거나 접촉한 기업 14개사/),
+  ).toBeInTheDocument();
+  expect(screen.getByText(/승인은 90일 후 자동으로 해제됩니다/)).toBeInTheDocument();
   expect(screen.getByTestId('preference-active')).toHaveTextContent(
     '거산에서 50km 안11/26 승인 · 2/24까지',
   );
@@ -137,7 +139,7 @@ it('관리자가 아니면 [승인]·[끄기] 대신 안내만 보인다', async
   renderPanel('park-lee');
   await screen.findByTestId('preference-suggestion');
   expect(screen.queryByRole('button', { name: '승인' })).not.toBeInTheDocument();
-  expect(screen.queryByRole('button', { name: '끄기' })).not.toBeInTheDocument();
+  expect(screen.queryByRole('button', { name: '적용 해제' })).not.toBeInTheDocument();
   expect(screen.getByTestId('preference-approve-hint')).toHaveTextContent('관리자만');
 });
 
@@ -152,7 +154,7 @@ it('[끄기]가 실패하면 서버 안내를 보이고 줄은 그대로 남는�
     } as ApiError['body']),
   );
   renderPanel();
-  await userEvent.click(await screen.findByRole('button', { name: '끄기' }));
+  await userEvent.click(await screen.findByRole('button', { name: '적용 해제' }));
   expect(api.revokePreference).toHaveBeenCalledWith('pref-1', 'choi-pm');
   expect(await screen.findByTestId('preference-failed')).toHaveTextContent(
     '이미 꺼진 선호입니다. 화면을 새로 고쳐 주세요.',
@@ -172,6 +174,6 @@ it('고른 회사가 기준보다 적으면 몇 곳 더 필요한지 알린다',
   );
   renderPanel();
   expect(await screen.findByTestId('preference-none')).toHaveTextContent(
-    '고른 회사 6곳 · 10곳 이상 쌓이면 봅니다.',
+    '선택한 기업 6개사 · 대상 기업이 10개사 이상이면 검토합니다.',
   );
 });

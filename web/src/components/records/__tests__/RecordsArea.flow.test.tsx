@@ -83,7 +83,7 @@ describe('기록 구역 · ① 안내와 번호 (#433)', () => {
     await user.click(chipOf('records-kind', '대면'));
     await user.click(chipOf('records-contact-result', '연결됨'));
     expect(screen.queryByTestId('records-judgment-check')).not.toBeInTheDocument();
-    expect(screen.queryByText('AI 판단이 맞았나')).not.toBeInTheDocument();
+    expect(screen.queryByText('AI 판단 확인')).not.toBeInTheDocument();
     await user.click(screen.getByTestId('records-contact-save-button'));
     await waitFor(() => expect(mockedOutcome).toHaveBeenCalled());
     expect(mockedOutcome.mock.calls[0][1]).toMatchObject({ result: 'REACHED' });
@@ -106,7 +106,7 @@ describe('기록 구역 · ① 안내와 번호 (#433)', () => {
     fireEvent.click(screen.getByTestId('records-stage-toggle'));
     fireEvent.click(screen.getByTestId('records-schedule-toggle'));
     expect(screen.getByTestId('records-flow-guide')).toHaveTextContent(
-      '한 일 적기(접촉·꼬리 질문·메모·다음 일정) · 영업 단계는 저절로 정해집니다',
+      '접촉·추가 확인 질문·메모·다음 일정을 등록해 주세요. 영업 단계는 자동으로 반영됩니다.',
     );
     for (const id of ['records-step-1', 'records-step-2', 'records-step-3']) {
       expect(screen.queryByTestId(id)).not.toBeInTheDocument();
@@ -128,7 +128,7 @@ describe('기록 구역 · 영업 단계 칸은 접어 둔다 (#674, PM 지시 2
     const line = screen.getByTestId('records-stage-fix');
     expect(line).toHaveTextContent('단계가 잘못됐나요?');
     const toggle = screen.getByTestId('records-stage-toggle');
-    expect(toggle).toHaveTextContent('단계 고치기');
+    expect(toggle).toHaveTextContent('단계 수정');
     expect(toggle).toHaveAttribute('aria-expanded', 'false');
     for (const id of [
       'records-stage-select',

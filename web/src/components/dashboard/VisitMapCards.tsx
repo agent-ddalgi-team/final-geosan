@@ -101,7 +101,7 @@ export function MapClusterCards({
   return (
     <section
       style={visitPanelStyle}
-      aria-label="묶인 업체"
+      aria-label="방문 후보 기업"
       data-testid="dashboard-map-cluster-list"
     >
       <h3 style={{ margin: 0, fontSize: typography.fontSize }}>
@@ -126,7 +126,7 @@ export function MapClusterCards({
       )}
       <p style={{ ...muted, margin: 0 }}>거산 본사에서의 직선거리</p>
       <button type="button" style={buttonStyle} onClick={onClose}>
-        같이 들를 곳으로 돌아가기
+        인근 관심 기업으로 돌아가기
       </button>
     </section>
   );

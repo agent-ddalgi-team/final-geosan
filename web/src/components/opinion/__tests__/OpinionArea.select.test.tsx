@@ -102,7 +102,7 @@ describe('의견 전 알림 (#981)', () => {
     renderArea(true, null, true);
     const select = screen.getByTestId('opinion-select');
     const nudge = screen.getByTestId('opinion-nudge');
-    expect(nudge).toHaveTextContent(/^의견을 골라 주세요$/);
+    expect(nudge).toHaveTextContent(/^검토 의견을 선택해 주세요\.$/);
     expect(select).toHaveAttribute('data-nudge', 'true');
     expect(select).toHaveAttribute('aria-describedby', 'opinion-nudge-opp-1');
     expect(nudge).toHaveAttribute('id', 'opinion-nudge-opp-1');

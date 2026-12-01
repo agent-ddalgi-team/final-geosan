@@ -107,7 +107,7 @@ class RequestBoundary:
                 size += len(message.get("body", b""))
                 if size > 64 * 1024:
                     error = InputError(
-                        "요청 본문은 64KB 이내로 넣어 주세요.",
+                        "요청 본문은 64KB 이내로 입력해 주세요.",
                         fields=[FieldError(path="body", message="본문 크기가 64KB를 넘었습니다.")],
                     )
                     await error_response(error, ref)(scope, receive, logged_send)

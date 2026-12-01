@@ -317,7 +317,7 @@ export default function SalesAnalysisPage() {
               </div>
             </details>
             <details data-testid="analysis-learning">
-              <summary style={toggleStyle}>기록에서 배우기</summary>
+              <summary style={toggleStyle}>영업 기록 패턴</summary>
               <div style={{ marginTop: 16 }}>
                 <SalesPatterns
                   period={period}

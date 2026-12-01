@@ -99,7 +99,7 @@ test('찾은 공장 자료 행을 골라 넣으면 rowId와 아는 홈페이지�
   // 고른 줄 전체가 강조 연한 바탕으로 채워지고 "✓ 고름"이 붙는다(#972 선택 단추 모양).
   const pickedRow = screen.getByTestId('company-add-row-row-a');
   expect(pickedRow).toHaveAttribute('data-picked', 'true');
-  expect(pickedRow).toHaveTextContent('✓ 고름');
+  expect(pickedRow).toHaveTextContent('✓ 선택됨');
   expect(pickedRow.style.background).not.toBe('');
   expect(screen.getByTestId('company-add-row-manual')).not.toHaveAttribute('data-picked');
   await userEvent.type(screen.getByTestId('company-add-homepage'), ' https://example.com ');
@@ -109,7 +109,7 @@ test('찾은 공장 자료 행을 골라 넣으면 rowId와 아는 홈페이지�
     'park-lee',
   );
   expect(await screen.findByTestId('company-add-done')).toHaveTextContent(
-    '관심 기업으로 넣었습니다. 홈페이지 조사가 곧 시작됩니다. 상세 열기',
+    '관심 기업으로 등록했습니다. 홈페이지 조사가 곧 시작됩니다. 상세 열기',
   );
   expect(screen.getByRole('link', { name: '상세 열기' })).toHaveAttribute(
     'href',
@@ -136,7 +136,7 @@ test('공장 자료에 없으면 이름과 아는 주소만으로 넣는다', as
     'park-lee',
   );
   expect(await screen.findByTestId('company-add-done')).toHaveTextContent(
-    '상세에서 [AI로 조사]를 눌러 주세요',
+    '기업 상세에서 [AI로 조사]를 선택해 주세요.',
   );
 });
 
@@ -157,7 +157,7 @@ test('제외로 저장한 회사는 서버 거부를 쉬운 말로 보인다', a
   await userEvent.click(await screen.findByRole('radio', { name: /\(주\)가상진행금속/ }));
   await userEvent.click(screen.getByTestId('company-add-submit'));
   expect(await screen.findByTestId('company-add-error')).toHaveTextContent(
-    '검토 의견을 바꾼 뒤 다시 넣어 주세요',
+    '검토 의견을 변경한 뒤 다시 등록해 주세요.',
   );
 });
 

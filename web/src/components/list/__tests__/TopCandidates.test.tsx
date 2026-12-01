@@ -84,8 +84,8 @@ it('목록 화면의 기본 조건(추천 순 · 관심 기업 빼기) 1쪽을 �
   );
   renderBox();
   const box = await screen.findByTestId('list-top');
-  expect(within(box).getByRole('heading', { level: 2 })).toHaveTextContent('먼저 볼 후보');
-  expect(box).toHaveTextContent('거래처 후보 추천 순 맨 위 3곳');
+  expect(within(box).getByRole('heading', { level: 2 })).toHaveTextContent('우선 검토 후보');
+  expect(box).toHaveTextContent('추천 순위 상위 3개사');
 
   const cards = within(box).getAllByTestId('list-top-card');
   expect(cards).toHaveLength(TOP_COUNT);
@@ -109,7 +109,7 @@ it('목록 화면의 기본 조건(추천 순 · 관심 기업 빼기) 1쪽을 �
   expect(within(cards[0]).getByTestId('list-top-tag')).toHaveTextContent('2·3차 가공 · AI 추정');
   expect(within(cards[1]).getByTestId('list-top-sub')).toHaveTextContent(/^컨베이어 체결 부품$/);
   expect(within(cards[1]).getByTestId('list-top-tag')).toHaveTextContent('거산에서 14km');
-  expect(within(cards[2]).getByTestId('list-top-tag')).toHaveTextContent('11/24 들어옴');
+  expect(within(cards[2]).getByTestId('list-top-tag')).toHaveTextContent('11/24 등록');
   // 가상 회사는 꼬리표와 별도로 "가상 사례" 표시가 붙는다.
   expect(within(cards[0]).getByTestId('list-top-virtual')).toHaveTextContent('가상 사례');
 
@@ -133,7 +133,7 @@ it('후보가 3곳보다 적으면 있는 만큼만 보이고 곳 수도 그 수
   renderBox();
   const box = await screen.findByTestId('list-top');
   expect(within(box).getAllByTestId('list-top-card')).toHaveLength(1);
-  expect(box).toHaveTextContent('거래처 후보 추천 순 맨 위 1곳');
+  expect(box).toHaveTextContent('추천 순위 상위 1개사');
   // 근거 문장·꼬리표·가상 표시가 없으면 빈 칸을 그리지 않는다.
   expect(within(box).queryByTestId('list-top-reason')).not.toBeInTheDocument();
   expect(within(box).queryByTestId('list-top-tag')).not.toBeInTheDocument();
@@ -177,7 +177,7 @@ it('topTag: 공급망 위치 → 거리 → 들어온 날 → 적합도 순으�
   );
   expect(topTag(card({ ...base, supplyTier: 'UNKNOWN', distanceKm: 3 }))).toBe('거산에서 3km');
   expect(topTag(card({ ...base, distanceKm: null, ingestedAt: '2026-11-09T09:00:00+09:00' }))).toBe(
-    '11/9 들어옴',
+    '11/9 등록',
   );
   expect(topTag(card({ ...base, fitLevel: 'HIGH' }))).toBe('적합도 상');
   expect(topTag(card(base))).toBeNull();
@@ -234,14 +234,14 @@ it('Given 3곳이 보인다 When 그 가운데 한 곳이 관심으로 옮겨졌
     '01',
     '02',
   ]);
-  expect(screen.getByTestId('list-top')).toHaveTextContent('거래처 후보 추천 순 맨 위 2곳');
+  expect(screen.getByTestId('list-top')).toHaveTextContent('추천 순위 상위 2개사');
   // 다시 읽을 때도 처음과 같은 조건이다.
   expect(mockedList.mock.calls[1][1]).toBe(TOP_COUNT);
   expect(mockedList.mock.calls[1][3]).toEqual({ sort: 'contact', hideBookmarked: 'true' });
 
   answer(reply(FOUR().slice(1)));
   await waitFor(() => expect(names()).toEqual(['둘(가상)', '셋(가상)', '넷(가상)']));
-  expect(screen.getByTestId('list-top')).toHaveTextContent('거래처 후보 추천 순 맨 위 3곳');
+  expect(screen.getByTestId('list-top')).toHaveTextContent('추천 순위 상위 3개사');
 });
 
 it('Given 다시 읽기가 실패한다 When 한 곳이 관심으로 옮겨졌다 Then 남은 카드는 그대로 보이고 오류를 띄우지 않으며 옮긴 회사는 보이지 않는다', async () => {

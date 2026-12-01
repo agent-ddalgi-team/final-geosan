@@ -123,7 +123,7 @@ describe('메모 목록', () => {
     renderBox();
     const rows = screen.getAllByTestId('day-memo-item');
     expect(within(rows[0]).getByTestId('day-memo-remove')).toHaveAccessibleName(
-      '메모 지우기: 오전 안전 교육. 통화는 오후에 몰아서 하기',
+      '메모 삭제: 오전 안전 교육. 통화는 오후에 몰아서 하기',
     );
     expect(within(rows[1]).queryByTestId('day-memo-remove')).not.toBeInTheDocument();
   });
@@ -133,7 +133,7 @@ describe('메모 목록', () => {
     const box = screen.getByTestId('day-memo-box');
     expect(box).not.toHaveTextContent('유료');
     expect(screen.getByTestId('day-memo-hint')).toHaveTextContent(
-      '팀이 함께 봅니다. 그날이 되면 영업 홈 "오늘 할 일"에도 보입니다. AI · 엑셀로는 내보내지 않습니다.',
+      '팀에서 함께 볼 수 있으며, 해당 날짜에는 영업 홈의 확인할 업무에도 표시됩니다. AI와 엑셀로는 내보내지 않습니다.',
     );
   });
 });
@@ -278,7 +278,7 @@ describe('보기 전용 · 담당자 미선택', () => {
       expect(input()).toBeDisabled();
       expect(saveButton()).toBeDisabled();
       expect(screen.getByTestId('day-memo-pick-staff')).toHaveTextContent(
-        /^먼저 담당자를 고르세요$/,
+        /^먼저 담당자를 선택해 주세요\.$/,
       );
       expect(screen.queryByTestId('day-memo-remove')).not.toBeInTheDocument();
       fireEvent.submit(input().closest('form') as HTMLFormElement);

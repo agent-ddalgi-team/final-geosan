@@ -23,7 +23,7 @@ it('Given 의견 전인 관심 기업 3곳 When 관심 기업 화면 Then 띠에
   const onShowOnly = vi.fn();
   render(<NoOpinionStrip filters={{}} reloadKey="a" onShowOnly={onShowOnly} />);
   expect(await screen.findByTestId('no-opinion-strip-text')).toHaveTextContent(
-    '의견을 아직 안 고른 관심 기업 3곳',
+    '검토 의견 미입력 관심 기업 3개사',
   );
   // 한 줄만 읽는다: 관심 기업 + "의견 전" 조건(영업 홈 칸과 같은 filter=NO_OPINION). 의견 거르기는 비워 보낸다.
   expect(list).toHaveBeenCalledTimes(1);
@@ -35,7 +35,7 @@ it('Given 의견 전인 관심 기업 3곳 When 관심 기업 화면 Then 띠에
     filter: 'NO_OPINION',
   });
   expect(NO_OPINION_FILTER).toBe('NO_OPINION');
-  fireEvent.click(screen.getByRole('button', { name: '의견 전만 보기' }));
+  fireEvent.click(screen.getByRole('button', { name: '검토 의견 미입력 기업만 보기' }));
   expect(onShowOnly).toHaveBeenCalledTimes(1);
 });
 
@@ -54,7 +54,7 @@ it('Given 공정을 고른 관심 기업 화면 When 띠 Then 같은 조건에 "
       onShowOnly={() => {}}
     />,
   );
-  expect(await screen.findByTestId('no-opinion-strip-text')).toHaveTextContent('2곳');
+  expect(await screen.findByTestId('no-opinion-strip-text')).toHaveTextContent('2개사');
   // 지금 고른 의견 거르기(영업 대상)는 빼고 "의견 전" 조건을 더해 센다. 공정·정렬은 그대로 간다.
   expect(list.mock.calls[0][3]).toEqual({
     process: 'ZINC_PLATING',
@@ -74,7 +74,7 @@ it('Given 다른 대시보드 칸 조건(접촉 중)으로 거른 관심 기업 
       onShowOnly={() => {}}
     />,
   );
-  expect(await screen.findByTestId('no-opinion-strip-text')).toHaveTextContent('4곳');
+  expect(await screen.findByTestId('no-opinion-strip-text')).toHaveTextContent('4개사');
   expect(list.mock.calls[0][3]).toEqual({
     region: '아산시',
     bookmarked: 'true',
@@ -103,8 +103,10 @@ it('Given 곳 수를 못 읽음 When 관심 기업 화면 Then 띠만 숨기고 
 it('Given 목록을 다시 읽음 When reloadKey가 바뀜 Then 곳 수도 다시 읽는다(의견을 고르면 줄어든다)', async () => {
   list.mockResolvedValueOnce(answer(3)).mockResolvedValueOnce(answer(2));
   const view = render(<NoOpinionStrip filters={{}} reloadKey="a" onShowOnly={() => {}} />);
-  expect(await screen.findByTestId('no-opinion-strip-text')).toHaveTextContent('3곳');
+  expect(await screen.findByTestId('no-opinion-strip-text')).toHaveTextContent('3개사');
   view.rerender(<NoOpinionStrip filters={{}} reloadKey="b" onShowOnly={() => {}} />);
-  await waitFor(() => expect(screen.getByTestId('no-opinion-strip-text')).toHaveTextContent('2곳'));
+  await waitFor(() =>
+    expect(screen.getByTestId('no-opinion-strip-text')).toHaveTextContent('2개사'),
+  );
   expect(list).toHaveBeenCalledTimes(2);
 });

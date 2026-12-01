@@ -416,7 +416,7 @@ describe('CompanyReportPage — 다음 일정과 물을 것 (#730)', () => {
     renderPage();
 
     const row = await screen.findByTestId('report-next-schedule');
-    expect(row).toHaveTextContent('놓친 일정 2020-01-02');
+    expect(row).toHaveTextContent('기한 경과 일정 2020-01-02');
     expect(row).not.toHaveTextContent('다음 연락');
   });
 
@@ -427,7 +427,7 @@ describe('CompanyReportPage — 다음 일정과 물을 것 (#730)', () => {
 
     const row = await screen.findByTestId('report-next-schedule');
     expect(row).toHaveTextContent('2099-12-31 다음 연락');
-    expect(row).not.toHaveTextContent('놓친 일정');
+    expect(row).not.toHaveTextContent('기한 경과 일정');
   });
 
   it('Given 일정의 할 일 글이 있어도 When 보고서를 열면 Then 글은 싣지 않고 "다음 연락"으로 적는다', async () => {

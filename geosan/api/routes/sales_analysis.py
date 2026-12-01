@@ -1078,7 +1078,7 @@ def request_sales_feedback(
     if not inputs.opp_ids:
         raise AppError(
             "이 기간에 접촉 기록이 없어 분석할 자료가 없습니다.",
-            "기간을 넓히거나 접촉 기록을 남긴 뒤 다시 받아 주세요.",
+            "조회 기간을 늘리거나 접촉 기록을 등록한 뒤 재분석을 요청해 주세요.",
             status=422,
             kind="ASSISTANT_NO_RECORDS",
         )
@@ -1122,7 +1122,7 @@ def request_sales_feedback(
     except ValueError:
         raise AppError(
             "AI 분석 답의 형식이 맞지 않습니다.",
-            "잠시 뒤 다시 받아 주세요.",
+            "잠시 후 다시 시도해 주세요.",
             status=503,
             kind="LLM_FAILED",
         ) from None

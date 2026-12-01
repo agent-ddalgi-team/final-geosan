@@ -94,7 +94,7 @@ def _check_range(day_from: date, day_to: date) -> None:
     if (day_to - day_from).days + 1 > DAY_MEMO_MAX_RANGE_DAYS:
         raise InputError(
             f"날짜 메모는 한 번에 {DAY_MEMO_MAX_RANGE_DAYS}일까지 볼 수 있습니다.",
-            "기간을 줄여 다시 봐 주세요.",
+            "조회 기간을 줄인 뒤 다시 확인해 주세요.",
             fields=[
                 FieldError(
                     path="to", message=f"시작일부터 {DAY_MEMO_MAX_RANGE_DAYS}일 안이어야 합니다."
@@ -172,10 +172,10 @@ def delete_day_memo(
     _begin_write(session)
     row = session.get(DayMemo, memo_id)
     if row is None or row.deleted_at is not None or row.dataset_kind != _dataset_kind(session):
-        raise NotFoundError("지울 메모가 없습니다.", "화면을 새로 고쳐 다시 봐 주세요.")
+        raise NotFoundError("삭제할 메모가 없습니다.", "화면을 새로고침한 뒤 다시 확인해 주세요.")
     if row.staff_key != staff:
         raise ForbiddenError(
-            "다른 담당자의 메모는 지울 수 없습니다.", "메모를 쓴 담당자에게 알려 주세요."
+            "다른 담당자의 메모는 삭제할 수 없습니다.", "메모를 쓴 담당자에게 알려 주세요."
         )
     now = utcnow()
     row.deleted_at = now

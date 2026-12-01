@@ -244,7 +244,7 @@ describe('다. 확인 화면 — 다음 일정 (#985)', () => {
     ).toEqual(['자료 보내기', '견적', '다시 연락', '방문']);
     await user.click(within(actions).getByRole('radio', { name: '방문' }));
     // 할 일을 바꾸면 메모에서 읽은 날짜는 그 할 일의 것이 아니므로 비워진다.
-    expect(within(box).getByTestId('coach-fact-next')).toHaveTextContent('방문 · 날짜 없음');
+    expect(within(box).getByTestId('coach-fact-next')).toHaveTextContent('방문 · 일정 미정');
     const target = addDays(TODAY, 5);
     await pickCalendarDate(user, 'coach-next-quick', target);
     expect(within(box).getByTestId('coach-fact-next')).toHaveTextContent(
@@ -269,8 +269,8 @@ describe('다. 확인 화면 — 다음 일정 (#985)', () => {
       nextSchedule: { actionId: 'SEND_MATERIAL', date: null },
       missingRequired: ['REACTION'],
     });
-    expect(within(box).getByTestId('coach-fact-next')).toHaveTextContent('자료 보내기 · 날짜 없음');
-    expect(within(box).getByTestId('coach-next-change')).toHaveTextContent('날짜 잡기');
+    expect(within(box).getByTestId('coach-fact-next')).toHaveTextContent('자료 보내기 · 일정 미정');
+    expect(within(box).getByTestId('coach-next-change')).toHaveTextContent('날짜 지정');
     const body = await saveBody(user, box);
     expect(body).not.toHaveProperty('nextScheduleAt');
     expect(body.answers).toContainEqual({
@@ -285,7 +285,7 @@ describe('다. 확인 화면 — 다음 일정 (#985)', () => {
     const box = await review(user);
     expect(within(box).queryByTestId('coach-fact-next')).not.toBeInTheDocument();
     await user.click(chip(box, 'NEXT_ACTION', '견적'));
-    expect(within(box).getByTestId('coach-fact-next')).toHaveTextContent('견적 · 날짜 없음');
+    expect(within(box).getByTestId('coach-fact-next')).toHaveTextContent('견적 · 일정 미정');
     await user.click(within(box).getByTestId('coach-next-change'));
     // 할 일은 "빠진 것"에서 골랐으므로 여기서는 날짜만 고른다.
     expect(within(box).queryByTestId('coach-next-action')).not.toBeInTheDocument();
@@ -410,7 +410,7 @@ describe('다. 확인 화면 — 다음 일정의 내용 (#1004)', () => {
       }),
     );
     // 메모에서 읽은 날짜는 그 할 일의 것이 아니라 비워지지만(지금 규칙), 내용 문장은 그대로 남는다.
-    expect(nextLine(box)).toHaveTextContent(`${NOTE} · 다시 연락 · 날짜 없음 (메모에서 읽음)`);
+    expect(nextLine(box)).toHaveTextContent(`${NOTE} · 다시 연락 · 일정 미정 (메모에서 읽음)`);
     expect(input).toHaveValue(NOTE);
     expect(within(box).getByTestId('coach-next-note-hint')).toHaveTextContent(
       '비워 두면 "다시 연락"으로 저장됩니다.',
@@ -442,7 +442,7 @@ describe('다. 확인 화면 — 다음 일정의 내용 (#1004)', () => {
       within(within(box).getByTestId('coach-next-action')).getByRole('radio', { name: '방문' }),
     );
     expect(input).toHaveAttribute('placeholder', '방문');
-    expect(nextLine(box)).toHaveTextContent('방문 · 날짜 없음');
+    expect(nextLine(box)).toHaveTextContent('방문 · 일정 미정');
     await pickCalendarDate(user, 'coach-next-quick', LATER);
     const body = await saveBody(user, box);
     expect(body).toMatchObject({ nextScheduleAt: LATER, nextScheduleNote: '방문' });
@@ -496,7 +496,7 @@ describe('다. 확인 화면 — 다음 일정의 내용 (#1004)', () => {
     await user.type(input, '010-0000-0000으로 전화');
     const alert = within(box).getByTestId('coach-next-note-contact');
     expect(alert).toHaveAttribute('role', 'alert');
-    expect(alert).toHaveTextContent('전화번호 · 이메일은 빼고 적어 주세요.');
+    expect(alert).toHaveTextContent('전화번호와 이메일을 제외하여 입력해 주세요.');
     expect(alert).toHaveTextContent('일정 내용에는 연락처를 저장하지 않습니다.');
     expect(within(box).getByTestId('coach-save')).toBeDisabled();
     await user.click(within(box).getByTestId('coach-save'));
@@ -527,9 +527,9 @@ describe('다. 확인 화면 — 다음 일정의 내용 (#1004)', () => {
       missingRequired: ['REACTION'],
     });
     expect(nextLine(box)).toHaveTextContent(
-      '회사 소개서 보내기 · 자료 보내기 · 날짜 없음 (메모에서 읽음)',
+      '회사 소개서 보내기 · 자료 보내기 · 일정 미정 (메모에서 읽음)',
     );
-    expect(within(box).getByTestId('coach-next-change')).toHaveTextContent('날짜 잡기');
+    expect(within(box).getByTestId('coach-next-change')).toHaveTextContent('날짜 지정');
     const body = await saveBody(user, box);
     expect(body).not.toHaveProperty('nextScheduleAt');
     expect(body).not.toHaveProperty('nextScheduleNote');
@@ -844,7 +844,7 @@ describe('다. 확인 화면 — 상대 반응 (#985)', () => {
     const box = await review(user);
     expect(within(box).queryByTestId('coach-fact-reaction')).not.toBeInTheDocument();
     const list = within(box).getByTestId('coach-missing');
-    expect(list).toHaveTextContent('빠진 것 · 눌러서 채우거나 ×로 건너뛰기');
+    expect(list).toHaveTextContent('미응답 항목 · 답변을 입력하거나 건너뛰세요.');
     const ids = () =>
       within(list)
         .getAllByRole('group')
@@ -883,7 +883,7 @@ describe('다. 확인 화면 — × 건너뛰기 (#985)', () => {
     await user.click(skip);
     const row = within(box).getByTestId('coach-missing-REACTION');
     expect(row).toHaveAttribute('data-skipped', 'true');
-    expect(row).toHaveTextContent('건너뜀');
+    expect(row).toHaveTextContent('건너뛰기');
     expect(within(row).getByText('상대 반응은 어땠나요?')).toHaveStyle({
       textDecoration: 'line-through',
     });
@@ -904,7 +904,7 @@ describe('다. 확인 화면 — × 건너뛰기 (#985)', () => {
     await user.click(within(box).getByTestId('coach-skip-NEXT_ACTION'));
     expect(within(box).getByTestId('coach-save')).toBeEnabled();
     expect(within(box).getByTestId('coach-save-hint')).toHaveTextContent(
-      '저장을 눌러야 들어갑니다. 건너뛴 질문은 다음 통화 "확인사항"에 다시 나옵니다.',
+      '[저장]을 누르면 기록이 반영됩니다. 미응답 질문은 다음 통화의 확인 사항에 표시됩니다.',
     );
     const body = await saveBody(user, box);
     expect(body.answers).toEqual([OURS]);
@@ -931,7 +931,7 @@ describe('다. 확인 화면 — 상대 반응 "기타" 한 줄 (#985)', () => {
     await user.click(chip(box, 'REACTION_GOOD', '기타'));
     const other = within(box).getByRole('textbox', { name: '기타: 어떤 부분인가요' });
     expect(within(box).getByTestId('coach-missing-REACTION_GOOD')).toHaveTextContent(
-      '기타를 고르면 한 줄로 적습니다 · 이 접촉의 메모에 함께 저장',
+      '기타를 선택하면 세부 내용을 입력할 수 있습니다. 입력한 내용은 접촉 메모에 함께 저장됩니다.',
     );
     await user.type(other, '시험 성적서를 바로 보내 준 점');
     const body = await saveBody(user, box);
@@ -999,7 +999,7 @@ describe('다. 확인 화면 — 상대 반응 "기타" 한 줄 (#985)', () => {
     const other = within(box).getByTestId('coach-other-REACTION_GOOD');
     await user.type(other, '010-0000-0000으로 달라고 함');
     expect(within(box).getByTestId('coach-other-contact')).toHaveTextContent(
-      '전화번호 · 이메일은 빼고 적어 주세요.',
+      '전화번호와 이메일을 제외하여 입력해 주세요.',
     );
     expect(within(box).getByTestId('coach-save')).toBeDisabled();
     await user.click(within(box).getByTestId('coach-save'));
@@ -1045,7 +1045,7 @@ describe('라. 메모에 거절이 있으면 제안으로 묻는다 (#985)', () 
     const box = await review(user, REJECT);
     const suggest = within(box).getByTestId('coach-suggest-CLOSE_RESULT');
     expect(suggest).toHaveTextContent('제안: 이 회사를 거절로 끝낼까요?');
-    expect(within(suggest).getByRole('button', { name: '이대로 고르기' })).toHaveAttribute(
+    expect(within(suggest).getByRole('button', { name: '제안 선택' })).toHaveAttribute(
       'aria-pressed',
       'false',
     );
@@ -1079,7 +1079,7 @@ describe('라. 메모에 거절이 있으면 제안으로 묻는다 (#985)', () 
     expect(chip(box, 'LOST_REASON', '기존 거래처 유지')).toHaveAttribute('aria-pressed', 'false');
     expect(within(box).getByTestId('coach-save')).toBeDisabled();
     expect(within(box).getByTestId('coach-close-blocked')).toHaveTextContent(
-      '거절 이유를 골라야 저장할 수 있습니다.',
+      '거절 사유를 선택한 뒤 저장해 주세요.',
     );
     expect(within(box).getByTestId('coach-close-skip-notice')).toHaveTextContent(
       '이유를 ×로 건너뛰면 거절로 넘기지 않고 통화 기록만 저장합니다.',
