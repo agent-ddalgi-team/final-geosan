@@ -85,7 +85,7 @@ it('목록 화면의 기본 조건(추천 순 · 관심 기업 빼기) 1쪽을 �
   renderBox();
   const box = await screen.findByTestId('list-top');
   expect(within(box).getByRole('heading', { level: 2 })).toHaveTextContent('우선 검토 후보');
-  expect(box).toHaveTextContent('추천 순위 상위 3개사');
+  expect(box).toHaveTextContent('추천 순위 상위 3곳');
 
   const cards = within(box).getAllByTestId('list-top-card');
   expect(cards).toHaveLength(TOP_COUNT);
@@ -133,7 +133,7 @@ it('후보가 3곳보다 적으면 있는 만큼만 보이고 곳 수도 그 수
   renderBox();
   const box = await screen.findByTestId('list-top');
   expect(within(box).getAllByTestId('list-top-card')).toHaveLength(1);
-  expect(box).toHaveTextContent('추천 순위 상위 1개사');
+  expect(box).toHaveTextContent('추천 순위 상위 1곳');
   // 근거 문장·꼬리표·가상 표시가 없으면 빈 칸을 그리지 않는다.
   expect(within(box).queryByTestId('list-top-reason')).not.toBeInTheDocument();
   expect(within(box).queryByTestId('list-top-tag')).not.toBeInTheDocument();
@@ -234,14 +234,14 @@ it('Given 3곳이 보인다 When 그 가운데 한 곳이 관심으로 옮겨졌
     '01',
     '02',
   ]);
-  expect(screen.getByTestId('list-top')).toHaveTextContent('추천 순위 상위 2개사');
+  expect(screen.getByTestId('list-top')).toHaveTextContent('추천 순위 상위 2곳');
   // 다시 읽을 때도 처음과 같은 조건이다.
   expect(mockedList.mock.calls[1][1]).toBe(TOP_COUNT);
   expect(mockedList.mock.calls[1][3]).toEqual({ sort: 'contact', hideBookmarked: 'true' });
 
   answer(reply(FOUR().slice(1)));
   await waitFor(() => expect(names()).toEqual(['둘(가상)', '셋(가상)', '넷(가상)']));
-  expect(screen.getByTestId('list-top')).toHaveTextContent('추천 순위 상위 3개사');
+  expect(screen.getByTestId('list-top')).toHaveTextContent('추천 순위 상위 3곳');
 });
 
 it('Given 다시 읽기가 실패한다 When 한 곳이 관심으로 옮겨졌다 Then 남은 카드는 그대로 보이고 오류를 띄우지 않으며 옮긴 회사는 보이지 않는다', async () => {

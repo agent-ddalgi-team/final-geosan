@@ -101,7 +101,7 @@ def test_clean_reading_drops_claims_without_numbers_and_scrubs_contacts():
 
 def test_prompt_file_has_a_version_line_and_the_rules():
     text, version = feedback.load_prompt()
-    assert version.startswith("[지시문 버전] analysis-v6")
+    assert version.startswith("[지시문 버전] analysis-v7")
     for rule in (
         "표본 부족(결론 금지)",
         "근거",
@@ -115,6 +115,7 @@ def test_prompt_file_has_a_version_line_and_the_rules():
         "분석은 ‘~합니다’ 또는 ‘~했습니다’",
         "행동 제안은 ‘~해 주세요’",
         "판단을 보류한 항목과 이유를 ‘~합니다’체",
+        "기업과 공장의 수는 '곳'으로 표시합니다.",
     ):
         assert rule in text, rule
 

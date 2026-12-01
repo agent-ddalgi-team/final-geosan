@@ -510,6 +510,7 @@ def test_ask_instructions_tell_not_to_append_unrelated_companies(assistant_env):
     assert response.status_code == 200, response.text
     instructions = fake.payloads[0]["instructions"]
     assert "질문과 관계없는 회사를 덧붙이지 않는다." in instructions
+    assert "기업과 공장의 수는 '곳'으로 표시합니다." in instructions
     assert "기록에 없으면 없다고만 답하고 다른 회사를 예로 들지 않는다." in instructions
     # sources 계산은 바꾸지 않았다: 답 글에 이름이 나온 회사는 지금처럼 근거로 달린다.
     assert response.json()["data"]["sources"] == [{"oppId": opp_ids[1], "name": b_name}]

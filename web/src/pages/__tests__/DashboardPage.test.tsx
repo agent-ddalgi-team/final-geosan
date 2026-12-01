@@ -416,7 +416,7 @@ describe('DashboardPage', () => {
       // 꼬리표는 그 카드(단추) 안에 있고, 단추 이름에도 풀어 쓴 말이 실려 화면 읽기 도구가 읽는다.
       const card = screen.getByTestId('dashboard-stage-chip-IN_CONTACT');
       expect(card).toContainElement(tag);
-      expect(card).toHaveAttribute('aria-label', '접촉 2곳 · 이번 주 이 단계에 진입한 기업 1개사');
+      expect(card).toHaveAttribute('aria-label', '접촉 2곳 · 이번 주 이 단계에 진입한 기업 1곳');
       // 0곳인 칸(성사·보류)과 서버가 주지 않는 칸(미접촉)에는 붙지 않는다.
       for (const band of ['WON', 'ON_HOLD', 'NOT_CONTACTED']) {
         expect(screen.queryByTestId(`dashboard-stage-entered-${band}`)).not.toBeInTheDocument();
@@ -452,7 +452,7 @@ describe('DashboardPage', () => {
       await screen.findByTestId('dashboard-stage-chips');
       expect(screen.getByTestId('dashboard-stage-chip-QUOTE_SAMPLE')).toHaveAttribute(
         'aria-label',
-        '견적·샘플 1곳 · 이번 주 이 단계에 진입한 기업 1개사 · 멈춘 회사 1곳',
+        '견적·샘플 1곳 · 이번 주 이 단계에 진입한 기업 1곳 · 멈춘 회사 1곳',
       );
       expect(screen.getByTestId('dashboard-stage-chip-QUOTE_SAMPLE')).toHaveTextContent(
         /^견적·샘플1\+1멈춤 1$/,
@@ -1085,9 +1085,7 @@ describe('DashboardPage', () => {
         renderPage();
         const today = await screen.findByTestId('dashboard-today');
         const notice = within(today).getByTestId('dashboard-no-opinion-notice');
-        expect(notice).toHaveTextContent(
-          /^검토 의견 미입력 기업 4개사검토 의견 미입력 기업 보기 →$/,
-        );
+        expect(notice).toHaveTextContent(/^검토 의견 미입력 기업 4곳검토 의견 미입력 기업 보기 →$/);
         // 알림은 오늘 할 일 칸에만 하나 있다(전달 사항 칸에는 없다).
         expect(screen.getAllByTestId('dashboard-no-opinion-notice')).toHaveLength(1);
         // 일정 목록 · 확인할 회사 묶음 아래에 놓인다.
@@ -1120,7 +1118,7 @@ describe('DashboardPage', () => {
           dashboardTexts.workEmpty,
         );
         expect(within(today).getByTestId('dashboard-no-opinion-notice')).toHaveTextContent(
-          '검토 의견 미입력 기업 2개사',
+          '검토 의견 미입력 기업 2곳',
         );
       });
     });
@@ -1555,12 +1553,12 @@ describe('영업 홈 › 수정안 3 (#992, PM 결정 2026-11-29)', () => {
         /^멈춤 1$/,
       );
       expect(cell).toHaveAccessibleName(
-        '접촉 2곳 · 이번 주 이 단계에 진입한 기업 2개사 · 멈춘 회사 1곳',
+        '접촉 2곳 · 이번 주 이 단계에 진입한 기업 2곳 · 멈춘 회사 1곳',
       );
       // 손을 올리면 꼬리표마다 풀어 쓴 말이 보인다.
       expect(screen.getByTestId('dashboard-stage-entered-IN_CONTACT')).toHaveAttribute(
         'title',
-        '이번 주 이 단계에 진입한 기업 2개사',
+        '이번 주 이 단계에 진입한 기업 2곳',
       );
     });
 
@@ -1612,7 +1610,7 @@ describe('영업 홈 › 수정안 3 (#992, PM 결정 2026-11-29)', () => {
       renderPage();
       const hint = await screen.findByTestId('dashboard-stage-hint');
       expect(hint).toHaveTextContent(
-        /^영업 단계를 선택하면 아래 목록에 해당 단계의 기업만 표시됩니다\. · ‘\+2’는 이번 주 해당 단계에 진입한 기업이 2개사라는 뜻입니다\.$/,
+        /^영업 단계를 선택하면 아래 목록에 해당 단계의 기업만 표시됩니다\. · ‘\+2’는 이번 주 해당 단계에 진입한 기업이 2곳이라는 뜻입니다\.$/,
       );
       expect(screen.queryByTestId('dashboard-progress-stage')).not.toBeInTheDocument();
       // 묶음(제목 줄) 아래 · 표 위에 놓인다.
@@ -1628,7 +1626,7 @@ describe('영업 홈 › 수정안 3 (#992, PM 결정 2026-11-29)', () => {
       await userEvent.click(cell);
       const hint = screen.getByTestId('dashboard-stage-hint');
       expect(hint).toHaveTextContent(
-        /^영업 단계를 선택하면 아래 목록에 해당 단계의 기업만 표시됩니다\. · 지금 "접촉" 2곳을 보는 중 모든 단계 보기 · ‘\+2’는 이번 주 해당 단계에 진입한 기업이 2개사라는 뜻입니다\.$/,
+        /^영업 단계를 선택하면 아래 목록에 해당 단계의 기업만 표시됩니다\. · 지금 "접촉" 2곳을 보는 중 모든 단계 보기 · ‘\+2’는 이번 주 해당 단계에 진입한 기업이 2곳이라는 뜻입니다\.$/,
       );
       const now = within(hint).getByTestId('dashboard-progress-stage');
       expect(now).toHaveTextContent(/^지금 "접촉" 2곳을 보는 중 모든 단계 보기$/);

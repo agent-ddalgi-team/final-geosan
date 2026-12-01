@@ -225,13 +225,13 @@ describe('영업 분석 › 영업기회 · 예상 매출 카드 (#1025)', () =>
     await screen.findByTestId('deal-step-table');
     const row = stepRow('방문·샘플');
     expect(within(row).getByTestId('deal-step-held')).toHaveTextContent(
-      '성사율 산정 보류 · 표본 6개사',
+      '성사율 산정 보류 · 표본 6곳',
     );
     expect(within(row).getByTestId('deal-step-ratio')).not.toHaveTextContent('%');
     expect(within(row).getByTestId('deal-step-expected-revenue').textContent).toBe('—');
     expect(within(row).getByTestId('deal-step-expected-profit').textContent).toBe('—');
     expect(screen.getByTestId('deal-held-notice').textContent).toBe(
-      '방문·샘플 2곳(예상 매출 1.7억)은 성사율 산정 표본이 기준(10개사)에 미달해 기대 매출 산정에서 제외했습니다.',
+      '방문·샘플 2곳(예상 매출 1.7억)은 성사율 산정 표본이 기준(10곳)에 미달해 기대 매출 산정에서 제외했습니다.',
     );
   });
 
@@ -262,7 +262,7 @@ describe('영업 분석 › 영업기회 · 예상 매출 카드 (#1025)', () =>
     renderCard();
     const line = await screen.findByTestId('deal-missing');
     expect(line.textContent).toBe(
-      '예상 금액 미입력 기업 3개사 G정공(가상) · S금속(가상) · H테크(가상)',
+      '예상 금액 미입력 기업 3곳 G정공(가상) · S금속(가상) · H테크(가상)',
     );
     const links = within(line).getAllByTestId('deal-missing-link');
     expect(links.map((link) => link.getAttribute('href'))).toEqual([
@@ -282,7 +282,7 @@ describe('영업 분석 › 영업기회 · 예상 매출 카드 (#1025)', () =>
     given(dealNumbersWith({ pipeline: { ...DEAL_NUMBERS_SAMPLE.pipeline, missing } }));
     renderCard();
     const line = await screen.findByTestId('deal-missing');
-    expect(line).toHaveTextContent(`예상 금액 미입력 기업 ${MISSING_SHOWN + 3}개사`);
+    expect(line).toHaveTextContent(`예상 금액 미입력 기업 ${MISSING_SHOWN + 3}곳`);
     expect(within(line).getAllByTestId('deal-missing-link')).toHaveLength(MISSING_SHOWN);
     expect(screen.getByTestId('deal-missing-more')).toHaveTextContent('외 3곳');
   });
@@ -291,7 +291,7 @@ describe('영업 분석 › 영업기회 · 예상 매출 카드 (#1025)', () =>
     given();
     const first = renderCard();
     expect(await screen.findByTestId('deal-on-hold')).toHaveTextContent(
-      '보류 상태인 기업 1개사의 예상 매출 8,000만을 합계에서 제외했습니다.',
+      '보류 상태인 기업 1곳의 예상 매출 8,000만을 합계에서 제외했습니다.',
     );
     first.unmount();
     given(dealNumbersWith({ onHold: { companyCount: 2, filledCount: 0, revenueManwon: 0 } }));
@@ -370,10 +370,10 @@ describe('영업 분석 › 영업기회 · 예상 매출 카드 (#1025)', () =>
       .getAllByTestId('deal-method-line')
       .map((line) => line.textContent);
     expect(lines).toEqual([
-      '새 영업기회 1건 = 해당 월에 "수요 확인" 단계에 처음 진입한 기업 1개사입니다. 단순 접촉 기업은 제외합니다.',
+      '새 영업기회 1건 = 해당 월에 "수요 확인" 단계에 처음 진입한 기업 1곳입니다. 단순 접촉 기업은 제외합니다.',
       '예상 매출 · 예상 원가 · 단가 = 담당자가 기업 상세에 입력한 값입니다. 수정할 때마다 변경 날짜와 이전 값이 저장됩니다.',
       '예상 이익 = 예상 매출 − 예상 원가. 예상 원가 미입력 기업은 집계에서 제외합니다.',
-      '성사율 = 해당 단계까지 도달한 기업 중 최근 12개월 동안 성사 또는 거절이 확정된 기업의 성사 비율입니다. 표본이 10개사 미만이면 성사율 산정을 보류합니다.',
+      '성사율 = 해당 단계까지 도달한 기업 중 최근 12개월 동안 성사 또는 거절이 확정된 기업의 성사 비율입니다. 표본이 10곳 미만이면 성사율 산정을 보류합니다.',
       '기대 매출 · 기대 이익 = 예상 매출과 예상 이익에 단계별 성사율을 곱합니다.',
     ]);
   });
@@ -387,10 +387,10 @@ describe('영업 분석 › 영업기회 · 예상 매출 카드 (#1025)', () =>
     renderCard();
     const method = await screen.findByTestId('deal-method');
     expect(within(method).getAllByTestId('deal-method-line')[3]).toHaveTextContent(
-      '성사율 = 해당 단계까지 도달한 기업 중 최근 180일 동안 성사 또는 거절이 확정된 기업의 성사 비율입니다. 표본이 8개사 미만이면 성사율 산정을 보류합니다.',
+      '성사율 = 해당 단계까지 도달한 기업 중 최근 180일 동안 성사 또는 거절이 확정된 기업의 성사 비율입니다. 표본이 8곳 미만이면 성사율 산정을 보류합니다.',
     );
     expect(screen.getByTestId('deal-held-notice')).toHaveTextContent(
-      '성사율 산정 표본이 기준(8개사)에 미달해',
+      '성사율 산정 표본이 기준(8곳)에 미달해',
     );
   });
 

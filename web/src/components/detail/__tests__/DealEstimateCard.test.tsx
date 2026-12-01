@@ -220,7 +220,7 @@ describe('기업 상세 › 예상 거래 (#1025)', () => {
     const box = await screen.findByTestId('deal-estimate-stage');
     expect(box).toHaveAttribute('data-kind', 'rate');
     expect(box).toHaveTextContent(
-      '현재 영업 단계 자료·견적의 성사율 50% (결과가 확정된 기업 10개사 중 5개사 성사)',
+      '현재 영업 단계 자료·견적의 성사율 50% (결과가 확정된 기업 10곳 중 5곳 성사)',
     );
     expect(screen.getByTestId('deal-estimate-expected')).toHaveTextContent(
       /^→ 기대 매출 4,000만 · 기대 이익 800만$/,
@@ -238,7 +238,7 @@ describe('기업 상세 › 예상 거래 (#1025)', () => {
     const box = await screen.findByTestId('deal-estimate-stage');
     expect(box).toHaveAttribute('data-kind', 'held');
     expect(box).toHaveTextContent(
-      /^현재 영업 단계 자료·견적은 성사율 산정 보류 상태입니다\. 표본 6개사가 최소 기준에 미달합니다\.$/,
+      /^현재 영업 단계 자료·견적은 성사율 산정 보류 상태입니다\. 표본 6곳이 최소 기준에 미달합니다\.$/,
     );
     expect(screen.queryByTestId('deal-estimate-expected')).not.toBeInTheDocument();
   });

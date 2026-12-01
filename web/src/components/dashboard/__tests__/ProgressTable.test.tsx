@@ -277,7 +277,7 @@ describe('#1011 표는 5줄 높이로 보이고 나머지 줄은 표 안에서 �
     expect(box().style.overflowX).toBe('auto');
     expect(within(box()).getByRole('table').style.minWidth).toBe('560px');
     expect(screen.getByTestId('dashboard-progress-scroll-hint')).toHaveTextContent(
-      /^아래로 스크롤하면 나머지 3개사를 확인할 수 있습니다\.$/,
+      /^아래로 스크롤하면 나머지 3곳을 확인할 수 있습니다\.$/,
     );
     // 표 아래 안내는 표 상자 다음에 온다.
     expect(
@@ -297,7 +297,7 @@ describe('#1011 표는 5줄 높이로 보이고 나머지 줄은 표 안에서 �
     expect(screen.queryByRole('button', { name: '접기' })).not.toBeInTheDocument();
     expect(box().style.maxHeight).toBe(`${HEAD + SHOWN * LINE}px`);
     expect(screen.getByTestId('dashboard-progress-scroll-hint')).toHaveTextContent(
-      /^아래로 스크롤하면 나머지 6개사를 확인할 수 있습니다\.$/,
+      /^아래로 스크롤하면 나머지 6곳을 확인할 수 있습니다\.$/,
     );
   });
 
@@ -347,7 +347,7 @@ describe('#1011 표는 5줄 높이로 보이고 나머지 줄은 표 안에서 �
     for (const head of heads) {
       expect(head).toHaveStyle({ position: 'sticky', top: '0px', background: colors.bgContainer });
     }
-    expect(screen.getByTestId('dashboard-progress-scroll-hint')).toHaveTextContent('나머지 1개사');
+    expect(screen.getByTestId('dashboard-progress-scroll-hint')).toHaveTextContent('나머지 1곳');
   });
 
   it('Given 7곳 가운데 내 담당 1곳 When [내 담당]으로 걸러 봄 Then 높이 묶음과 안내가 풀리고, [전체]로 돌아오면 다시 묶인다', async () => {
@@ -361,7 +361,7 @@ describe('#1011 표는 5줄 높이로 보이고 나머지 줄은 표 안에서 �
     expect(screen.queryByTestId('dashboard-progress-scroll-hint')).not.toBeInTheDocument();
     await userEvent.click(screen.getByTestId('dashboard-progress-filter-all'));
     expect(box().style.maxHeight).toBe(`${HEAD + SHOWN * LINE}px`);
-    expect(screen.getByTestId('dashboard-progress-scroll-hint')).toHaveTextContent('나머지 2개사');
+    expect(screen.getByTestId('dashboard-progress-scroll-hint')).toHaveTextContent('나머지 2곳');
   });
 
   it('Given 걸러 본 뒤에도 5곳을 넘음 When [오래 연락 없는 회사]만 봄 Then 그 줄들로 다시 재고 안내의 곳 수도 그 목록 기준이다', async () => {
@@ -372,10 +372,10 @@ describe('#1011 표는 5줄 높이로 보이고 나머지 줄은 표 안에서 �
     renderTable({ companies: many(9, stalled) });
     // 전체: 멈춘 회사 6곳이 위로 → 앞 5줄 모두 46.
     expect(box().style.maxHeight).toBe(`${HEAD + SHOWN * STALLED_LINE}px`);
-    expect(screen.getByTestId('dashboard-progress-scroll-hint')).toHaveTextContent('나머지 4개사');
+    expect(screen.getByTestId('dashboard-progress-scroll-hint')).toHaveTextContent('나머지 4곳');
     await userEvent.click(screen.getByTestId('dashboard-progress-filter-stalled'));
     expect(screen.getAllByTestId('dashboard-progress-row')).toHaveLength(6);
-    expect(screen.getByTestId('dashboard-progress-scroll-hint')).toHaveTextContent('나머지 1개사');
+    expect(screen.getByTestId('dashboard-progress-scroll-hint')).toHaveTextContent('나머지 1곳');
   });
 
   it('Given 5번째 줄 When 일정 잡기 칸을 폄 Then 다시 재서 상자가 그만큼 커지고(칸이 잘리지 않는다) 닫으면 줄어든다', async () => {
@@ -462,7 +462,7 @@ describe('#1011 표는 5줄 높이로 보이고 나머지 줄은 표 안에서 �
     expect(box().style.overflowY).toBe('auto');
     expect(box().style.overflowX).toBe('auto');
     expect(screen.getByTestId('dashboard-progress-scroll-hint')).toHaveTextContent(
-      /^아래로 스크롤하면 나머지 3개사를 확인할 수 있습니다\.$/,
+      /^아래로 스크롤하면 나머지 3곳을 확인할 수 있습니다\.$/,
     );
     // 열이 하나 늘어난 만큼 표 최소 폭을 넓힌다(다음 일정 칸 자리를 그대로 두려고). 더 좁으면 표 안에서 옆으로 넘겨 본다.
     expect(within(box()).getByRole('table').style.minWidth).toBe(
@@ -601,7 +601,7 @@ describe('#983 → #992 제목 옆 작은 단계 칸 자리', () => {
     );
     const hint = screen.getByTestId('dashboard-stage-hint');
     expect(hint).toHaveTextContent(
-      /^영업 단계를 선택하면 아래 목록에 해당 단계의 기업만 표시됩니다\. · ‘\+2’는 이번 주 해당 단계에 진입한 기업이 2개사라는 뜻입니다\.$/,
+      /^영업 단계를 선택하면 아래 목록에 해당 단계의 기업만 표시됩니다\. · ‘\+2’는 이번 주 해당 단계에 진입한 기업이 2곳이라는 뜻입니다\.$/,
     );
     const head = screen.getByTestId('dashboard-progress-head');
     expect(head.nextElementSibling).toBe(hint);
@@ -630,7 +630,7 @@ describe('#983 → #992 제목 옆 작은 단계 칸 자리', () => {
       </MemoryRouter>,
     );
     expect(screen.getByTestId('dashboard-stage-hint')).toHaveTextContent(
-      /^영업 단계를 선택하면 아래 목록에 해당 단계의 기업만 표시됩니다\. · 지금 "접촉" 2곳을 보는 중 모든 단계 보기 · ‘\+2’는 이번 주 해당 단계에 진입한 기업이 2개사라는 뜻입니다\.$/,
+      /^영업 단계를 선택하면 아래 목록에 해당 단계의 기업만 표시됩니다\. · 지금 "접촉" 2곳을 보는 중 모든 단계 보기 · ‘\+2’는 이번 주 해당 단계에 진입한 기업이 2곳이라는 뜻입니다\.$/,
     );
     expect(screen.getByTestId('dashboard-progress-stage')).toHaveTextContent(
       /^지금 "접촉" 2곳을 보는 중 모든 단계 보기$/,

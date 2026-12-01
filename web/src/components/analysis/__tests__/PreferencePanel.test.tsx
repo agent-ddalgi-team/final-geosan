@@ -110,10 +110,10 @@ it('관리자에게는 제안과 숫자·[승인]이 보이고, 누르면 그 �
   renderPanel();
   const row = await screen.findByTestId('preference-suggestion');
   expect(row).toHaveTextContent('아연도금 × 자동차 부품');
-  expect(row).toHaveTextContent('대상 기업 14개사 중 선택 9개사 · 제외 대상 1개사는 집계에서 제외');
+  expect(row).toHaveTextContent('대상 기업 14곳 중 선택 9곳 · 제외 대상 1곳은 집계에서 제외');
   expect(row).toHaveTextContent('성사 2/4 · 다른 곳 1/5');
   expect(
-    screen.getByText(/최근 180일간 관심 기업으로 등록하거나 접촉한 기업 14개사/),
+    screen.getByText(/최근 180일간 관심 기업으로 등록하거나 접촉한 기업 14곳/),
   ).toBeInTheDocument();
   expect(screen.getByText(/승인은 90일 후 자동으로 해제됩니다/)).toBeInTheDocument();
   expect(screen.getByTestId('preference-active')).toHaveTextContent(
@@ -174,6 +174,6 @@ it('고른 회사가 기준보다 적으면 몇 곳 더 필요한지 알린다',
   );
   renderPanel();
   expect(await screen.findByTestId('preference-none')).toHaveTextContent(
-    '선택한 기업 6개사 · 대상 기업이 10개사 이상이면 검토합니다.',
+    '선택한 기업 6곳 · 대상 기업이 10곳 이상이면 검토합니다.',
   );
 });

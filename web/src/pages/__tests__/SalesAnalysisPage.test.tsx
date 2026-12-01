@@ -521,7 +521,7 @@ describe('영업 분석 화면 (#608)', () => {
     installFetch({ ...ANALYSIS, basis: { ...ANALYSIS.basis, olderClosedExcluded: 2 } });
     renderPage();
     expect(await screen.findByTestId('analysis-basis')).toHaveTextContent(
-      '집계 기간 이전에 성사·거절된 기업 2개사는 표에서 제외했습니다.',
+      '집계 기간 이전에 성사·거절된 기업 2곳은 표에서 제외했습니다.',
     );
   });
 

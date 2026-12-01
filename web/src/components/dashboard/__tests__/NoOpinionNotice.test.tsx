@@ -13,7 +13,7 @@ const renderNotice = (count: number | undefined) =>
 it('Given 의견 전인 관심 기업 3곳 When 영업 홈 Then 곳 수와 [고르러 가기] 링크가 보이고 링크는 관심 기업의 "의견 전" 보기(같은 기준 filter=NO_OPINION)로 간다', () => {
   renderNotice(3);
   expect(screen.getByTestId('dashboard-no-opinion-notice')).toHaveTextContent(
-    '검토 의견 미입력 기업 3개사',
+    '검토 의견 미입력 기업 3곳',
   );
   expect(screen.getByTestId('dashboard-no-opinion-link')).toHaveAttribute(
     'href',

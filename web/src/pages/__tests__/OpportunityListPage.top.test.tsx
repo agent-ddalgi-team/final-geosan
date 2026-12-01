@@ -101,7 +101,7 @@ describe('거래처 후보 › 맨 위 "먼저 볼 후보" (#1027)', () => {
     const listCard = await screen.findByTestId('opportunity-card');
 
     expect(within(top).getByRole('heading', { level: 2 })).toHaveTextContent('우선 검토 후보');
-    expect(top).toHaveTextContent('추천 순위 상위 3개사');
+    expect(top).toHaveTextContent('추천 순위 상위 3곳');
     const cards = within(top).getAllByTestId('list-top-card');
     expect(cards.map((el) => within(el).getByTestId('list-top-number').textContent)).toEqual([
       '01',
@@ -329,7 +329,7 @@ describe('거래처 후보 › 맨 위 "먼저 볼 후보" (#1027)', () => {
       );
       // 다시 읽은 답이 아직 안 왔는데도 K산업은 없다. 번호는 01 · 02로 당겨진다.
       expect(topNames()).toEqual(['V기공(가상)', 'AD산업(가상)']);
-      expect(screen.getByTestId('list-top')).toHaveTextContent('추천 순위 상위 2개사');
+      expect(screen.getByTestId('list-top')).toHaveTextContent('추천 순위 상위 2곳');
       expect(topCalls()[1][3]).toEqual({ sort: 'contact', hideBookmarked: 'true' });
 
       answer(reply([TOP_THREE[1], TOP_THREE[2], NEXT]));

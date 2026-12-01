@@ -231,7 +231,7 @@ export const frame = {
     list: (n: number) => `새 후보 ${n}곳`,
     bookmarks: (n: number) => `새 소식 ${n}곳`,
     /** (#987) 관심 기업 옆 주황 꼬리표의 뜻(손을 올리면 보임, 화면 낭독). */
-    bookmarksNoOpinion: (n: number) => `검토 의견 미입력 기업 ${n}개사`,
+    bookmarksNoOpinion: (n: number) => `검토 의견 미입력 기업 ${n}곳`,
   },
   /** (#987) 왼쪽 메뉴 "관심 기업" 옆 주황 꼬리표의 글. 예: "의견 전 3" */
   menuNoOpinion: (n: number) => `검토 의견 미입력 ${n > 99 ? '99+' : n}`,
@@ -418,7 +418,7 @@ export const dashboardTexts = {
   prepDetail: '상세',
   prepHq: '거산',
   /** "같이 들를 곳 2곳" */
-  prepNearby: (n: number) => `인근 관심 기업 ${n}개사`,
+  prepNearby: (n: number) => `인근 관심 기업 ${n}곳`,
   /** 거리 화살표 위 글자. "8.2km" */
   prepKm: (km: number) => `${km.toFixed(1)}km`,
   moreTitle: '더 보기 · 관심 기업 건수 · 최근 내 기록',
@@ -430,7 +430,7 @@ export const dashboardTexts = {
   stageChipsHint: '영업 단계를 선택하면 아래 표에 해당 단계의 기업만 표시됩니다.',
   workTitle: '오늘 할 일',
   /** (#981) 오늘 할 일 칸 아래 알림. 예: "관심에 담고 의견을 안 고른 회사 3곳" */
-  noOpinionNotice: (count: number) => `검토 의견 미입력 기업 ${count}개사`,
+  noOpinionNotice: (count: number) => `검토 의견 미입력 기업 ${count}곳`,
   noOpinionLink: '검토 의견 미입력 기업 보기',
   workEmpty: '지난 일정도 오늘 일정도 없습니다',
   handoffTitle: '전달 사항',
@@ -466,7 +466,7 @@ export const dashboardTexts = {
    * [영업 홈 › 진행 중인 회사 › 표 아래 작은 안내] (#1011, PM 결정 2026-11-29) 표는 5줄 높이이고 나머지는 표 안에서 넘겨 본다.
    * 줄이 5곳을 넘을 때만. n = 아래에 더 있는 곳 수. "아래로 넘기면 나머지 3곳이 보입니다"
    */
-  tableScrollHint: (n: number) => `아래로 스크롤하면 나머지 ${n}개사를 확인할 수 있습니다.`,
+  tableScrollHint: (n: number) => `아래로 스크롤하면 나머지 ${n}곳을 확인할 수 있습니다.`,
   /** 넘겨 보는 표 상자의 이름(화면 낭독 · 키보드로 넘길 때). */
   tableScrollLabel: '진행 중인 회사 목록, 아래로 넘겨 더 보기',
   // #925: 방문 목록은 오늘 할 일 아래, 지도 칸은 지도 | 같이 들를 곳만.
@@ -497,7 +497,7 @@ export const dashboardTexts = {
    */
   stageCardEntered: (n: number) => `+${n}`,
   /** 화면 낭독기·손 올림 글. "이번 주에 이 단계로 들어온 회사 1곳" */
-  stageCardEnteredHint: (n: number) => `이번 주 이 단계에 진입한 기업 ${n}개사`,
+  stageCardEnteredHint: (n: number) => `이번 주 이 단계에 진입한 기업 ${n}곳`,
   /** [영업 홈 › 오늘 할 일 제목 옆] "3건" = 지난 일정 + 오늘 일정. */
   workCount: (n: number) => `${n}건`,
   /** [영업 홈 › 이번 주 방문·연락 제목 옆] "오늘부터 7일 · 3곳" */
@@ -512,7 +512,7 @@ export const dashboardTexts = {
   /** [영업 홈 › 진행 중인 회사 › 영업 단계 칸 아래 설명 줄 앞] (#992) */
   stageCellHint: '영업 단계를 선택하면 아래 목록에 해당 단계의 기업만 표시됩니다.',
   /** [영업 홈 › 진행 중인 회사 › 영업 단계 칸 아래 설명 줄 끝] (#992) "+n" 꼬리표가 하나라도 보일 때만. "+2"는 보기로 든 숫자다. */
-  stageHintEntered: '‘+2’는 이번 주 해당 단계에 진입한 기업이 2개사라는 뜻입니다.',
+  stageHintEntered: '‘+2’는 이번 주 해당 단계에 진입한 기업이 2곳이라는 뜻입니다.',
   /** [영업 홈 › 진행 중인 회사 표 › 다음 일정 칸] 일정이 없으면 [일정 잡기], 있으면 [바꾸기]. */
   tableScheduleNew: '일정 등록',
   tableScheduleChange: '수정',
@@ -902,14 +902,13 @@ export const dealEstimateTexts = {
   /** 단계 상자. 예: "지금 단계 자료·견적의 성사율 50% (지난 기록 10곳 가운데 5곳 성사)" */
   stageLead: '현재 영업 단계',
   stageRateJoin: '의 성사율',
-  stageSample: (closed: number, won: number) =>
-    `(결과가 확정된 기업 ${closed}개사 중 ${won}개사 성사)`,
+  stageSample: (closed: number, won: number) => `(결과가 확정된 기업 ${closed}곳 중 ${won}곳 성사)`,
   expectedRevenue: '기대 매출',
   expectedProfit: '기대 이익',
   /** 표본이 적어 성사율을 내지 않을 때. 단계 이름 다섯 개가 모두 받침으로 끝나 "은"을 쓴다. */
   stageHeld: (closed: number) =>
     closed > 0
-      ? `은 성사율 산정 보류 상태입니다. 표본 ${closed}개사가 최소 기준에 미달합니다.`
+      ? `은 성사율 산정 보류 상태입니다. 표본 ${closed}곳이 최소 기준에 미달합니다.`
       : '은 성사·거절 기록이 없어 성사율 산정을 보류합니다.',
   notContacted: '아직 접촉 전이라 영업 분석 합계에는 들어가지 않습니다',
   wonCompany: '이 금액은 영업 분석의 성사 기업 항목에 표시됩니다.',
@@ -1235,7 +1234,7 @@ export const bookmarkList = {
    * (#981) 관심 기업 화면 맨 위 띠. 예: "의견을 아직 안 고른 관심 기업 3곳".
    * 세는 기준은 영업 홈 "의견 전" 칸과 같다(관심 + 의견 없음 + 영업 단계 전).
    */
-  noOpinionStrip: (count: number) => `검토 의견 미입력 관심 기업 ${count}개사`,
+  noOpinionStrip: (count: number) => `검토 의견 미입력 관심 기업 ${count}곳`,
   noOpinionShowOnly: '검토 의견 미입력 기업만 보기',
   /** 관심 기업 보기인데 관심으로 고른 회사가 하나도 없을 때. */
   empty: '등록된 관심 기업이 없습니다. 기업 카드에서 [관심]을 선택해 등록할 수 있습니다.',
@@ -1253,7 +1252,7 @@ export const bookmarkList = {
    * 예: "관심 기업으로 옮긴 18곳은 이 목록에서 빠져 있습니다. 위의 [관심 기업도 함께 보기]를 켜면 함께 보입니다."
    */
   emptyAllBookmarked: (count: number) =>
-    `관심 기업으로 등록한 ${count}개사는 이 목록에서 제외됩니다. [관심 기업도 함께 보기]를 선택하면 포함됩니다.`,
+    `관심 기업으로 등록한 ${count}곳은 이 목록에서 제외됩니다. [관심 기업도 함께 보기]를 선택하면 포함됩니다.`,
   /** (#981) 옮긴 뒤 의견 고르기까지 이어지게 알린다. 링크는 관심 기업 화면의 "의견 전" 보기로 간다. */
   moved: '관심 기업으로 등록했습니다. 검토 의견을 선택해 주세요.',
   movedLink: '관심 기업 검토 의견 입력',
@@ -1274,7 +1273,7 @@ export const excludedList = {
 export const listTop = {
   title: '우선 검토 후보',
   /** 제목 옆 풀이. "거래처 후보 추천 순 맨 위 3곳" */
-  hint: (n: number) => `추천 순위 상위 ${n}개사`,
+  hint: (n: number) => `추천 순위 상위 ${n}곳`,
   /** 카드 번호. "01" */
   number: (n: number) => String(n).padStart(2, '0'),
 } as const;
@@ -1481,7 +1480,7 @@ export const candidateSearch = {
   addedWithCost: (n: number, actualUsd: number) =>
     `${n.toLocaleString('ko-KR')}곳을 더했습니다 · 실제 ${usdText(actualUsd)}`,
   previewAdd: (n: number) =>
-    `발굴을 시작하면 최대 ${n.toLocaleString('ko-KR')}개사가 영업 후보로 등록됩니다.`,
+    `발굴을 시작하면 최대 ${n.toLocaleString('ko-KR')}곳이 영업 후보로 등록됩니다.`,
   previewNothingToAdd: '추가 등록할 공장이 없습니다.',
   previewFree: '검색 조건을 변경해도 비용이 발생하지 않습니다.',
   previewLoading: '조건에 맞는 공장 수를 집계하는 중입니다.',
@@ -2424,7 +2423,7 @@ export const salesAnalysisTexts = {
       .filter(Boolean)
       .join(' · '),
   olderExcluded: (count: number) =>
-    `집계 기간 이전에 성사·거절된 기업 ${count}개사는 표에서 제외했습니다.`,
+    `집계 기간 이전에 성사·거절된 기업 ${count}곳은 표에서 제외했습니다.`,
   countRule: (minSample: number) =>
     `표본이 ${minSample}건보다 적은 줄은 비율 없이 건수와 "표본 n건"만 보입니다. 한 회사가 공정·산업군이 여러 개면 각각 셉니다.`,
   /** #652부터: 확정된 공정·산업군만 센다. 확인 전 회사는 "확인 전" 한 줄에 모인다. */
@@ -2698,7 +2697,7 @@ export const analysisCharts = {
   periodRule:
     '기간 안의 접촉만 세고, 큰 단계는 기간 끝 날 기준입니다. 기간 전에 이미 성사·거절로 끝난 회사는 빠집니다.',
   olderExcludedPeriod: (count: number) =>
-    `집계 기간 이전에 성사·거절된 기업 ${count}개사는 제외했습니다.`,
+    `집계 기간 이전에 성사·거절된 기업 ${count}곳은 제외했습니다.`,
   /** 숫자 칸 */
   kpiContacted: '접촉한 회사',
   kpiInProgress: '진행 중',
@@ -2753,7 +2752,7 @@ export const analysisCharts = {
   funnelPass: (percent: number) => `${percent}% 넘어감`,
   funnelSmall: '표본 적음',
   /** "여기서 멈춤 4곳 · 거절 2(가격 1 · 납기 1) · 보류 1 · 진행 중 1" */
-  funnelStopped: (count: number) => `이 단계에서 진행이 멈춘 기업 ${count}개사`,
+  funnelStopped: (count: number) => `이 단계에서 진행이 멈춘 기업 ${count}곳`,
   funnelLost: (count: number, reasons: string) =>
     reasons ? `거절 ${count}(${reasons})` : `거절 ${count}`,
   funnelHold: (count: number) => `보류 ${count}`,
@@ -4006,12 +4005,12 @@ export const scoreChangeLabels = {
 export const preferenceLabels = {
   title: '담당자 선호 제안',
   intro: (days: number, picked: number) =>
-    `최근 ${days}일간 관심 기업으로 등록하거나 접촉한 기업 ${picked}개사에서 가장 자주 나타난 조건입니다. 승인하면 거래처 후보의 근거 확인 기업 내에서 표시 순위가 올라갑니다. 평가 점수는 유지됩니다.`,
+    `최근 ${days}일간 관심 기업으로 등록하거나 접촉한 기업 ${picked}곳에서 가장 자주 나타난 조건입니다. 승인하면 거래처 후보의 근거 확인 기업 내에서 표시 순위가 올라갑니다. 평가 점수는 유지됩니다.`,
   safeguards: (days: number) =>
     `다른 후보보다 성사율이 낮지 않은 조건만 제안합니다. 승인은 ${days}일 후 자동으로 해제됩니다. 상위 후보 중 한 자리는 우선 조건에 해당하지 않는 기업에 배정합니다.`,
   none: (picked: number, min: number, minClosed: number) =>
     picked < min
-      ? `아직 제안이 없습니다. 선택한 기업 ${picked}개사 · 대상 기업이 ${min}개사 이상이면 검토합니다.`
+      ? `아직 제안이 없습니다. 선택한 기업 ${picked}곳 · 대상 기업이 ${min}곳 이상이면 검토합니다.`
       : `아직 제안이 없습니다. 절반 넘게 몰린 조합이 없거나, 그 조합 안·밖의 성사·거절이 아직 각 ${minClosed}곳이 안 되거나, 성사율이 다른 곳보다 낮습니다.`,
   combo: (combo: {
     kind: 'PROCESS_INDUSTRY' | 'DISTANCE';
@@ -4023,7 +4022,7 @@ export const preferenceLabels = {
       ? `거산에서 ${combo.distanceKm ?? '--'}km 안`
       : `${combo.processName ?? '--'} × ${combo.industry ?? '--'}`,
   share: (picked: number, total: number, excluded: number) =>
-    `대상 기업 ${total}개사 중 선택 ${picked}개사${excluded > 0 ? ` · 제외 대상 ${excluded}개사는 집계에서 제외` : ''}`,
+    `대상 기업 ${total}곳 중 선택 ${picked}곳${excluded > 0 ? ` · 제외 대상 ${excluded}곳은 집계에서 제외` : ''}`,
   rate: (won: number, closed: number, otherWon: number, otherClosed: number) =>
     `성사 ${won}/${closed} · 다른 곳 ${otherWon}/${otherClosed}`,
   approve: '승인',
@@ -4228,21 +4227,21 @@ export const dealNumbersTexts = {
   /** 성사율 옆 작은 글: "10곳 중 5" */
   ratioBasis: (closed: number, won: number) => `${closed}곳 중 ${won}`,
   /** 표본이 적어 성사율을 내지 않을 때의 꼬리표: "판단 보류 · 표본 6곳" */
-  ratioHeld: (closed: number) => `성사율 산정 보류 · 표본 ${closed}개사`,
+  ratioHeld: (closed: number) => `성사율 산정 보류 · 표본 ${closed}곳`,
   /** 판단 보류 안내의 단계 조각: "방문·샘플 2곳" */
   heldPart: (stepName: string, count: number) => `${stepName} ${count}곳`,
   /** 표본이 최소 기준에 미달하여 성사율을 산정하지 않은 단계와 예상 매출. */
   heldNotice: (parts: string, revenue: string, minSample: number) =>
-    `${parts}(예상 매출 ${revenue})은 성사율 산정 표본이 기준(${minSample}개사)에 미달해 기대 매출 산정에서 제외했습니다.`,
+    `${parts}(예상 매출 ${revenue})은 성사율 산정 표본이 기준(${minSample}곳)에 미달해 기대 매출 산정에서 제외했습니다.`,
   /** "금액을 안 적은 진행 중 회사 3곳:" */
-  missingLead: (count: number) => `예상 금액 미입력 기업 ${count}개사`,
+  missingLead: (count: number) => `예상 금액 미입력 기업 ${count}곳`,
   /** 이름을 다 보이지 못할 때: "외 4곳" */
   missingMore: (count: number) => `외 ${count}곳`,
   /** 회사 이름 링크를 읽어 주는 말: "G정공 기업 상세에서 예상 금액 적기" */
   missingLinkLabel: (name: string) => `${name} 기업 상세에서 예상 금액 적기`,
   /** "보류 2곳의 예상 매출 8,000만은 합계에 넣지 않았습니다" */
   onHoldNote: (count: number, revenue: string) =>
-    `보류 상태인 기업 ${count}개사의 예상 매출 ${revenue}을 합계에서 제외했습니다.`,
+    `보류 상태인 기업 ${count}곳의 예상 매출 ${revenue}을 합계에서 제외했습니다.`,
 
   // ── [영업 분석 › 영업기회 · 예상 매출 › 오른쪽: 달마다 새 영업기회 · 성사한 곳]
   monthlyTitle: '새 영업기회',
@@ -4260,7 +4259,7 @@ export const dealNumbersTexts = {
   methodWindow: (days: number) => (days === 365 ? '최근 12개월' : `최근 ${days}일`),
   methodNewTerm: '새 영업기회 1건',
   methodNew: (stepName: string) =>
-    `해당 월에 "${stepName}" 단계에 처음 진입한 기업 1개사입니다. 단순 접촉 기업은 제외합니다.`,
+    `해당 월에 "${stepName}" 단계에 처음 진입한 기업 1곳입니다. 단순 접촉 기업은 제외합니다.`,
   methodAmountTerm: '예상 매출 · 예상 원가 · 단가',
   methodAmount:
     '담당자가 기업 상세에 입력한 값입니다. 수정할 때마다 변경 날짜와 이전 값이 저장됩니다.',
@@ -4268,7 +4267,7 @@ export const dealNumbersTexts = {
   methodProfit: '예상 매출 − 예상 원가. 예상 원가 미입력 기업은 집계에서 제외합니다.',
   methodRatioTerm: '성사율',
   methodRatio: (window: string, minSample: number) =>
-    `해당 단계까지 도달한 기업 중 ${window} 동안 성사 또는 거절이 확정된 기업의 성사 비율입니다. 표본이 ${minSample}개사 미만이면 성사율 산정을 보류합니다.`,
+    `해당 단계까지 도달한 기업 중 ${window} 동안 성사 또는 거절이 확정된 기업의 성사 비율입니다. 표본이 ${minSample}곳 미만이면 성사율 산정을 보류합니다.`,
   methodExpectedTerm: '기대 매출 · 기대 이익',
   methodExpected: '예상 매출과 예상 이익에 단계별 성사율을 곱합니다.',
 
@@ -4284,7 +4283,7 @@ export const dealNumbersTexts = {
   homeExpectedRevenue: '기대 매출',
   homeExpectedRevenueSub: '예상 매출 × 단계별 성사율',
   /** 성사율을 못 낸 단계의 회사가 있을 때: "판단 보류 2곳은 빼고" */
-  homeExpectedHeldSub: (count: number) => `성사율 산정 보류 ${count}개사 제외`,
+  homeExpectedHeldSub: (count: number) => `성사율 산정 보류 ${count}곳 제외`,
   homeExpectedProfit: '기대 이익',
   homeExpectedProfitSub: '(매출 − 원가) × 성사율',
   homeLink: '영업 분석에서 자세히 →',

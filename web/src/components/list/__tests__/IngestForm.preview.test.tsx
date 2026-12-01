@@ -104,7 +104,7 @@ describe('IngestForm 맞는 공장 수 줄 (#549)', () => {
     );
     expect(screen.getByTestId('ingest-preview-counts')).not.toHaveTextContent('AI 판단 전');
     expect(screen.getByTestId('ingest-preview-add')).toHaveTextContent(
-      '발굴을 시작하면 최대 50개사가 영업 후보로 등록됩니다. · 예상 약 $2.00 · 이번 달 AI 사용 $3.20 / $20.00 · 검색 조건을 변경해도 비용이 발생하지 않습니다.',
+      '발굴을 시작하면 최대 50곳이 영업 후보로 등록됩니다. · 예상 약 $2.00 · 이번 달 AI 사용 $3.20 / $20.00 · 검색 조건을 변경해도 비용이 발생하지 않습니다.',
     );
     expect(mockedPreview).toHaveBeenLastCalledWith(
       { processCodes: ['ZINC_PLATING'], regions: ['대전'] },

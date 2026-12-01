@@ -107,7 +107,7 @@ describe('영업 홈 › 영업 실적 숫자 네 칸과 표의 예상 연 매�
       '진행 중 예상 매출6.5억12곳 가운데 9곳이 적음',
     );
     expect(within(tiles).getByTestId('deal-tile-home-expected-revenue')).toHaveTextContent(
-      '기대 매출1.9억성사율 산정 보류 2개사 제외',
+      '기대 매출1.9억성사율 산정 보류 2곳 제외',
     );
     expect(within(tiles).getByTestId('deal-tile-home-expected-profit')).toHaveTextContent(
       '기대 이익3,646만(매출 − 원가) × 성사율',
