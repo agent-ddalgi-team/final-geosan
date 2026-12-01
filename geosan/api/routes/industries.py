@@ -49,9 +49,9 @@ def _check(industries: list[str], allowed: list[str]) -> None:
         if name not in allowed
     ]
     if unknown:
-        raise InputError("산업군 목록에 없는 값입니다. 화면을 새로 고쳐 주세요.", fields=unknown)
+        raise InputError("산업군 목록에 없는 값입니다. 화면을 새로고침해 주세요.", fields=unknown)
     repeated = [
-        FieldError(path=f"industries[{index}]", message="이미 고른 산업군입니다.")
+        FieldError(path=f"industries[{index}]", message="이미 선택한 산업군입니다.")
         for index, name in enumerate(industries)
         if name in industries[:index]
     ]

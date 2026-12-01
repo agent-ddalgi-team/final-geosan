@@ -86,7 +86,7 @@ describe('상세 › 한눈에 › 소재 [고치기] (#958)', () => {
     renderFix({ current: null, hasProcess: false });
     await user.click(screen.getByTestId('material-edit-button'));
     expect(screen.getByTestId('material-need-process')).toHaveTextContent(
-      '공정을 먼저 골라 주세요',
+      '공정을 먼저 선택해 주세요.',
     );
     expect(screen.queryByRole('radio')).not.toBeInTheDocument();
     await user.click(screen.getByTestId('material-cancel-button'));

@@ -30,12 +30,13 @@ from geosan.evidence.sales_record_gate import (
     scrub_sales_record,
 )
 from geosan.evidence.transfer import SearchTicket, configuration_error, finish_search
+from geosan.evidence.writing_style import SALES_WRITING_STYLE
 
 TIMEOUT_SECONDS = 60  # C9 LLMAdapter 전체 호출 한도
 
 
 def _failed(message: str) -> AppError:
-    return AppError(message, "잠시 뒤 다시 물어봐 주세요.", status=503, kind="LLM_FAILED")
+    return AppError(message, "잠시 후 다시 질문해 주세요.", status=503, kind="LLM_FAILED")
 
 
 class MemoProposal(FileModel):
@@ -356,6 +357,7 @@ def _send(
     ticket = reserve_sales_records(opp_id, texts, bool(key), None, requested_by, record_kind)
     mark_sales_record_companies(also_opp_ids, ticket, requested_by, None)
     payload = {"model": ticket.llm.model, "store": False, "input": input_value, **options}
+    payload["instructions"] = f"{payload['instructions']}\n\n{SALES_WRITING_STYLE}"
     try:
         response = _post(payload, key, deadline)
     except _HttpError as exc:

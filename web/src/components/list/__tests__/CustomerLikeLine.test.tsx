@@ -65,11 +65,11 @@ test('켜졌으면 공정·산업·지역을 고객 수와 함께 보이고 [적
   expect(items).toHaveTextContent(
     '아연도금 4곳 · 아노다이징 1곳 · 자동차 부품 3곳 · 주로 충남·천안시',
   );
-  expect(screen.getByText('기존 고객과 닮은 조건(기존 고객 7곳 기준)')).toBeInTheDocument();
+  expect(screen.getByText('기존 고객과 유사한 조건(기존 고객 7곳 기준)')).toBeInTheDocument();
   expect(screen.getByTestId('customer-like-virtual')).toHaveTextContent('가상·거산 실제 사양 아님');
   await userEvent.click(screen.getByTestId('customer-like-apply'));
   expect(onApply).toHaveBeenCalledWith(['ZINC_PLATING', 'ANODIZING'], ['자동차 부품']);
-  expect(screen.getByRole('status')).toHaveTextContent('[발굴 시작]을 눌러야');
+  expect(screen.getByRole('status')).toHaveTextContent('[발굴 시작]을 선택해 주세요.');
 });
 
 test.each([

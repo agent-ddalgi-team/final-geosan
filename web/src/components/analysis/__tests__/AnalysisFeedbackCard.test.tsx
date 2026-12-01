@@ -94,7 +94,7 @@ it('저장본의 결과는 먼저 보이고 근거와 판단 보류는 기본으
   await userEvent.click(within(support).getByText('분석 근거 및 판단 보류'));
   expect(support).toHaveAttribute('open');
   expect(within(support).getAllByTestId('feedback-evidence')[0]).toHaveTextContent(
-    '근거: 자료·견적: 3곳',
+    '자료·견적: 3곳',
   );
   expect(within(support).getAllByTestId('feedback-evidence')[0]).toBeVisible();
   // 실패 구역이 성공 구역보다 앞에 있다.
@@ -140,7 +140,9 @@ it('[AI 분석 요청 유료]를 누르면 받아서 보인다', async () => {
 it('스위치가 꺼져 있으면 단추가 잠기고 안내가 보인다', async () => {
   vi.mocked(getSalesFeedback).mockResolvedValueOnce(stateOf({ switchOn: false }));
   renderCard();
-  expect(await screen.findByTestId('feedback-switch-off')).toHaveTextContent('설정이 꺼져');
+  expect(await screen.findByTestId('feedback-switch-off')).toHaveTextContent(
+    '영업 기록의 AI 전송 설정이 비활성화되어 있습니다.',
+  );
   expect(screen.getByTestId('feedback-request')).toBeDisabled();
 });
 

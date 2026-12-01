@@ -139,19 +139,19 @@ def _item_error(
     """결정 하나의 (틀린 칸, 이유). 맞으면 None."""
     question = questions.question(item.question_id)
     if question is None:
-        return "questionId", "질문 목록에 없는 질문입니다. 화면을 새로 고쳐 주세요."
+        return "questionId", "질문 목록에 없는 질문입니다. 화면을 새로고침해 주세요."
     if not is_learnable(question):
         return "questionId", "기업 정보에 올릴 수 있는 질문이 아닙니다."
     if item.question_id in seen:
         return "questionId", "같은 질문이 두 번 있습니다."
     if question.option(item.answer_id) is None:
-        return "answerId", "질문 목록에 없는 보기입니다. 화면을 새로 고쳐 주세요."
+        return "answerId", "질문 목록에 없는 선택 항목입니다. 화면을 새로고침해 주세요."
     if item.corrected_answer_id is None:
         return None
     if item.decision != LearnedFactDecision.SHOWN:
         return "correctedAnswerId", "고친 값은 올릴 때만 함께 저장할 수 있습니다."
     if question.option(item.corrected_answer_id) is None:
-        return "correctedAnswerId", "그 질문에 없는 보기입니다. 화면을 새로 고쳐 주세요."
+        return "correctedAnswerId", "해당 질문에 없는 선택 항목입니다. 화면을 새로고침해 주세요."
     if item.corrected_answer_id == item.answer_id:
         return "correctedAnswerId", "들은 답과 같은 보기입니다. 고칠 것이 없습니다."
     return None
@@ -181,7 +181,7 @@ def save_learned_facts(
         connection.exec_driver_sql("BEGIN IMMEDIATE")
     opportunity = session.get(Opportunity, opp_id)
     if opportunity is None:
-        raise NotFoundError("알아낸 것을 올릴 기회가 없습니다.")
+        raise NotFoundError("확인 사항을 반영할 영업 기회를 찾을 수 없습니다.")
     questions = sales_questions(session)
     errors = _field_errors(body, questions)
     if errors:
@@ -192,7 +192,7 @@ def save_learned_facts(
     if any(heard_now.get(item.question_id) != item.answer_id for item in body.decisions):
         raise AppError(
             "그 사이 이 회사의 답이 바뀌었습니다.",
-            "화면을 새로 고쳐 지금 알아낸 것을 확인해 주세요.",
+            "화면을 새로고침한 뒤 최신 추출 정보를 확인해 주세요.",
             status=409,
             kind="STALE_VALUE",
         )

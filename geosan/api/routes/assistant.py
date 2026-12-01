@@ -200,7 +200,7 @@ def _check_daily_limit(settings: AssistantSettings) -> None:
     if sales_record_calls_today() >= settings.daily_question_limit:
         raise AppError(
             "오늘 질문 한도를 넘었습니다.",
-            "내일 다시 물어봐 주세요.",
+            "다음 날 다시 질문해 주세요.",
             status=503,
             kind="ASSISTANT_LIMIT",
         )
@@ -278,7 +278,7 @@ def ask(
     if not context.all_companies:
         raise AppError(
             "아직 관심 회사나 접촉 기록이 없어 답할 자료가 없습니다.",
-            "회사를 관심으로 켜거나 접촉 기록을 남긴 뒤 다시 물어봐 주세요.",
+            "관심 기업을 등록하거나 접촉 기록을 저장한 뒤 다시 질문해 주세요.",
             status=422,
             kind="ASSISTANT_NO_RECORDS",
         )

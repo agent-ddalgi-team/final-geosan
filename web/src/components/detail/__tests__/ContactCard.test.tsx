@@ -124,7 +124,7 @@ describe('담당자 연락처 칸 (#996)', () => {
       within(edit).getByRole('textbox', { name: companyFieldFixTexts.phoneLabel }),
     ).toHaveValue('042-000-0000');
     // 휴대폰은 같은 칸의 "상대 담당자" 줄에 적으라고 안내한다.
-    expect(edit).toHaveTextContent('"상대 담당자" 줄에 적어 주세요');
+    expect(edit).toHaveTextContent('담당자 휴대전화 번호는 [상대 담당자]에 등록해 주세요.');
   });
 
   it('Given 고치기 값을 넘기지 않음(읽기만) · 값도 없음 When 칸을 보면 Then 대표번호 · 대표명 줄을 그리지 않는다', () => {

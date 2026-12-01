@@ -316,9 +316,9 @@ describe('마무리 답으로 단계를 저장한다 (#643)', () => {
     // 영업 단계 칸은 기본으로 접혀 있다(#674). [단계 고치기]를 눌러 펼친다.
     fireEvent.click(screen.getByTestId('records-stage-toggle'));
     expect(screen.getByTestId('records-stage-auto-hint')).toHaveTextContent(
-      '단계는 꼬리 질문 답에 따라 저절로 저장됩니다. 잘못됐을 때만 여기서 고치세요.',
+      '단계는 추가 확인 질문의 답변에 따라 자동으로 저장됩니다. 단계가 잘못된 경우 여기에서 수정해 주세요.',
     );
-    expect(recordsArea.stageAutoHint).toContain('잘못됐을 때만');
+    expect(recordsArea.stageAutoHint).toContain('단계가 잘못된 경우');
     await user.selectOptions(screen.getByTestId('records-stage-select'), '보류');
     await user.click(screen.getByTestId('records-stage-save-button'));
     await waitFor(() => expect(postOutcome).toHaveBeenCalledTimes(1));

@@ -4,13 +4,16 @@ import { ABSENT_WORDS, isAbsentMemo } from '../absentWords';
 describe('부재 낱말 알아보기 (#985 나)', () => {
   it.each([
     ['CALL', '부재'],
+    ['CALL', '미연결'],
     ['CALL', '연락 안 됨'],
     ['CALL', '안 받음'],
     ['CALL', '통화 안 됨'],
     ['CALL', '전화 안 받음'],
     ['EMAIL', '답 없음'],
+    ['EMAIL', '미회신'],
     ['EMAIL', '회신 없음'],
     ['VISIT', '못 만남'],
+    ['VISIT', '면담 불발'],
     ['VISIT', '부재'],
   ] as const)('Given 종류 %s When 메모가 "%s"뿐 Then 부재다', (method, memo) => {
     expect(isAbsentMemo(method, memo)).toBe(true);

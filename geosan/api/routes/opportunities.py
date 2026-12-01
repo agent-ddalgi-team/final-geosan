@@ -954,7 +954,7 @@ def list_opportunities(
     # distance(#658)는 페이지를 나누기 전 전체 대상의 거리를 사용한다.
     if sort not in ("rank", "recent", "contact", "distance"):
         raise InputError(
-            "지원하지 않는 정렬입니다. 추천 순·최근 들어온 순·가까운 순 중에서 골라 주세요."
+            "지원하지 않는 정렬 방식입니다. 추천 순, 등록일 최신순, 가까운 순 중에서 선택해 주세요."
         )
     if max_distance_km is not None and (
         max_distance_km not in runtime.app_settings.distance_filter_presets_km

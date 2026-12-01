@@ -30,11 +30,11 @@ describe('상세 점수표 다섯 묶음(#611)', () => {
     renderOpen(apjeong);
     const heads = groupHeads();
     expect(heads).toHaveLength(5);
-    expect(heads[0]).toContain('① 공정이 맞나');
-    expect(heads[1]).toContain('② 외주를 줄까');
+    expect(heads[0]).toContain('① 공정 적합성');
+    expect(heads[1]).toContain('② 외주 가능성');
     expect(heads[2]).toContain('③ 가까운가');
-    expect(heads[3]).toContain('④ 얼마나 잘 맞나');
-    expect(heads[4]).toContain('⑤ 지금 살 사람인가');
+    expect(heads[3]).toContain('④ 역량 적합성');
+    expect(heads[4]).toContain('⑤ 구매 시점 신호');
     expect(screen.queryByTestId('score-group-OTHER')).not.toBeInTheDocument();
   });
 
@@ -73,10 +73,10 @@ describe('상세 점수표 다섯 묶음(#611)', () => {
   it('Given A정밀 점수(E 77) When 점수표를 펼치면 Then 묶음 소계가 "점수/배점"으로 보이고 소계의 합은 총점 77과 같다', () => {
     renderOpen(apjeong);
     const heads = groupHeads();
-    expect(heads[0]).toBe('① 공정이 맞나 · 30/35');
-    expect(heads[1]).toBe('② 외주를 줄까 · 7/7');
-    expect(heads[3]).toBe('④ 얼마나 잘 맞나 · 30/35');
-    expect(heads[4]).toBe('⑤ 지금 살 사람인가 · 10/23');
+    expect(heads[0]).toBe('① 공정 적합성 · 30/35');
+    expect(heads[1]).toBe('② 외주 가능성 · 7/7');
+    expect(heads[3]).toBe('④ 역량 적합성 · 30/35');
+    expect(heads[4]).toBe('⑤ 구매 시점 신호 · 10/23');
     const sum = heads
       .map((head) => / · (\d+(?:\.\d+)?)\/\d+$/.exec(head))
       .reduce((total, match) => total + (match ? Number(match[1]) : 0), 0);
@@ -87,11 +87,11 @@ describe('상세 점수표 다섯 묶음(#611)', () => {
   it('Given 항목 점수의 합이 서버 총점과 다름 When 점수표를 펼치면 Then 소계를 보이지 않고 항목 줄만 묶는다', () => {
     renderOpen({ ...apjeong, E: 76 });
     expect(groupHeads()).toEqual([
-      '① 공정이 맞나',
-      '② 외주를 줄까',
+      '① 공정 적합성',
+      '② 외주 가능성',
       '③ 가까운가',
-      '④ 얼마나 잘 맞나',
-      '⑤ 지금 살 사람인가',
+      '④ 역량 적합성',
+      '⑤ 구매 시점 신호',
     ]);
     expect(screen.getAllByTestId('score-item-row')).toHaveLength(8);
   });

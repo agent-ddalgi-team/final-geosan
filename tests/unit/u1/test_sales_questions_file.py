@@ -380,7 +380,8 @@ REACTION_IDS = ["REACTION", "REACTION_GOOD", "REACTION_BAD"]
 
 
 def test_example_file_starts_with_the_three_reaction_questions():
-    """Given 예시 질문 파일 / When 읽음 / Then 맨 앞 세 질문이 상대 반응·좋게 본 부분·걸린 부분이다.
+    """Given 예시 질문 파일 / When 읽음
+    / Then 첫 세 질문은 상대 반응, 긍정 평가 요인, 부정 평가 요인이다.
 
     영업 코치는 빠진 필수 질문을 파일 순서로 상한까지만 고른다. 접촉마다 꼭 묻도록 맨 앞에 둔다.
     """
@@ -390,8 +391,8 @@ def test_example_file_starts_with_the_three_reaction_questions():
     assert [question.step for question in first] == ["ALL", "ALL", "ALL"]
     assert [question.text for question in first] == [
         "상대 반응은 어땠나요?",
-        "어느 부분을 좋게 봤나요?",
-        "어느 부분이 걸렸나요?",
+        "긍정 평가 요인은 무엇인가요?",
+        "부정 평가 요인은 무엇인가요?",
     ]
     # 보기를 회사 값에서 가져오는 질문이 아니다(하나만 고르는 고정 보기).
     assert [question.choices for question in first] == [None, None, None]
@@ -428,7 +429,8 @@ def test_reaction_question_options_are_exactly_these():
 
 
 def test_reaction_tails_show_only_after_the_matching_reaction():
-    """좋게 본 부분은 '긍정적'일 때만, 걸린 부분은 '부정적'일 때만 보인다. 상대 반응은 늘 보인다."""
+    """상대 반응은 늘 보인다.
+    긍정 평가 요인은 '긍정적'일 때, 부정 평가 요인은 '부정적'일 때만 보인다."""
     questions = check_sales_questions_file(EXAMPLE).questions
     assert questions.question("REACTION").show_when is None
     assert questions.question("REACTION_GOOD").show_when.answers == {"REACTION": ["POSITIVE"]}
@@ -439,7 +441,7 @@ def test_reaction_questions_are_required_for_the_coach_and_filled_by_ai():
     """셋 다 영업 코치 필수이고 AI가 채운다. 앞 답 조건(requiredWhen) 없이 보이면 필수다."""
     questions = check_sales_questions_file(EXAMPLE).questions
     for question_id, keyword in zip(
-        REACTION_IDS, ["상대 반응", "좋게 본 부분", "걸린 부분"], strict=True
+        REACTION_IDS, ["상대 반응", "긍정 평가 요인", "부정 평가 요인"], strict=True
     ):
         question = questions.question(question_id)
         assert (question.coach_fill, question.required) == ("AI", True), question_id

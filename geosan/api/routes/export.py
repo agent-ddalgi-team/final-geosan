@@ -57,7 +57,7 @@ class ExportDisabledError(AppError):
 
     def __init__(self) -> None:
         super().__init__(
-            message="엑셀 내려받기가 꺼져 있습니다.",
+            message="엑셀 내려받기 기능이 비활성화되어 있습니다.",
             next_action="필요하면 운영자에게 엑셀 내려받기를 켜 달라고 알려 주세요.",
             status=422,
             kind="EXPORT_DISABLED",

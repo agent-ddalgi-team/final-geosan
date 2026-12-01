@@ -175,7 +175,7 @@ def test_only_scrubbed_memo_and_company_record_go_out(coach_env):
         assert planted not in sent, planted
     # 이 회사의 기록: 이전 꼬리 질문 답(날짜·질문·보기 이름), 이전 메모(지운 사본), 지금 세부 단계.
     assert "[이 회사의 지금 값]" in sent
-    assert "10/21 · 지금 도금은 어떻게 하나요? = 외주 줌" in sent
+    assert "10/21 · 지금 도금은 어떻게 하나요? = 외주 처리" in sent
     assert "10/21: 생산관리팀 [이름] 과장 통화." in sent
     assert "납기 걱정을 함 [연락처 제거]" in sent
     assert "지금 세부 단계: 수요 확인(DEMAND_CONFIRMED)" in sent
@@ -190,7 +190,8 @@ def test_only_scrubbed_memo_and_company_record_go_out(coach_env):
     assert "- QUOTE_REQUEST | 자료나 견적 요청이 있었나요?" in payload["instructions"]
     assert "- INTEREST |" not in payload["instructions"]
     assert "- SWITCH_INTENT |" not in payload["instructions"]
-    assert "'모름'을 고른다" in payload["instructions"]
+    assert "선택지에 UNKNOWN(미확인)이 있는 경우에만" in payload["instructions"]
+    assert "답을 못 줬어요" not in payload["instructions"]
     assert payload["text"]["format"]["name"] == "sales_coach_reading"
     assert payload["store"] is False
     # 읽기 전용: 전송 기록(SALES_COACH) 1행만 늘고 기록은 그대로다.
@@ -572,11 +573,11 @@ def test_memo_without_reaction_asks_it_first_even_under_the_limit(coach_env):
         "보기: POSITIVE=긍정적; NEUTRAL=보통; NEGATIVE=부정적"
     ) in catalog
     assert (
-        "- REACTION_GOOD | 어느 부분을 좋게 봤나요? | 모든 단계 | 조건: REACTION=POSITIVE | "
+        "- REACTION_GOOD | 긍정 평가 요인은 무엇인가요? | 모든 단계 | 조건: REACTION=POSITIVE | "
         "보기: PROCESS_FIT=공정·기술; QUALITY_CERT=품질·인증;"
     ) in catalog
     assert (
-        "- REACTION_BAD | 어느 부분이 걸렸나요? | 모든 단계 | 조건: REACTION=NEGATIVE | "
+        "- REACTION_BAD | 부정 평가 요인은 무엇인가요? | 모든 단계 | 조건: REACTION=NEGATIVE | "
         "보기: PRICE=가격;"
     ) in catalog
     assert "CLAIM=클레임(불량·납기)" in catalog

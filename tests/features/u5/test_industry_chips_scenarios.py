@@ -156,7 +156,7 @@ def rejected_with_field(context):
     response = context["response"]
     assert response.status_code == 400, response.text
     error = response.json()["error"]
-    assert error["message"] == "산업군 목록에 없는 값입니다. 화면을 새로 고쳐 주세요."
+    assert error["message"] == "산업군 목록에 없는 값입니다. 화면을 새로고침해 주세요."
     assert [item["path"] for item in error["fields"]] == ["industries[1]"]
 
 

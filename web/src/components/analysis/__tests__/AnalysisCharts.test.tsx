@@ -109,10 +109,10 @@ describe('AnalysisCharts › 어디서 빠지나(깔때기)', () => {
       .getAllByTestId('chart-funnel-gap')
       .map((el) => el.textContent);
     expect(gaps).toEqual([
-      '↓ 83% 넘어감 · 여기서 멈춤 1곳 · 진행 중 1',
-      '↓ 80% 넘어감 · 여기서 멈춤 1곳 · 보류 1',
-      '↓ 50% 넘어감 · 여기서 멈춤 2곳 · 거절 2(가격 1 · 납기 1)',
-      '↓ 50% 넘어감 · 여기서 멈춤 1곳 · 진행 중 1',
+      '↓ 83% 넘어감 · 이 단계에서 진행이 멈춘 기업 1곳 · 진행 중 1',
+      '↓ 80% 넘어감 · 이 단계에서 진행이 멈춘 기업 1곳 · 보류 1',
+      '↓ 50% 넘어감 · 이 단계에서 진행이 멈춘 기업 2곳 · 거절 2(가격 1 · 납기 1)',
+      '↓ 50% 넘어감 · 이 단계에서 진행이 멈춘 기업 1곳 · 진행 중 1',
     ]);
   });
 
@@ -300,7 +300,7 @@ describe('AnalysisCharts › 회사별로 어디서 멈췄나(타임라인)', ()
     ]);
     expect(dots[0].style.opacity).toBe('0.35');
     expect(dots[1].style.opacity).toBe('1');
-    expect(screen.getByText('흐린 점은 고른 기간 앞의 기록입니다.')).toBeInTheDocument();
+    expect(screen.getByText('흐린 점은 선택한 기간 이전의 기록을 나타냅니다.')).toBeInTheDocument();
   });
 
   it('회사가 12곳보다 많으면 12줄만 보이고 [모두 보기]로 편다', () => {

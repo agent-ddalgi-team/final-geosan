@@ -205,7 +205,7 @@ describe('기업 상세 › 예상 거래 (#1025)', () => {
   it('Given 원가를 안 적은 금액 When 열면 Then 원가는 "안 적음", 이익은 "—"와 "원가를 적으면 계산됩니다", 한 줄에는 적은 사람 키와 날짜만 보인다', async () => {
     loaded(state({ current: NO_COST, expected: { revenueManwon: 4000, profitManwon: null } }));
     renderCard();
-    expect(await screen.findByTestId('deal-estimate-cost')).toHaveTextContent(/^예상 원가안 적음$/);
+    expect(await screen.findByTestId('deal-estimate-cost')).toHaveTextContent(/^예상 원가미입력$/);
     expect(screen.getByTestId('deal-estimate-profit')).toHaveTextContent(
       /^예상 이익—원가를 적으면 계산됩니다$/,
     );
@@ -220,7 +220,7 @@ describe('기업 상세 › 예상 거래 (#1025)', () => {
     const box = await screen.findByTestId('deal-estimate-stage');
     expect(box).toHaveAttribute('data-kind', 'rate');
     expect(box).toHaveTextContent(
-      '지금 단계 자료·견적의 성사율 50% (지난 기록 10곳 가운데 5곳 성사)',
+      '현재 영업 단계 자료·견적의 성사율 50% (결과가 확정된 기업 10곳 중 5곳 성사)',
     );
     expect(screen.getByTestId('deal-estimate-expected')).toHaveTextContent(
       /^→ 기대 매출 4,000만 · 기대 이익 800만$/,
@@ -238,7 +238,7 @@ describe('기업 상세 › 예상 거래 (#1025)', () => {
     const box = await screen.findByTestId('deal-estimate-stage');
     expect(box).toHaveAttribute('data-kind', 'held');
     expect(box).toHaveTextContent(
-      /^지금 단계 자료·견적은 지난 기록이 6곳뿐이라 성사율을 내지 않습니다 \(판단 보류\)$/,
+      /^현재 영업 단계 자료·견적은 성사율 산정 보류 상태입니다\. 표본 6곳이 최소 기준에 미달합니다\.$/,
     );
     expect(screen.queryByTestId('deal-estimate-expected')).not.toBeInTheDocument();
   });
@@ -256,14 +256,14 @@ describe('기업 상세 › 예상 거래 (#1025)', () => {
     );
     renderCard();
     expect(await screen.findByTestId('deal-estimate-stage')).toHaveTextContent(
-      /^지금 단계 수요 확인은 지난 기록이 아직 없어 성사율을 내지 않습니다 \(판단 보류\)$/,
+      /^현재 영업 단계 수요 확인은 성사·거절 기록이 없어 성사율 산정을 보류합니다\.$/,
     );
   });
 
   it.each([
     [null, 'not-contacted', '아직 접촉 전이라 영업 분석 합계에는 들어가지 않습니다'],
     ['NOT_EXECUTED', 'not-contacted', '아직 접촉 전이라 영업 분석 합계에는 들어가지 않습니다'],
-    ['WON', 'won', '성사한 회사입니다 · 영업 분석의 "성사한 곳"에 이 금액이 보입니다'],
+    ['WON', 'won', '이 금액은 영업 분석의 성사 기업 항목에 표시됩니다.'],
     ['LOST', 'closed', '진행 중이 아니라 영업 분석 합계에는 들어가지 않습니다'],
     ['ON_HOLD', 'closed', '진행 중이 아니라 영업 분석 합계에는 들어가지 않습니다'],
   ])(
@@ -289,12 +289,12 @@ describe('기업 상세 › 예상 거래 (#1025)', () => {
     loaded(state({ history: [OLDER, OLDEST] }));
     renderCard();
     const toggle = await screen.findByTestId('deal-estimate-history-toggle');
-    expect(toggle).toHaveTextContent('지난 값 2개 ▾');
+    expect(toggle).toHaveTextContent('변경 이력 2건 ▾');
     expect(toggle).toHaveAttribute('aria-expanded', 'false');
     expect(screen.queryByTestId('deal-estimate-history')).not.toBeInTheDocument();
     await user.click(toggle);
     expect(toggle).toHaveAttribute('aria-expanded', 'true');
-    expect(toggle).toHaveTextContent('지난 값 2개 ▴');
+    expect(toggle).toHaveTextContent('변경 이력 2건 ▴');
     const rows = screen.getAllByTestId('deal-estimate-history-row');
     expect(rows).toHaveLength(2);
     expect(rows[0]).toHaveTextContent(
@@ -334,14 +334,11 @@ describe('기업 상세 › 예상 거래 (#1025)', () => {
     expect(screen.getByTestId('deal-estimate-hint')).toHaveTextContent(
       '담당자가 적는 추정 · 거산 쪽 숫자',
     );
-    await user.type(screen.getByLabelText('예상 연 매출 (꼭)'), '8,000');
-    await user.type(screen.getByLabelText('예상 원가 (안 적어도 됨)'), '6400');
-    await user.type(screen.getByLabelText('단가 (안 적어도 됨)'), '1200');
+    await user.type(screen.getByLabelText('예상 연 매출(필수)'), '8,000');
+    await user.type(screen.getByLabelText('예상 원가(선택)'), '6400');
+    await user.type(screen.getByLabelText('단가(선택)'), '1200');
     await user.click(within(screen.getByRole('group', { name: '단가 단위' })).getByText('kg당'));
-    await user.type(
-      screen.getByLabelText('기준 메모 (안 적어도 됨 · 60자)'),
-      '  월 5.5톤 · 아연도금 ',
-    );
+    await user.type(screen.getByLabelText('기준 메모(선택 · 60자)'), '  월 5.5톤 · 아연도금 ');
     await user.click(screen.getByRole('button', { name: '저장' }));
     expect(postDealEstimate).toHaveBeenCalledTimes(1);
     expect(postDealEstimate).toHaveBeenCalledWith(
@@ -382,7 +379,7 @@ describe('기업 상세 › 예상 거래 (#1025)', () => {
       },
       'park-lee',
     );
-    expect(await screen.findByTestId('deal-estimate-cost')).toHaveTextContent('안 적음');
+    expect(await screen.findByTestId('deal-estimate-cost')).toHaveTextContent('미입력');
   });
 
   it('Given 적는 중 When 매출과 원가가 둘 다 숫자가 되면 Then "저장하면 → 예상 이익 · 이익률" 미리 보기가 보이고, 칸을 떠나면 쉼표가 붙는다', async () => {
@@ -407,9 +404,9 @@ describe('기업 상세 › 예상 거래 (#1025)', () => {
     const user = userEvent.setup();
     loaded(state());
     renderCard();
-    await user.click(await screen.findByRole('button', { name: '고치기' }));
+    await user.click(await screen.findByRole('button', { name: '수정' }));
     expect(screen.getByTestId('deal-estimate-hint')).toHaveTextContent(
-      '고치는 중 · 저장하면 앞의 값은 "지난 값"으로 남습니다',
+      '수정 중 · 저장하면 이전 값은 변경 이력에 남습니다',
     );
     expect(screen.getByTestId('deal-estimate-input-revenue')).toHaveValue('8,000');
     expect(screen.getByTestId('deal-estimate-input-cost')).toHaveValue('6,400');
@@ -457,7 +454,7 @@ describe('기업 상세 › 예상 거래 (#1025)', () => {
     );
     expect(await screen.findByTestId('deal-estimate-revenue')).toHaveTextContent('9,000만');
     expect(screen.getByTestId('deal-estimate-meta')).toHaveTextContent('단가 개당 1,200원');
-    expect(screen.getByTestId('deal-estimate-history-toggle')).toHaveTextContent('지난 값 1개');
+    expect(screen.getByTestId('deal-estimate-history-toggle')).toHaveTextContent('변경 이력 1건');
   });
 
   it.each([
@@ -497,13 +494,13 @@ describe('기업 상세 › 예상 거래 (#1025)', () => {
       '단가만 있고 단위 없음',
       { revenue: '8000', unitPrice: '1200' },
       'unitPriceUnit',
-      '단가의 단위를 골라 주세요.',
+      '단가 단위를 선택해 주세요.',
     ],
     [
       '단위만 있고 단가 없음',
       { revenue: '8000', unit: 'KG' },
       'unitPriceWon',
-      '단위만 골랐습니다. 단가를 적거나 단위를 한 번 더 눌러 풀어 주세요.',
+      '단가를 입력하거나 선택한 단위를 해제해 주세요.',
     ],
     [
       '메모 61자',
@@ -540,7 +537,7 @@ describe('기업 상세 › 예상 거래 (#1025)', () => {
     const user = userEvent.setup();
     await openEmptyForm(user);
     await user.click(screen.getByTestId('deal-estimate-save'));
-    const revenue = screen.getByLabelText('예상 연 매출 (꼭)');
+    const revenue = screen.getByLabelText('예상 연 매출(필수)');
     expect(revenue).toHaveAttribute('aria-invalid', 'true');
     expect(revenue).toHaveAccessibleDescription(/예상 연 매출을 적어 주세요\./);
     await user.type(revenue, '8000');
@@ -636,10 +633,10 @@ describe('기업 상세 › 예상 거래 (#1025)', () => {
       envelope(state({ current: OLDER, history: [] })),
     );
     renderCard();
-    await user.click(await screen.findByRole('button', { name: '지금 값 지우기' }));
+    await user.click(await screen.findByRole('button', { name: '현재 값 삭제' }));
     const confirm = screen.getByTestId('deal-estimate-remove-confirm');
-    expect(confirm).toHaveTextContent('이 줄을 지울까요?');
-    expect(confirm).toHaveTextContent('지우면 바로 앞의 값이 지금 값이 됩니다');
+    expect(confirm).toHaveTextContent('예상 거래 항목 삭제');
+    expect(confirm).toHaveTextContent('삭제하면 직전 값이 현재 값으로 표시됩니다.');
     await user.click(within(confirm).getByRole('button', { name: '취소' }));
     expect(screen.queryByTestId('deal-estimate-remove-confirm')).not.toBeInTheDocument();
     expect(deleteDealEstimate).not.toHaveBeenCalled();
@@ -673,15 +670,15 @@ describe('기업 상세 › 예상 거래 (#1025)', () => {
     vi.mocked(deleteDealEstimate).mockResolvedValueOnce(envelope(state({ history: [OLDER] })));
     renderCard();
     await user.click(await screen.findByTestId('deal-estimate-history-toggle'));
-    await user.click(screen.getByRole('button', { name: '11/12 값 지우기' }));
+    await user.click(screen.getByRole('button', { name: '11/12 값 삭제' }));
     const row = screen.getAllByTestId('deal-estimate-history-row')[1];
     expect(within(row).getByTestId('deal-estimate-remove-confirm')).toHaveTextContent(
-      '이 줄을 지울까요?',
+      '예상 거래 항목 삭제',
     );
     await user.click(within(row).getByTestId('deal-estimate-remove-yes'));
     expect(deleteDealEstimate).toHaveBeenCalledWith('opp-1', 'est-1', 'park-lee');
     await waitFor(() => expect(screen.getAllByTestId('deal-estimate-history-row')).toHaveLength(1));
-    expect(screen.getByTestId('deal-estimate-history-toggle')).toHaveTextContent('지난 값 1개');
+    expect(screen.getByTestId('deal-estimate-history-toggle')).toHaveTextContent('변경 이력 1건');
     expect(changed.seen).toEqual([{ oppId: 'opp-1' }]);
     changed.stop();
   });
@@ -695,7 +692,7 @@ describe('기업 상세 › 예상 거래 (#1025)', () => {
     await user.click(await screen.findByTestId('deal-estimate-remove-current'));
     await user.click(screen.getByTestId('deal-estimate-remove-yes'));
     expect(await screen.findByTestId('deal-estimate-remove-error')).toHaveTextContent(
-      '지우지 못했습니다 (지울 금액 줄이 없습니다.)',
+      '삭제하지 못했습니다. (지울 금액 줄이 없습니다.)',
     );
     expect(screen.getByTestId('deal-estimate-revenue')).toHaveTextContent('8,000만');
     expect(changed.seen).toEqual([]);
@@ -709,7 +706,7 @@ describe('기업 상세 › 예상 거래 (#1025)', () => {
     expect(await screen.findByTestId('deal-estimate-revenue')).toHaveTextContent('8,000만');
     await user.click(screen.getByTestId('deal-estimate-history-toggle'));
     expect(screen.getAllByTestId('deal-estimate-history-row')).toHaveLength(1);
-    expect(screen.queryByRole('button', { name: '고치기' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: '수정' })).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /지우기/ })).not.toBeInTheDocument();
   });
 
@@ -780,7 +777,7 @@ describe('기업 상세 › 예상 거래 (#1025)', () => {
     rerender('opp-1', 2);
     await waitFor(() =>
       expect(screen.getByTestId('deal-estimate-stage')).toHaveTextContent(
-        '지금 단계 방문·샘플의 성사율 80%',
+        '현재 영업 단계 방문·샘플의 성사율 80%',
       ),
     );
     expect(screen.getByTestId('deal-estimate-expected')).toHaveTextContent(

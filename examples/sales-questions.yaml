@@ -33,8 +33,8 @@ questions:
       - { id: NEGATIVE, label: 부정적 }
   - id: REACTION_GOOD
     step: ALL
-    text: 어느 부분을 좋게 봤나요?
-    coach: { fill: AI, required: true, keyword: 좋게 본 부분 }
+    text: 긍정 평가 요인은 무엇인가요?
+    coach: { fill: AI, required: true, keyword: 긍정 평가 요인 }
     showWhen: { answers: { REACTION: [POSITIVE] } }
     answers:
       - { id: PROCESS_FIT, label: 공정·기술 }
@@ -46,8 +46,8 @@ questions:
       - { id: OTHER, label: 기타 }
   - id: REACTION_BAD
     step: ALL
-    text: 어느 부분이 걸렸나요?
-    coach: { fill: AI, required: true, keyword: 걸린 부분 }
+    text: 부정 평가 요인은 무엇인가요?
+    coach: { fill: AI, required: true, keyword: 부정 평가 요인 }
     showWhen: { answers: { REACTION: [NEGATIVE] } }
     answers:
       - { id: PRICE, label: 가격 }
@@ -73,9 +73,9 @@ questions:
     text: 지금 도금은 어떻게 하나요?
     coach: { fill: AI, required: true, keyword: 지금 도금 방식 }
     answers:
-      - { id: IN_HOUSE, label: 직접 함 }
-      - { id: OUTSOURCED, label: 외주 줌, reaches: DEMAND_CONFIRMED }
-      - { id: UNKNOWN, label: 모름 }
+      - { id: IN_HOUSE, label: 자체 처리 }
+      - { id: OUTSOURCED, label: 외주 처리, reaches: DEMAND_CONFIRMED }
+      - { id: UNKNOWN, label: 미확인 }
   - id: NEED_PROCESS
     step: REACHED
     text: 거산이 맡을 수 있는 공정이 있나요?
@@ -84,7 +84,7 @@ questions:
     answers:
       - { id: YES, label: 있음, reaches: DEMAND_CONFIRMED }
       - { id: NO, label: 없음 }
-      - { id: UNKNOWN, label: 모름 }
+      - { id: UNKNOWN, label: 미확인 }
   - id: INTEREST
     step: REACHED
     text: 관심 정도는?
@@ -120,7 +120,7 @@ questions:
     answers:
       - { id: YES, label: 있음 }
       - { id: NOT_NOW, label: 지금은 없음 }
-      - { id: UNKNOWN, label: 모름 }
+      - { id: UNKNOWN, label: 미확인 }
   # #860(PM 결정 2026-11-19): 1차 업체가 도금 업체를 정해 주면 이 회사는 도금처를 바꿀 수 없다.
   # 답은 상세 "한눈에"의 공급망 위치 꼬리표보다 먼저 보인다. 점수에는 넣지 않는다.
   - id: PLATER_DECIDER
@@ -129,9 +129,9 @@ questions:
     coach: { fill: AI, keyword: 도금 업체 정하는 곳 }
     showWhen: { answers: { PLATING_NOW: [OUTSOURCED] } }
     answers:
-      - { id: OURS, label: 우리가 정함 }
+      - { id: OURS, label: 당사 정함 }
       - { id: CLIENT, label: 발주처가 지정 }
-      - { id: UNKNOWN, label: 모름 }
+      - { id: UNKNOWN, label: 미확인 }
   - id: INTEREST_DRIVER
     step: DEMAND_CONFIRMED
     text: 무엇이 있으면 관심이 커지나요?
@@ -141,7 +141,7 @@ questions:
       - { id: LEAD_TIME, label: 납기 }
       - { id: CERTIFICATION, label: 인증 }
       - { id: SAMPLE, label: 샘플 }
-      - { id: UNKNOWN, label: 모름 }
+      - { id: UNKNOWN, label: 미확인 }
   - id: QUOTE_REQUEST
     step: DEMAND_CONFIRMED
     text: 자료나 견적 요청이 있었나요?
@@ -153,21 +153,21 @@ questions:
   # ④ 자료·견적
   - id: SENT_ITEM
     step: MATERIAL_QUOTE
-    text: 무엇을 보냈나요?
+    text: 어떤 자료를 발송했나요?
     coach: { fill: AI }
     answers:
       - { id: BROCHURE, label: 회사소개서 }
       - { id: CERTIFICATE, label: 인증서 }
       - { id: QUOTE, label: 견적서 }
-      - { id: NOT_YET, label: 아직 안 보냄 }
+      - { id: NOT_YET, label: 미발송 }
   - id: REPLY
     step: MATERIAL_QUOTE
-    text: 답이 왔나요?
-    coach: { fill: AI, required: true, keyword: 답이 왔나 }
+    text: 회신을 받았나요?
+    coach: { fill: AI, required: true, keyword: 회신 여부 }
     answers:
-      - { id: CAME, label: 왔음 }
-      - { id: NOT_YET, label: 아직 }
-      - { id: NONE, label: 안 옴 }
+      - { id: CAME, label: 회신 수신 }
+      - { id: NOT_YET, label: 회신 대기 }
+      - { id: NONE, label: 미회신 }
   - id: VISIT_OR_SAMPLE
     step: MATERIAL_QUOTE
     text: 방문이나 샘플 요청이 있었나요?
@@ -184,37 +184,37 @@ questions:
     answers:
       - { id: PASS, label: 합격 }
       - { id: FAIL, label: 불합격 }
-      - { id: WAITING, label: 기다리는 중 }
-      - { id: NO_SAMPLE, label: 샘플 없음(방문만) }
+      - { id: WAITING, label: 결과 대기 }
+      - { id: NO_SAMPLE, label: 방문만 진행 }
   # 접촉마다(#691): 걸려 온 전화와 건 전화를 구분한다. 세부 단계·영업 단계에 영향 없음.
   - id: WHO_FIRST
     step: ALL
     text: 누가 먼저 연락했나요?
     coach: { fill: AI }
     answers:
-      - { id: OURS, label: 우리가, default: true }
-      - { id: THEIRS, label: 상대가 }
+      - { id: OURS, label: 당사, default: true }
+      - { id: THEIRS, label: 상대 기업 }
   # 모든 단계
   - id: NEXT_ACTION
     step: ALL
-    text: 다음 할 일은?
-    coach: { fill: AI, required: true, keyword: 다음 할 일 }
+    text: 후속 조치는 무엇인가요?
+    coach: { fill: AI, required: true, keyword: 후속 조치 }
     answers:
-      - { id: SEND_MATERIAL, label: 자료 보내기 }
+      - { id: SEND_MATERIAL, label: 자료 발송 }
       - { id: QUOTE, label: 견적 }
-      - { id: RECONTACT, label: 다시 연락 }
+      - { id: RECONTACT, label: 재연락 }
       - { id: VISIT, label: 방문 }
-      - { id: END, label: 끝 }
+      - { id: END, label: 종료 }
   # 마무리(#643): "끝"을 골랐을 때만. 이 답으로 큰 단계(성사·거절·보류)와 거절 이유가 저장된다.
   - id: CLOSE_RESULT
     step: ALL
-    text: 어떻게 끝났나요?
-    coach: { fill: SUGGEST, required: true, keyword: 끝난 결과 }
+    text: 접촉 결과를 선택해 주세요.
+    coach: { fill: SUGGEST, required: true, keyword: 접촉 결과 }
     showWhen: { answers: { NEXT_ACTION: [END] } }
     answers:
       - { id: WON, label: 성사, closes: WON }
       - { id: LOST, label: 거절, closes: LOST }
-      - { id: ON_HOLD, label: 보류 · 나중에 다시, closes: ON_HOLD }
+      - { id: ON_HOLD, label: 보류 · 추후 재연락, closes: ON_HOLD }
   - id: LOST_REASON
     step: ALL
     text: 거절 이유는?

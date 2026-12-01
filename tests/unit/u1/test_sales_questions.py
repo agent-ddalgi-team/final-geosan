@@ -251,7 +251,7 @@ def test_sales_questions_route_returns_the_file(records_env):
     plating = next(item for item in data["questions"] if item["questionId"] == "PLATING_NOW")
     assert plating["answers"][1] == {
         "answerId": "OUTSOURCED",
-        "label": "외주 줌",
+        "label": "외주 처리",
         "reaches": "DEMAND_CONFIRMED",
         "closes": None,  # #643: 응답에 더한 두 칸(마무리 답이 아니면 null)
         "lostReason": None,
@@ -309,7 +309,7 @@ def test_closing_as_lost_saves_the_reason_code_from_the_answer(records_env):
     assert latest_row(opp_id) == ("LOST", "INCUMBENT_SUPPLIER", None)
     known = [(item["questionId"], item["answer"]) for item in step_of(client, opp_id)["known"]]
     assert known[-3:] == [
-        ("NEXT_ACTION", "끝"),
+        ("NEXT_ACTION", "종료"),
         ("CLOSE_RESULT", "거절"),
         ("LOST_REASON", "기존 거래처 유지"),
     ]
@@ -556,8 +556,8 @@ def test_sales_questions_route_serves_the_reaction_questions_first(records_env):
     first = data["questions"][:3]
     assert [(item["questionId"], item["step"], item["text"]) for item in first] == [
         ("REACTION", "ALL", "상대 반응은 어땠나요?"),
-        ("REACTION_GOOD", "ALL", "어느 부분을 좋게 봤나요?"),
-        ("REACTION_BAD", "ALL", "어느 부분이 걸렸나요?"),
+        ("REACTION_GOOD", "ALL", "긍정 평가 요인은 무엇인가요?"),
+        ("REACTION_BAD", "ALL", "부정 평가 요인은 무엇인가요?"),
     ]
     assert [item["showWhen"] for item in first] == [
         None,
@@ -566,7 +566,7 @@ def test_sales_questions_route_serves_the_reaction_questions_first(records_env):
     ]
     assert [item["coach"] for item in first] == [
         {"fill": "AI", "required": True, "requiredWhen": None, "keyword": keyword}
-        for keyword in ("상대 반응", "좋게 본 부분", "걸린 부분")
+        for keyword in ("상대 반응", "긍정 평가 요인", "부정 평가 요인")
     ]
     assert [answer["answerId"] for answer in first[0]["answers"]] == [
         "POSITIVE",

@@ -398,7 +398,7 @@ def _checked(body: DealEstimateRequest) -> str | None:
             )
         )
     if body.unit_price_won is not None and body.unit_price_unit is None:
-        errors.append(FieldError(path="unitPriceUnit", message="단가의 단위를 골라 주세요."))
+        errors.append(FieldError(path="unitPriceUnit", message="단가 단위를 선택해 주세요."))
     if body.unit_price_won is None and body.unit_price_unit is not None:
         errors.append(FieldError(path="unitPriceWon", message="단위만 있고 단가가 없습니다."))
     note = (body.basis_note or "").strip() or None
@@ -486,7 +486,9 @@ def delete_deal_estimate(
     _begin_write(session)
     row = session.get(DealEstimate, estimate_id)
     if row is None or row.opp_id != opp_id or row.deleted_at is not None:
-        raise NotFoundError("지울 금액 줄이 없습니다.", "화면을 새로 고쳐 다시 봐 주세요.")
+        raise NotFoundError(
+            "삭제할 금액 항목이 없습니다.", "화면을 새로고침한 뒤 다시 확인해 주세요."
+        )
     now = utcnow()
     row.deleted_at = now
     row.deleted_by = staff

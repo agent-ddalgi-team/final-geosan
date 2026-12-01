@@ -69,7 +69,7 @@ export const reviewStatusTone: Record<ReviewStatus, StatusTone> = {
 /** 요구 판정 표시값(checkDisplay). */
 export const checkDisplayLabels: Record<CheckDisplay, string> = {
   PASS: '통과 (응모 가능)',
-  PENDING_BLOCKS: '확인 대기 (승인 막힘)',
+  PENDING_BLOCKS: '확인 대기 (승인 제한)',
   QUESTION_NEEDED: '질문 필요 (승인은 막지 않음)',
   LATER_STAGE: '나중 단계',
   EXCLUDED: '제외',
@@ -97,13 +97,13 @@ export const reqLevelLabels = {
   REQUIRED: '꼭 필요',
   PREFERRED: '있으면 좋음',
   NOT_REQUIRED: '필요 없음',
-  UNKNOWN: '모름',
+  UNKNOWN: '미확인',
 } as const;
 
 export const neededStageLabels = {
   NOW: '지금(응모)',
   LATER: '나중(양산)',
-  UNKNOWN: '모름',
+  UNKNOWN: '미확인',
 } as const;
 
 export const relationStatusLabels = {
@@ -144,7 +144,7 @@ export const states = {
   detailNotFound: '이 기회를 찾을 수 없습니다.',
   loadingSlow: '조금 오래 걸리고 있습니다',
   retry: '다시 시도',
-  noRequirements: '확인된 요구가 없습니다. 질문 목록을 보세요',
+  noRequirements: '확인된 요구 사항이 없습니다. 질문 목록을 확인해 주세요.',
   noEvidence: '아직 근거 자료가 없습니다.',
   notEvaluatedYet: '아직 평가가 없습니다. 운영자가 평가를 실행하면 여기에 나타납니다.',
   notEvaluatedCount: (n: number) => `평가 전 ${n}건`,
@@ -161,9 +161,9 @@ export const opinionArea = {
   reasonLabel: '제외 사유',
   reasonRequired: '사유를 적어 주세요',
   memoLabel: '메모(선택, 200자)',
-  pickStaffFirst: '먼저 담당자를 고르세요',
+  pickStaffFirst: '먼저 담당자를 선택해 주세요.',
   /** (#981) 관심에 담았는데 의견을 아직 안 고른 줄의 고르기 칸 아래 한 줄. */
-  nudge: '의견을 골라 주세요',
+  nudge: '검토 의견을 선택해 주세요.',
   changedByOther: '다른 담당자가 방금 바꿨습니다',
   save: '저장',
   cancel: '취소',
@@ -189,7 +189,7 @@ export const frame = {
   // #926: 맨 위 줄의 글자 크기 고르기(화면 전체 비율). 이 브라우저에 기억한다. #972: 세 가지만(90% · 100% · 115%).
   fontScaleLabel: '글자 크기',
   fontScaleOptions: { S: '작게', M: '보통', L: '크게' },
-  staffPlaceholder: '담당자를 고르세요',
+  staffPlaceholder: '담당자를 선택해 주세요',
   backToList: '목록으로',
   viewDetail: '자세히 보기',
   pageTitleList: '거래처 후보',
@@ -221,7 +221,7 @@ export const frame = {
   coachDockAi: 'AI',
   coachDockCollapse: '영업 코치 접기',
   coachDockExpand: '영업 코치 펴기',
-  sidebarExpand: '메뉴 펴기',
+  sidebarExpand: '메뉴 펼치기',
   /**
    * 왼쪽 메뉴 숫자 꼬리표의 뜻(#770). 손을 올리면 보이고 화면 읽기 도구가 읽는다.
    * 대시보드는 지난 일정 + 오늘 일정 + 나에게 온 전달 사항, 나머지 둘은 마지막으로 연 뒤 새로 생긴 곳.
@@ -231,10 +231,10 @@ export const frame = {
     list: (n: number) => `새 후보 ${n}곳`,
     bookmarks: (n: number) => `새 소식 ${n}곳`,
     /** (#987) 관심 기업 옆 주황 꼬리표의 뜻(손을 올리면 보임, 화면 낭독). */
-    bookmarksNoOpinion: (n: number) => `의견을 안 고른 관심 기업 ${n}곳`,
+    bookmarksNoOpinion: (n: number) => `검토 의견 미입력 기업 ${n}곳`,
   },
   /** (#987) 왼쪽 메뉴 "관심 기업" 옆 주황 꼬리표의 글. 예: "의견 전 3" */
-  menuNoOpinion: (n: number) => `의견 전 ${n > 99 ? '99+' : n}`,
+  menuNoOpinion: (n: number) => `검토 의견 미입력 ${n > 99 ? '99+' : n}`,
   /** 계정 방식(#754): 위쪽에 로그인한 사람. 예: "영업 김 님". */
   currentStaff: (name: string) => `${name} 님`,
   logout: '로그아웃',
@@ -249,8 +249,8 @@ export const dashboardTexts = {
   alertDataRefresh: (asOf: string) => `공장현황 자료(${asOf} 기준) 갱신할 때가 지났습니다`,
   alertOperationsLink: '운영 관리 →',
   calendarTitle: '일정 달력',
-  calendarEmpty: '잡아 둔 일정이 아직 없어요.',
-  calendarHint: '일정이 있는 날을 누르면 내용이 보입니다.',
+  calendarEmpty: '등록된 일정이 없습니다.',
+  calendarHint: '일정이 있는 날짜를 선택하면 일정 상세가 표시됩니다.',
   popoverClose: '닫기',
   popoverDetail: '상세 보기',
   calendarLegendLabel: '색 설명',
@@ -281,7 +281,7 @@ export const dashboardTexts = {
     QUOTE_SAMPLE: '견적·샘플',
     SCHEDULE_DUE: '이번 주 일정',
     BOOKMARKED: '관심 기업',
-    NO_OPINION: '의견 전',
+    NO_OPINION: '검토 의견 미입력',
     NEED_CHECK: '검토 중',
     ON_HOLD: '보류',
     DONE: '완료',
@@ -290,11 +290,11 @@ export const dashboardTexts = {
     CHECK_LEFT: '확인할 것이 남은 관심 회사',
   },
   /** 맨 위 "오늘 확인할 것"(#679, PM 결정 2026-11-13): 저장된 값으로 센 줄 목록. AI는 쓰지 않는다. */
-  todayTitle: '오늘 확인할 것',
-  todayEmpty: '오늘 확인할 것이 없습니다',
+  todayTitle: '확인할 업무',
+  todayEmpty: '확인할 업무가 없습니다.',
   todayRowNames: {
     SCHEDULE_TODAY: '오늘 일정',
-    SCHEDULE_OVERDUE: '놓친 일정',
+    SCHEDULE_OVERDUE: '기한 경과 일정',
     CHECK_LEFT: '확인할 것이 남은 관심 회사',
     HANDOFF_FOR_ME: '나에게 온 전달 사항',
     HANDOFF_FROM_ME: '내가 보낸 전달 사항 · 확인 전',
@@ -319,7 +319,7 @@ export const dashboardTexts = {
     HANDOFF_FOR_ME: '받은 것',
     HANDOFF_FROM_ME: '보낸 것 · 상대 확인 전',
     // #980(PM 결정 2026-11-28): 보관 1년이 다가오면 지울지 묻는다. 저절로 지우지 않는다.
-    CONTACT_RETENTION_DUE: '상대 담당자 연락처 · 지울지 확인',
+    CONTACT_RETENTION_DUE: '상대 담당자 연락처 · 보관 기한 확인',
   },
   todayRowIcons: {
     SCHEDULE_OVERDUE: '🔴',
@@ -334,12 +334,12 @@ export const dashboardTexts = {
   /** #854: 나에게 온 전달 사항 줄 오른쪽 [확인]. 그 회사에서 나에게 온 확인 전 전달 사항을 모두 확인한다. */
   todayHandoffConfirm: '확인',
   todayHandoffConfirmLabel: (company: string) => `${company} 전달 사항 확인`,
-  todayHandoffConfirmFailed: '확인하지 못했습니다. 잠시 뒤 다시 눌러 주세요.',
+  todayHandoffConfirmFailed: '확인하지 못했습니다. 잠시 후 다시 시도해 주세요.',
   todaySeeAll: '모두 보기',
   todayMoreButton: (count: number) => `더 보기 ${count}곳`,
   todayResolveDone: '완료',
   todayResolveMove: '날짜 바꾸기',
-  todayResolveDrop: '필요 없어요',
+  todayResolveDrop: '일정 취소',
   todayResolveNewDate: '새 날짜',
   todayResolveMoveSave: '옮기기',
   todayResolveFailed: '정리하지 못했습니다. 잠시 후 다시 시도해 주세요.',
@@ -356,7 +356,7 @@ export const dashboardTexts = {
   },
   progressOnHold: (n: number) => `보류 ${n}곳`,
   /** #800: 띠 칸을 누르면 그 단계 회사가 펴진다. */
-  progressOpenHint: '칸을 누르면 그 단계 회사가 펴집니다',
+  progressOpenHint: '영업 단계를 선택하면 해당 단계의 기업 목록이 표시됩니다.',
   progressOnHoldName: '보류',
   progressListTitle: (stage: string, n: number) => `${stage} ${n}곳`,
   progressListEmpty: '이 단계 회사가 없습니다.',
@@ -372,9 +372,9 @@ export const dashboardTexts = {
   /** "영업 대상 · 접촉 전" 칸의 작은 풀이: 영업하기로 정했고 아직 접촉하지 않은 곳(#697). */
   notContactedHint: '아직 연락하지 않은 곳',
   /** 관심 기업이 0곳일 때 안내 한 줄. 가운데 말이 신규 거래처 찾기로 가는 링크다(#787: 메뉴 이름 바뀜 #762). */
-  bookmarkEmptyLead: '아직 관심으로 고른 회사가 없습니다.',
+  bookmarkEmptyLead: '등록된 관심 기업이 없습니다.',
   bookmarkEmptyLink: '거래처 후보',
-  bookmarkEmptyTail: '에서 [관심]을 눌러 담아 보세요',
+  bookmarkEmptyTail: '에서 [관심]을 선택해 등록할 수 있습니다.',
   /** 서버가 아직 옛 집계를 줄 때. 뜻이 달라진 숫자를 새 칸에 넣어 보이지 않는다. */
   countsOutdated:
     '관심 기업 건수를 아직 받지 못했습니다. 서버가 새 집계로 바뀌면 여기에 나타납니다.',
@@ -394,7 +394,7 @@ export const dashboardTexts = {
   breakdownIndustryTitle: '산업군별',
   breakdownBasis: (total: number) => `관심·진행 중·최근 12개월 성사 ${total}곳 기준`,
   breakdownProposed: 'AI 제안 포함',
-  breakdownEmptyText: '관심 표시한 회사가 아직 없어요.',
+  breakdownEmptyText: '등록된 관심 기업이 없습니다.',
   breakdownEmptyAction: '거래처 후보로 이동',
   loadError: '영업 홈을 불러오지 못했습니다.',
   goToList: '거래처 후보로 이동',
@@ -412,13 +412,13 @@ export const dashboardTexts = {
   briefHandoffReceived: (n: number) => `받은 것 확인 전 ${n}곳`,
   briefHandoffSent: (n: number) => `보낸 것 확인 전 ${n}곳`,
   prepTitle: '방문 준비',
-  prepHint: '오늘·이번 주 일정 회사 — 나가기 전에 보고서와 같이 들를 곳을 봅니다',
+  prepHint: '이번 주 방문 일정과 인근 관심 기업을 확인할 수 있습니다.',
   prepEmpty: '오늘부터 7일 안에 잡힌 일정이 없습니다.',
   prepToday: '오늘',
   prepDetail: '상세',
   prepHq: '거산',
   /** "같이 들를 곳 2곳" */
-  prepNearby: (n: number) => `같이 들를 곳 ${n}곳`,
+  prepNearby: (n: number) => `인근 관심 기업 ${n}곳`,
   /** 거리 화살표 위 글자. "8.2km" */
   prepKm: (km: number) => `${km.toFixed(1)}km`,
   moreTitle: '더 보기 · 관심 기업 건수 · 최근 내 기록',
@@ -427,19 +427,20 @@ export const dashboardTexts = {
   whenOut: '외근 전',
   whenAnyone: '누가 봐도',
   stageChipsLabel: '영업 단계',
-  stageChipsHint: '누르면 아래 "진행 중인 회사" 표가 그 단계로 걸러집니다',
+  stageChipsHint: '영업 단계를 선택하면 아래 표에 해당 단계의 기업만 표시됩니다.',
   workTitle: '오늘 할 일',
   /** (#981) 오늘 할 일 칸 아래 알림. 예: "관심에 담고 의견을 안 고른 회사 3곳" */
-  noOpinionNotice: (count: number) => `관심에 담고 의견을 안 고른 회사 ${count}곳`,
-  noOpinionLink: '고르러 가기',
+  noOpinionNotice: (count: number) => `검토 의견 미입력 기업 ${count}곳`,
+  noOpinionLink: '검토 의견 미입력 기업 보기',
   workEmpty: '지난 일정도 오늘 일정도 없습니다',
   handoffTitle: '전달 사항',
   handoffEmpty: '확인할 전달 사항이 없습니다',
   aiDailyTitle: 'AI 요약',
   outTitle: '이번 주 방문·연락',
-  outHint: '오늘부터 7일 일정 — 나가기 전에 보고서와 같이 들를 곳을 봅니다',
+  outHint: '앞으로 7일간의 일정과 인근 관심 기업을 확인할 수 있습니다.',
   tableTitle: '진행 중인 회사',
-  tableHint: '회사마다 지금 단계 · 마지막 접촉 · 다음 일정. 오래 멈춘 회사는 노란 줄입니다',
+  tableHint:
+    '회사마다 지금 단계 · 마지막 접촉 · 다음 일정. 진행이 지연된 기업은 노란색으로 표시됩니다.',
   /** "6곳" */
   tableCount: (n: number) => `${n}곳`,
   tableFilterAll: '전체',
@@ -465,7 +466,7 @@ export const dashboardTexts = {
    * [영업 홈 › 진행 중인 회사 › 표 아래 작은 안내] (#1011, PM 결정 2026-11-29) 표는 5줄 높이이고 나머지는 표 안에서 넘겨 본다.
    * 줄이 5곳을 넘을 때만. n = 아래에 더 있는 곳 수. "아래로 넘기면 나머지 3곳이 보입니다"
    */
-  tableScrollHint: (n: number) => `아래로 넘기면 나머지 ${n}곳이 보입니다`,
+  tableScrollHint: (n: number) => `아래로 스크롤하면 나머지 ${n}곳이 보입니다.`,
   /** 넘겨 보는 표 상자의 이름(화면 낭독 · 키보드로 넘길 때). */
   tableScrollLabel: '진행 중인 회사 목록, 아래로 넘겨 더 보기',
   // #925: 방문 목록은 오늘 할 일 아래, 지도 칸은 지도 | 같이 들를 곳만.
@@ -477,7 +478,7 @@ export const dashboardTexts = {
   scheduleTagToday: '오늘',
   /** "11/21(금) 예정이었음" */
   scheduleWasDue: (day: string) => `${day} 예정이었음`,
-  mapHint: '방문 기준 회사를 고르면 가까운 관심 기업이 보입니다',
+  mapHint: '방문 기준 기업을 선택하면 인근 관심 기업이 표시됩니다.',
   // #972(새 디자인, PM 결정 2026-11-27): 인사말 줄 · 단계 숫자 카드.
   // (#1027, PM 결정 2026-11-30: "먼저 볼 후보"는 거래처 후보 맨 위로 옮겼고(→ listTop), "월별 접촉 추세"는 영업 홈에서 뺐다)
   /** [영업 홈 › 맨 위 인사말] "안녕하세요, 영업 김 님". 이름을 모르면 지금 제목("영업 홈")을 그대로 보인다. */
@@ -486,7 +487,7 @@ export const dashboardTexts = {
   greetingDate: (month: number, day: number, weekday: string) =>
     `${month}월 ${day}일 ${weekday}요일`,
   /** [영업 홈 › 인사말 아래 줄] "오늘 챙길 일 4건" = 지난 일정 + 오늘 일정 + 받은 전달 사항(왼쪽 메뉴 숫자와 같은 뜻). */
-  greetingTodoLead: '오늘 챙길 일',
+  greetingTodoLead: '확인할 업무',
   greetingTodoCount: (n: number) => `${n}건`,
   /** [영업 홈 › 진행 중인 회사 › 작은 단계 칸] 화면 낭독기가 읽는 말. "멈춘 회사 2곳" (보이는 꼬리표는 stageCellStalled) */
   stageCardStalled: (n: number) => `멈춘 회사 ${n}곳`,
@@ -496,7 +497,7 @@ export const dashboardTexts = {
    */
   stageCardEntered: (n: number) => `+${n}`,
   /** 화면 낭독기·손 올림 글. "이번 주에 이 단계로 들어온 회사 1곳" */
-  stageCardEnteredHint: (n: number) => `이번 주에 이 단계로 들어온 회사 ${n}곳`,
+  stageCardEnteredHint: (n: number) => `이번 주 이 단계에 진입한 기업 ${n}곳`,
   /** [영업 홈 › 오늘 할 일 제목 옆] "3건" = 지난 일정 + 오늘 일정. */
   workCount: (n: number) => `${n}건`,
   /** [영업 홈 › 이번 주 방문·연락 제목 옆] "오늘부터 7일 · 3곳" */
@@ -509,21 +510,21 @@ export const dashboardTexts = {
   /** [영업 홈 › 진행 중인 회사 › 작은 단계 칸] 화면 낭독기가 읽는 단추 이름의 숫자 뒤("접촉 4곳"). #992부터 칸에는 숫자만 보인다. */
   stageCellUnit: '곳',
   /** [영업 홈 › 진행 중인 회사 › 영업 단계 칸 아래 설명 줄 앞] (#992) */
-  stageCellHint: '영업 단계 칸을 누르면 아래 목록이 그 단계 회사만 보입니다',
+  stageCellHint: '단계를 선택하면 해당 단계의 기업만 보입니다.',
   /** [영업 홈 › 진행 중인 회사 › 영업 단계 칸 아래 설명 줄 끝] (#992) "+n" 꼬리표가 하나라도 보일 때만. "+2"는 보기로 든 숫자다. */
-  stageHintEntered: '숫자 옆 "+2"는 이번 주에 들어온 곳',
+  stageHintEntered: '‘+2’는 이번 주 이 단계에 진입한 기업 수입니다.',
   /** [영업 홈 › 진행 중인 회사 표 › 다음 일정 칸] 일정이 없으면 [일정 잡기], 있으면 [바꾸기]. */
-  tableScheduleNew: '일정 잡기',
-  tableScheduleChange: '바꾸기',
+  tableScheduleNew: '일정 등록',
+  tableScheduleChange: '수정',
   /** 화면 낭독기가 읽는 단추 이름. "가상정밀 일정 잡기" */
-  tableScheduleNewLabel: (company: string) => `${company} 일정 잡기`,
-  tableScheduleChangeLabel: (company: string) => `${company} 일정 바꾸기`,
+  tableScheduleNewLabel: (company: string) => `${company} 일정 등록`,
+  tableScheduleChangeLabel: (company: string) => `${company} 일정 수정`,
   /** [영업 홈 › 진행 중인 회사 표 위] 보기 전용 · 담당자를 고르기 전에는 일정 단추가 눌리지 않는다. */
-  tablePickStaffFirst: '먼저 담당자를 고르세요',
+  tablePickStaffFirst: '먼저 담당자를 선택해 주세요.',
   /** [왼쪽 메뉴 › 달력] 풀이 줄: 칸 색의 뜻. */
   calendarMiniHas: '일정',
   calendarMiniOverdue: '지난 일정',
-  calendarMiniHint: '날짜를 누르면 그날 일정이 보입니다',
+  calendarMiniHint: '날짜를 선택하면 일정을 볼 수 있습니다.',
   /** [왼쪽 메뉴 › 달력 › 날짜 단추] 화면 낭독기가 읽는 말. "12월 4일, 일정 2건" · "12월 5일, 일정 없음" */
   calendarDayLabel: (month: number, day: number, count: number, overdue: boolean, today: boolean) =>
     [
@@ -552,34 +553,34 @@ export const dashboardTexts = {
  * 저장은 기업 상세의 [일정 잡기]와 같다(지금 단계는 그대로 두고 다음 일정만 바꾼 새 기록).
  */
 export const scheduleQuickEdit = {
-  groupLabel: '다음 일정 잡기',
+  groupLabel: '다음 일정 등록',
   dateLabel: '날짜',
   kindLabel: '종류',
-  kindPlaceholder: '종류 고르기',
+  kindPlaceholder: '일정 유형 선택',
   noteLabel: '내용',
   notePlaceholder: '할 일 한 줄',
   save: '저장',
   cancel: '취소',
   /** "지금 일정: 11/18 방문 (지남) → 저장하면 이 일정으로 바뀌고 달력에도 바로 보입니다" */
   currentLine: (day: string, note: string, overdue: boolean) =>
-    `지금 일정: ${[day, note].filter(Boolean).join(' ')}${overdue ? ' (지남)' : ''} → 저장하면 이 일정으로 바뀌고 달력에도 바로 보입니다`,
-  noCurrentLine: '지금 일정 없음 → 저장하면 달력에도 바로 보입니다',
-  kindHint: '종류를 고르면 내용이 채워지고 고쳐 쓸 수 있습니다',
-  datePast: '오늘이나 그 뒤 날짜를 골라 주세요',
+    `현재 일정 ${[day, note].filter(Boolean).join(' ')}${overdue ? ' (기한 경과)' : ''} · 저장하면 달력에 반영됩니다.`,
+  noCurrentLine: '현재 일정 없음 · 저장하면 달력에 반영됩니다.',
+  kindHint: '유형을 선택하면 기본 내용이 채워집니다. 수정할 수 있습니다.',
+  datePast: '오늘 또는 이후 날짜를 선택해 주세요.',
   saved: '저장됨',
   saveFailed: '저장하지 못했습니다. 다시 시도',
   /** 저장 전에 그 회사의 지금 단계를 읽지 못했을 때. 저장 요청은 보내지 않는다. */
   loadFailed: '지금 단계를 읽지 못해 저장하지 않았습니다. 다시 시도',
   /** 그 사이 다른 기록이 저장돼 서버가 막았을 때(409) 서버 안내 뒤에 붙는 단추. */
   reload: '다시 읽기',
-  pickStaffFirst: '먼저 담당자를 고르세요',
+  pickStaffFirst: '먼저 담당자를 선택해 주세요.',
 } as const;
 
 /** #980(PM 결정 2026-11-28, 시안 "기업 상세 일정 잡기") 기업 상세 영업 코치 맨 위 "다음 일정" 칸. */
 export const coachScheduleTexts = {
   title: '다음 일정',
   none: '일정 없음',
-  add: '일정 잡기',
+  add: '일정 등록',
   change: '바꾸기',
   overdue: '지난 일정',
 } as const;
@@ -612,23 +613,23 @@ export const dayMemo = {
   /** [메모 칸 › 한 건 아래 작은 글] "영업 담당 · 11/28 17:40" (이름이 없으면 담당자 키) */
   byline: (name: string, when: string | null) => [name, when].filter(Boolean).join(' · '),
   /** [메모 칸 › 내가 쓴 메모] */
-  remove: '지우기',
+  remove: '삭제',
   /** 화면 낭독기가 읽는 단추 이름. "메모 지우기: 오전 안전 교육" */
-  removeLabel: (text: string) => `메모 지우기: ${text}`,
-  removeFailed: '메모를 지우지 못했습니다. 다시 시도해 주세요.',
+  removeLabel: (text: string) => `메모 삭제: ${text}`,
+  removeFailed: '메모를 삭제하지 못했습니다. 다시 시도해 주세요.',
   /** [메모 칸 › 입력 칸] 화면 낭독기가 읽는 이름과 흐린 안내 글. */
   inputLabel: '이 날짜에 메모 남기기',
   placeholder: (max: number) => `이 날짜에 짧은 메모 남기기 (${max}자)`,
   save: '저장',
   saveFailed: '메모를 저장하지 못했습니다. 다시 시도해 주세요.',
   /** [메모 칸 맨 아래 작은 글] */
-  hint: '팀이 함께 봅니다. 그날이 되면 영업 홈 "오늘 할 일"에도 보입니다. AI · 엑셀로는 내보내지 않습니다.',
+  hint: '팀에서 함께 볼 수 있으며, 해당 날짜에는 영업 홈의 확인할 업무에도 표시됩니다. AI와 엑셀로는 내보내지 않습니다.',
   /** [달력 › 풀이 줄] 테두리가 있는 칸의 뜻. */
   legend: '메모',
   /** [달력 › 날짜 단추] 화면 낭독기 · 손 올림 글 끝에 붙는다. "12월 9일, 일정 없음, 메모 2건" */
   dayCount: (n: number) => `메모 ${n}건`,
   /** [달력 › 풀이 아래 한 줄] 메모를 쓰는 달력에서는 이 글을 보인다. */
-  calendarHint: '날짜를 누르면 그날 일정과 메모가 보입니다',
+  calendarHint: '날짜를 선택하면 일정과 메모를 볼 수 있습니다.',
   /** [영업 홈 › 오늘 할 일 › 메모 줄] 왼쪽 작은 꼬리표. */
   todayTag: '메모',
   /** 화면 낭독기가 읽는 목록 이름. */
@@ -660,7 +661,7 @@ export const dashboardMapTexts = {
   detailLink: '자세히 보기',
   close: '닫기',
   missingCoordinates: (count: number) => `좌표 없는 회사 ${count}곳`,
-  emptyText: '관심 표시한 회사가 아직 없어요.',
+  emptyText: '등록된 관심 기업이 없습니다.',
   emptyAction: '거래처 후보로 이동',
   /** 네이버 지도 연결 전 자리표시. 원과 점의 상대 위치만 보인다. */
   placeholder: '지도 배경은 준비 중입니다. 원과 점의 상대 위치만 보여요.',
@@ -671,12 +672,12 @@ export const dashboardMapTexts = {
   /** 낭독기용 점 목록 이름. */
   pointList: '지도에 표시된 회사',
   /** "같이 들를 곳"(#673): 방문할 회사(진행 중·관심) 근처 반경 안 후보. */
-  visitTitle: '같이 들를 곳',
+  visitTitle: '인근 관심 기업',
   visitPickBase: '방문 기준으로 선택',
   visitClusterIncludes: (name: string) => `${name} 포함`,
   visitClusterMore: (count: number) => `외 ${count}곳`,
   visitHint: (km: number) =>
-    `방문할 회사(진행 중·관심) 기준 ${km}km 안의 다른 관심 기업 · 누르면 지도에서 보여요`,
+    `방문 기준 기업에서 ${km}km 이내인 관심 기업입니다. 기업을 선택하면 지도에 위치가 표시됩니다.`,
   /** 묶음 줄: "진행 중 · (주)정진에어로스페이스 · 거산에서 6km" 뒤에 "근처 3곳". */
   visitNearbyCount: (count: number) => `근처 ${count}곳`,
   /** 넓힌 줄(#743, PM 결정 2026-11-14): "(10km 안 · 5km 안이 5곳 미만)". */
@@ -687,8 +688,8 @@ export const dashboardMapTexts = {
   /** 근처 후보 말풍선: "코파스 주식회사에서 1.5km". */
   fromAnchor: (name: string, km: number) => `${name}에서 ${km}km`,
   visitMore: (count: number) => `${count}곳 더 보기`,
-  visitNone: '이 반경 안에 같이 들를 다른 관심 기업이 없어요.',
-  visitEmpty: '진행 중·관심 회사가 없어 묶을 곳이 없어요.',
+  visitNone: '이 반경 안에 인근 관심 기업이 없습니다.',
+  visitEmpty: '진행 중이거나 관심 기업으로 등록된 방문 후보가 없습니다.',
 } as const;
 
 /** 카드·상세 줄 머리말. */
@@ -723,7 +724,7 @@ export const cardRows = {
   nextAction: '후속 조치',
   rankPrefix: '순위',
   scorePrefix: '점수',
-  blocksApproval: '(승인 막힘)',
+  blocksApproval: '(승인 제한)',
   notBlocksApproval: '(승인은 막지 않음)',
   virtualTag: '가상 사례',
   referenceScorePrefix: '참고',
@@ -762,7 +763,7 @@ export const scoreAria = {
 export const detailSections = {
   // #980(PM 결정 2026-11-28): 상세 순서를 바꾸며 제목 앞 번호(1. 2. 3.)를 뺐다.
   /** 2026-11-13 PM 결정(#674): 추천 근거와 근거 자료를 한 구역으로 합치고 제목을 바꿨다(전에는 "1. 추천 근거와 후속 조치"). */
-  reasons: '왜 이 회사인가',
+  reasons: '선정 근거',
   /** 2026-11-13 PM 결정(#674): 검토사항을 읽기 전용 목록으로 바꾼 구역. */
   callChecklist: '통화에서 확인할 것',
   requirements: '고객이 요구하는 것과 거산의 준비 상태',
@@ -772,7 +773,7 @@ export const detailSections = {
   estimateMark: '(추정)',
   questionsHeading: '거산 역량 확인사항',
   questionsHint:
-    "점수 계산에 쓴 거산 소개서 값입니다. 거산이 '맞다'고 확인하면 검수 완료로 바뀌고 이 기회를 다시 평가합니다. 상대 회사에 물을 것은 위의 '후속 조치'에 있고, 답 기록 기능은 11월에 들어갑니다.",
+    '거산 회사소개서에서 가져온 평가 정보입니다. 거산이 확인하면 검수를 완료하고 다시 평가합니다. 상대 기업에 물을 질문은 후속 조치에서 볼 수 있습니다.',
   expandQuestions: (n: number) => `나머지 ${n}개 펼치기`,
   collapseQuestions: '접기',
   approvalEligible: '승인 가능 여부',
@@ -823,7 +824,7 @@ export const detailHeader = {
   purpose: '대응',
   owner: '담당',
   /** #803: 머리 단추들 아래 한 번만 보이는 안내(전에는 단추마다 붙었다). */
-  pickStaffOnce: '담당자를 고르면 관심·다시 조사·기록을 할 수 있습니다.',
+  pickStaffOnce: '관심 기업 등록, AI 재조사, 기록 저장을 하려면 담당자를 선택해 주세요.',
 } as const;
 
 /**
@@ -876,9 +877,9 @@ export const dealEstimateTexts = {
   /** 제목 옆 작은 글. */
   hint: '담당자가 적은 추정 · 거산 쪽 숫자',
   hintNew: '담당자가 적는 추정 · 거산 쪽 숫자',
-  hintEditing: '고치는 중 · 저장하면 앞의 값은 "지난 값"으로 남습니다',
-  edit: '고치기',
-  remove: '지우기',
+  hintEditing: '수정 중 · 저장하면 이전 값은 변경 이력에 남습니다',
+  edit: '수정',
+  remove: '삭제',
   cancel: '취소',
   save: '저장',
   add: '예상 금액 적기',
@@ -889,7 +890,7 @@ export const dealEstimateTexts = {
   revenue: '예상 연 매출',
   cost: '예상 원가',
   profit: '예상 이익',
-  costMissing: '안 적음',
+  costMissing: '미입력',
   profitMissing: '—',
   profitNeedsCost: '원가를 적으면 계산됩니다',
   margin: (percent: number) => `이익률 ${percent}%`,
@@ -899,42 +900,42 @@ export const dealEstimateTexts = {
   basisLead: '기준',
   quoted: (text: string) => `"${text}"`,
   /** 단계 상자. 예: "지금 단계 자료·견적의 성사율 50% (지난 기록 10곳 가운데 5곳 성사)" */
-  stageLead: '지금 단계',
+  stageLead: '현재 영업 단계',
   stageRateJoin: '의 성사율',
-  stageSample: (closed: number, won: number) => `(지난 기록 ${closed}곳 가운데 ${won}곳 성사)`,
+  stageSample: (closed: number, won: number) => `(결과가 확정된 기업 ${closed}곳 중 ${won}곳 성사)`,
   expectedRevenue: '기대 매출',
   expectedProfit: '기대 이익',
   /** 표본이 적어 성사율을 내지 않을 때. 단계 이름 다섯 개가 모두 받침으로 끝나 "은"을 쓴다. */
   stageHeld: (closed: number) =>
     closed > 0
-      ? `은 지난 기록이 ${closed}곳뿐이라 성사율을 내지 않습니다 (판단 보류)`
-      : '은 지난 기록이 아직 없어 성사율을 내지 않습니다 (판단 보류)',
+      ? `은 성사율 산정 보류 상태입니다. 표본 ${closed}곳이 최소 기준에 미달합니다.`
+      : '은 성사·거절 기록이 없어 성사율 산정을 보류합니다.',
   notContacted: '아직 접촉 전이라 영업 분석 합계에는 들어가지 않습니다',
-  wonCompany: '성사한 회사입니다 · 영업 분석의 "성사한 곳"에 이 금액이 보입니다',
+  wonCompany: '이 금액은 영업 분석의 성사 기업 항목에 표시됩니다.',
   notInProgress: '진행 중이 아니라 영업 분석 합계에는 들어가지 않습니다',
   /** 지난 값. 예: "지난 값 2개", 줄은 "11/20 · 매출 7,000만 · 원가 5,700만 · 이익 1,300만(19%) · kg당 1,150원 · "메모"" */
-  history: (count: number) => `지난 값 ${count}개`,
+  history: (count: number) => `변경 이력 ${count}건`,
   historyRevenue: (amount: string) => `매출 ${amount}`,
   historyCost: (amount: string) => `원가 ${amount}`,
   historyProfit: (amount: string, percent: number | null) =>
     percent === null ? `이익 ${amount}` : `이익 ${amount}(${percent}%)`,
-  removeCurrentAria: '지금 값 지우기',
-  removeHistoryAria: (date: string) => `${date} 값 지우기`,
-  removeConfirm: '이 줄을 지울까요?',
-  removeCurrentNote: '지우면 바로 앞의 값이 지금 값이 됩니다',
-  removeFailed: '지우지 못했습니다',
+  removeCurrentAria: '현재 값 삭제',
+  removeHistoryAria: (date: string) => `${date} 값 삭제`,
+  removeConfirm: '예상 거래 항목 삭제',
+  removeCurrentNote: '삭제하면 직전 값이 현재 값으로 표시됩니다.',
+  removeFailed: '삭제하지 못했습니다.',
   /** 아직 안 적었을 때 한 줄. stepLabel은 새 영업기회로 세는 세부 단계 이름("수요 확인"). */
   empty: '아직 적은 금액이 없습니다',
   emptyHint: (stepLabel: string) => `${stepLabel} 단계부터 적어 두면 영업 분석에 합쳐집니다`,
   /** 적는 칸. */
-  revenueLabel: '예상 연 매출 (꼭)',
+  revenueLabel: '예상 연 매출(필수)',
   revenueHelp: '1년에 이 회사에서 나올 매출 추정',
-  costLabel: '예상 원가 (안 적어도 됨)',
+  costLabel: '예상 원가(선택)',
   costHelp: '비우면 이익은 계산하지 않음',
-  unitPriceLabel: '단가 (안 적어도 됨)',
+  unitPriceLabel: '단가(선택)',
   unitPriceHelp: '그때 기준 단가',
   unitLabel: '단가 단위',
-  noteLabel: (max: number) => `기준 메모 (안 적어도 됨 · ${max}자)`,
+  noteLabel: (max: number) => `기준 메모(선택 · ${max}자)`,
   notePlaceholder: '예: 월 5.5톤 · 아연도금',
   noteLeft: (left: number) => (left >= 0 ? `${left}자 남음` : `${-left}자 넘음`),
   manwonSuffix: '만 원',
@@ -947,8 +948,8 @@ export const dealEstimateTexts = {
   notNumber: '소수점 없이 숫자만 적어 주세요. 쉼표는 괜찮습니다.',
   manwonRange: (min: number, max: string) => `${min} ~ ${max}만 원 사이로 적어 주세요.`,
   wonRange: (min: number, max: string) => `${min} ~ ${max}원 사이로 적어 주세요.`,
-  unitRequired: '단가의 단위를 골라 주세요.',
-  unitWithoutPrice: '단위만 골랐습니다. 단가를 적거나 단위를 한 번 더 눌러 풀어 주세요.',
+  unitRequired: '단가 단위를 선택해 주세요.',
+  unitWithoutPrice: '단가를 입력하거나 선택한 단위를 해제해 주세요.',
   noteTooLong: (max: number) => `${max}자 이내로 적어 주세요.`,
   saveFailed: '저장하지 못했습니다',
   footnote:
@@ -963,16 +964,16 @@ export const coachSteps = {
   before: '확인사항',
   record: '대화 기록',
   /** "알아낸 것"을 접은 묶음 제목. */
-  knownFold: (n: number) => `지금까지 들은 답 ${n}개`,
+  knownFold: (n: number) => `지금까지 확인한 사항 ${n}건`,
 } as const;
 
 /** #847 상세 "한눈에 › 공정" 옆 [고치기](PM 결정 2026-11-17: 거산 쪽 확인 질문 대신 나중에 고친다). */
 export const processFixTexts = {
-  edit: '고치기',
+  edit: '수정',
   save: '저장',
   cancel: '취소',
-  groupLabel: '이 회사의 공정 고르기',
-  hint: '고른 공정이 이 회사의 공정 전체입니다. 저장하면 점수를 다시 계산합니다.',
+  groupLabel: '기업 공정 선택',
+  hint: '선택한 공정이 해당 기업의 전체 공정으로 등록됩니다. 저장하면 점수를 다시 계산합니다.',
   saveFailed: '공정을 저장하지 못했습니다.',
 } as const;
 
@@ -981,12 +982,12 @@ export const processFixTexts = {
  * 회사를 직접 넣었거나 조사가 못 찾은 소재를 통화 뒤 넣는다.
  */
 export const materialFixTexts = {
-  edit: '고치기',
+  edit: '수정',
   save: '저장',
   cancel: '취소',
-  groupLabel: '이 회사의 부품 소재 고르기',
+  groupLabel: '기업 부품 소재 선택',
   hint: '확정한 공정 모두에 이 소재를 씁니다. 거산이 그 소재를 처리하지 않는 공정은 제외로 바뀝니다. 저장하면 점수를 다시 계산합니다.',
-  needProcess: '공정을 먼저 골라 주세요. 공정이 정해지면 소재를 넣을 수 있습니다.',
+  needProcess: '공정을 먼저 선택해 주세요. 공정을 선택하면 소재를 등록할 수 있습니다.',
   saveFailed: '소재를 저장하지 못했습니다.',
 } as const;
 
@@ -995,9 +996,9 @@ export const materialFixTexts = {
  * 주소는 모든 회사, 회사 이름은 직접 넣은 회사만. 주소를 바꾸면 거리·지도를 다시 계산한다.
  */
 export const companyInfoFixTexts = {
-  editAddress: '주소 고치기',
-  addAddress: '주소 넣기',
-  editName: '회사 이름 고치기',
+  editAddress: '주소 수정',
+  addAddress: '주소 등록',
+  editName: '기업명 수정',
   addressLabel: '주소',
   nameLabel: '회사 이름',
   addressHint: '저장하면 거산까지 거리와 지도를 새 주소로 다시 계산합니다.',
@@ -1011,14 +1012,14 @@ export const companyInfoFixTexts = {
 
 /** #980(PM 결정 2026-11-28) 대표번호·대표명 [고치기]. 빈 칸으로 저장하면 지운다. */
 export const companyFieldFixTexts = {
-  edit: '고치기',
-  add: '넣기',
+  edit: '수정',
+  add: '등록',
   phoneLabel: '대표번호',
   representativeLabel: '대표명',
   phoneHint:
-    '회사 대표번호(지역번호로 시작)만 적습니다. 담당자 휴대폰은 아래 "상대 담당자" 줄에 적어 주세요.',
-  representativeHint: '회사 대표자 이름. 숫자·이메일은 적지 않습니다.',
-  clearHint: '빈 칸으로 저장하면 지웁니다. 지운 값은 자동으로 다시 채우지 않습니다.',
+    '지역번호로 시작하는 기업 대표번호를 입력해 주세요. 담당자 휴대전화 번호는 [상대 담당자]에 등록해 주세요.',
+  representativeHint: '기업 대표 이름을 입력해 주세요. 숫자와 이메일은 입력할 수 없습니다.',
+  clearHint: '빈칸으로 저장하면 기존 값이 삭제됩니다. 삭제한 값은 자동으로 복원되지 않습니다.',
   save: '저장',
   cancel: '취소',
   saveFailed: '저장하지 못했습니다.',
@@ -1040,7 +1041,7 @@ export const companySourceTexts = {
 export const revealTexts = {
   acknowledge: '이 번호는 영업 목적으로만 쓰고 밖으로 옮기지 않겠습니다. 열람 기록이 남습니다.',
   open: '보기',
-  openNote: '가린 번호 보기',
+  openNote: '연락처 열람',
   confirm: '확인하고 보기',
   cancel: '취소',
   hideAgain: '다시 가리기',
@@ -1061,21 +1062,21 @@ export const detailCompose = {
     material: '소재',
     location: '위치',
     homepage: '홈페이지',
-    fixOpen: '정보 고치기',
-    fixClose: '정보 고치기 닫기',
-    fixPanel: '회사 정보 고치기',
+    fixOpen: '정보 수정',
+    fixClose: '정보 수정 닫기',
+    fixPanel: '회사 정보 수정',
     /** 고치기 칸의 홈페이지 줄 끝: 홈페이지는 여기서 직접 고치지 않고 머리의 [다시 조사]로 다시 찾는다. */
-    homepageHow: '홈페이지를 다시 찾으려면 위의 [다시 조사]를 누릅니다.',
+    homepageHow: '홈페이지를 다시 찾으려면 위의 [AI 재조사]를 누릅니다.',
   },
   opinion: {
     title: '담당자 의견',
     /** 아직 안 골랐을 때 주황 칸 안의 글. 끝의 화살표는 꾸밈으로 따로 그린다. */
-    nudge: '아직 안 골랐습니다 · 골라 주세요',
+    nudge: '선택한 항목이 없습니다. 항목을 선택해 주세요.',
     /** 고른 사람 · 날짜: "영업 담당 · 11/29" */
     by: (name: string, date: string | null) => (date ? `${name} · ${date}` : name),
   },
   glance: {
-    hint: '핵심만 · 아래 "왜 이 회사인가"의 근거에서 뽑은 줄',
+    hint: '선정 근거 요약',
     fit: '맞는 점',
     feature: '특징',
     check: '확인할 점',
@@ -1106,11 +1107,11 @@ export const contactPersonsTexts = {
   personsRow: '상대 담당자',
   hint: '거산 담당자가 직접 적은 번호만 둡니다. 가려서 보이고, 확인 문구에 체크해야 열립니다. 외부 AI·엑셀·보고서로 나가지 않습니다.',
   viewerHidden: '보기 전용 계정은 상대 담당자 연락처를 볼 수 없습니다.',
-  pickStaffFirst: '담당자를 고르면 볼 수 있습니다.',
-  empty: '적어 둔 상대 담당자 연락처가 없습니다.',
+  pickStaffFirst: '연락처를 열람하려면 담당자를 선택해 주세요.',
+  empty: '등록된 상대 담당자 연락처가 없습니다.',
   add: '연락처 추가',
-  edit: '고치기',
-  remove: '지우기',
+  edit: '수정',
+  remove: '삭제',
   keep: '1년 더 보관',
   nameLabel: '이름',
   roleLabel: '부서·직함',
@@ -1120,13 +1121,13 @@ export const contactPersonsTexts = {
   phonePlaceholder: '예: 010-1234-5678',
   save: '저장',
   cancel: '취소',
-  removeConfirm: '이 연락처를 지울까요? 지우면 되살릴 수 없습니다.',
+  removeConfirm: '연락처를 삭제하시겠습니까? 삭제한 연락처는 복구할 수 없습니다.',
   /** "보관 2027-11-28까지" */
   retainUntil: (day: string) => `보관 ${day}까지`,
-  retentionDue: '보관 1년이 다가왔습니다. 지울지 1년 더 둘지 골라 주세요.',
+  retentionDue: '보관 기한이 다가왔습니다. 삭제하거나 1년 더 보관해 주세요.',
   loadFailed: '상대 담당자 연락처를 불러오지 못했습니다.',
   saveFailed: '저장하지 못했습니다.',
-  editNeedsReveal: '고치려면 먼저 [보기]로 열어 주세요.',
+  editNeedsReveal: '연락처를 수정하려면 먼저 번호를 열람해 주세요.',
 } as const;
 
 /** #803 상세 작은 지도. */
@@ -1174,7 +1175,7 @@ export const listFilters = {
   /** "천안 인근 8", "크롬 도금 0" */
   option: (name: string, count: number) => `${name} ${count}`,
   /** 조건을 걸었는데 0건일 때. */
-  filteredEmpty: "이 조건에 맞는 후보가 없습니다. 지역·산업·거리를 '전체'로 바꿔 보세요",
+  filteredEmpty: '조건에 맞는 후보가 없습니다. 지역·산업·거리 조건을 ‘전체’로 변경해 주세요.',
   /** 대시보드 건수로 넘어와 걸러진 목록이 비었을 때. */
   noMatch: '이 조건에 맞는 후보가 없습니다.',
   /** 고른 공정에 회사가 한 곳도 없을 때(#361). */
@@ -1198,13 +1199,13 @@ export const listSearch = {
   button: dashboardTexts.searchButton,
   /** 검색 중일 때 결과 위에 검색어와 함께 보인다. 검색은 고른 공정·지역·산업과 상관없이 전체 후보에서 한다. */
   resultTitle: '전체 후보에서 찾은 결과',
-  clear: '검색 지우기',
+  clear: '검색어 지우기',
   /** 검색했는데 0곳일 때. */
   empty: '이 이름으로 찾은 후보가 없습니다',
   sortLabel: '정렬',
   sortRank: '추천 순',
   /** 최근 들어온 순(#516): 들어온 시각이 최신인 회사가 위, 사례 파일 회사는 아래. */
-  sortRecent: '최근 들어온 순',
+  sortRecent: '등록일 최신순',
   /** 가까운 순(#666): 거산 본사에서 가까운 회사가 위, 거리 미확인은 맨 아래. */
   sortDistance: '가까운 순',
   /** 정렬 줄 마지막 단추(#516, PM 지시 2026-11-09): 공정별 묶음을 풀고 모든 회사를 한 줄로 본다. 다시 누르면 묶음 보기. */
@@ -1218,7 +1219,7 @@ export const listSearch = {
 export const bookmarkList = {
   title: '관심 기업',
   showOnly: '관심 기업만 보기',
-  opinionGroupLabel: '검토 의견으로 거르기',
+  opinionGroupLabel: '검토 의견 필터',
   /**
    * 거르기 단추 네 개. "기타"는 의견을 아직 고르지 않은 회사만 나온다(이미 접촉 중인 회사도 포함).
    * 제외로 저장한 회사는 관심 기업에서 빠지므로(#536) "제외한 회사" 보기에서 본다.
@@ -1233,14 +1234,14 @@ export const bookmarkList = {
    * (#981) 관심 기업 화면 맨 위 띠. 예: "의견을 아직 안 고른 관심 기업 3곳".
    * 세는 기준은 영업 홈 "의견 전" 칸과 같다(관심 + 의견 없음 + 영업 단계 전).
    */
-  noOpinionStrip: (count: number) => `의견을 아직 안 고른 관심 기업 ${count}곳`,
-  noOpinionShowOnly: '의견 전만 보기',
+  noOpinionStrip: (count: number) => `검토 의견 미입력 관심 기업 ${count}곳`,
+  noOpinionShowOnly: '검토 의견 미입력 기업만 보기',
   /** 관심 기업 보기인데 관심으로 고른 회사가 하나도 없을 때. */
-  empty: '관심으로 고른 회사가 없습니다. 카드의 [관심]을 눌러 담아 보세요',
+  empty: '등록된 관심 기업이 없습니다. 기업 카드에서 [관심]을 선택해 등록할 수 있습니다.',
   filterPrefix: '거른 조건',
   /** 주소의 조건 값이 영업 홈 칸 이름표에 없을 때 대신 보이는 말. */
-  filterUnknown: '영업 홈에서 고른 조건',
-  clearFilter: '거르기 풀기',
+  filterUnknown: '영업 홈에서 선택한 조건',
+  clearFilter: '필터 해제',
   /** 평소 목록 머리(#675): 관심으로 고른 회사는 목록에서 빠져 있다. 누르면 관심 기업 보기로 간다. 예: "관심 기업 3곳" */
   countLink: (count: number) => `관심 기업 ${count}곳`,
   /** 평소 목록 머리의 스위치(#675). 켜면 관심으로 고른 회사도 섞어 보인다. */
@@ -1251,10 +1252,10 @@ export const bookmarkList = {
    * 예: "관심 기업으로 옮긴 18곳은 이 목록에서 빠져 있습니다. 위의 [관심 기업도 함께 보기]를 켜면 함께 보입니다."
    */
   emptyAllBookmarked: (count: number) =>
-    `관심 기업으로 옮긴 ${count}곳은 이 목록에서 빠져 있습니다. 위의 [관심 기업도 함께 보기]를 켜면 함께 보입니다.`,
+    `관심 기업으로 등록한 ${count}곳은 이 목록에서 제외됩니다. [관심 기업도 함께 보기]를 선택하면 포함됩니다.`,
   /** (#981) 옮긴 뒤 의견 고르기까지 이어지게 알린다. 링크는 관심 기업 화면의 "의견 전" 보기로 간다. */
-  moved: '관심 기업으로 옮겼습니다. 의견을 골라 주세요',
-  movedLink: '관심 기업에서 의견 고르기',
+  moved: '관심 기업으로 등록했습니다. 검토 의견을 선택해 주세요.',
+  movedLink: '관심 기업 검토 의견 입력',
 } as const;
 
 /** 추천 목록 머리의 "제외한 회사" 보기(#536, 2026-11-10 PM 결정). 제외로 저장한 회사만 모아 본다. */
@@ -1270,9 +1271,9 @@ export const excludedList = {
  * #1027 PM 결정 2026-11-30으로 거래처 후보 화면 맨 위로 옮겼다). 아래 목록에서 고른 조건과 상관없이 같은 3곳이다.
  */
 export const listTop = {
-  title: '먼저 볼 후보',
+  title: '우선 검토 후보',
   /** 제목 옆 풀이. "거래처 후보 추천 순 맨 위 3곳" */
-  hint: (n: number) => `거래처 후보 추천 순 맨 위 ${n}곳`,
+  hint: (n: number) => `추천 순위 상위 ${n}곳`,
   /** 카드 번호. "01" */
   number: (n: number) => String(n).padStart(2, '0'),
 } as const;
@@ -1337,8 +1338,8 @@ export const listTable = {
  * 거산이 이미 진행 중인 회사를 이름으로 찾아 AI 고르기 없이 바로 관심 기업으로 넣는다.
  */
 export const companyAdd = {
-  title: '이름으로 회사 넣기',
-  hint: '이미 진행 중인 회사처럼 꼭 넣을 회사가 있으면 이름으로 찾아 바로 관심 기업에 넣습니다. AI 고르기 비용은 들지 않습니다.',
+  title: '기업명으로 등록',
+  hint: '기업 검색·등록은 무료입니다. 자동 조사 시 AI 비용이 발생할 수 있습니다.',
   nameLabel: '회사 이름',
   namePlaceholder: '예: 대성금속',
   search: '찾기',
@@ -1352,42 +1353,43 @@ export const companyAdd = {
   truncated: '더 있습니다. 이름을 더 길게 적어 주세요.',
   alreadyListed: '목록에 있음',
   /** 고른 줄 끝 표시. 고른 줄은 강조 연한 바탕 + 강조 글자로 보인다(#972 선택 단추 모양). */
-  picked: '✓ 고름',
-  manualOption: (name: string) => `공장 자료에 없음 — "${name}" 이름으로 넣기`,
-  addressLabel: '주소(알면)',
+  picked: '✓ 선택됨',
+  manualOption: (name: string) => `공장 자료에 등록 정보 없음 · "${name}" 기업명으로 직접 등록`,
+  addressLabel: '주소(선택)',
   addressPlaceholder: '예: 충남 천안시 서북구 …',
-  homepageLabel: '홈페이지 주소(알면)',
+  homepageLabel: '홈페이지 주소(선택)',
   homepagePlaceholder: 'https://',
   homepageHint:
-    '적으면 AI가 홈페이지를 찾지 않고 이 주소를 바로 읽습니다. 담당자 확인으로 표시됩니다.',
-  contactWarning: '전화번호·이메일은 적지 마세요. 연락처는 상세의 영업 메모에 적습니다.',
-  submit: '관심 기업으로 넣기',
-  submitting: '넣는 중…',
-  pickFirst: '넣을 회사를 골라 주세요',
-  added: '관심 기업으로 넣었습니다.',
-  alreadyThere: '이미 목록에 있는 회사라 관심 기업으로 켰습니다.',
+    '주소를 입력하면 해당 홈페이지를 바로 조사합니다. 주소는 담당자 확인으로 표시됩니다.',
+  contactWarning: '전화번호와 이메일은 기업 상세의 영업 메모에 입력해 주세요.',
+  submit: '관심 기업으로 등록',
+  submitting: '등록 중…',
+  pickFirst: '등록할 기업을 선택해 주세요.',
+  added: '관심 기업으로 등록했습니다.',
+  alreadyThere: '기존 기업을 관심 기업으로 등록했습니다.',
   researchStarted: '홈페이지 조사가 곧 시작됩니다.',
   researchNotStarted:
-    '자동 조사가 꺼져 있거나 오늘 한도에 닿았습니다. 상세에서 [AI로 조사]를 눌러 주세요.',
+    '자동 조사가 비활성화되었거나 일일 한도에 도달했습니다. 기업 상세에서 [AI로 조사]를 선택해 주세요.',
   openDetail: '상세 열기',
-  failed: (message: string) => `넣지 못했습니다 (${message})`,
-  excluded: '제외로 저장한 회사입니다. 검토 의견을 바꾼 뒤 다시 넣어 주세요.',
+  failed: (message: string) => `등록하지 못했습니다 (${message})`,
+  excluded: '제외 상태인 기업입니다. 검토 의견을 변경한 뒤 다시 등록해 주세요.',
   lookupFailed: '찾지 못했습니다. 잠시 뒤 다시 시도해 주세요.',
   virtualNote: '가상·거산 실제 사양 아님',
 };
 
 export const candidateSearch = {
   /** #932 "기존 고객과 닮은 조건" 줄(확장 기능, 켰을 때만 보임). */
-  customerLikeTitle: (total: number) => `기존 고객과 닮은 조건(기존 고객 ${total}곳 기준)`,
+  customerLikeTitle: (total: number) => `기존 고객과 유사한 조건(기존 고객 ${total}곳 기준)`,
   customerLikeItem: (label: string, count: number) => `${label} ${count}곳`,
   customerLikeRegions: (names: string[]) => `주로 ${names.join('·')}`,
   customerLikeApply: '적용',
   customerLikeApplied:
-    '공정·산업 칸을 기존 고객과 닮은 조건으로 채웠습니다. 찾기는 [발굴 시작]을 눌러야 시작합니다.',
-  customerLikeHint: '기존 고객 수를 센 것이에요. 점수·순위는 바뀌지 않습니다.',
+    '기존 고객과 유사한 공정·산업 조건을 적용했습니다. [발굴 시작]을 선택해 주세요.',
+  customerLikeHint:
+    '기존 고객 수를 기준으로 제시한 조건입니다. 평가 점수와 순위에는 영향이 없습니다.',
   customerLikeVirtual: '가상·거산 실제 사양 아님',
   /** 점수가 아직 없는 찾은 회사. 서버 점수 글자("--") 대신 보인다. */
-  beforeScore: '점수 전',
+  beforeScore: '평가 전',
   /**
    * 카드 "점수 전" 옆 조사 상태(#596): RUNNING이면 "조사 중", NOT_TRIED면 "조사 전 · 생산품으로만 판단"(#744),
    * 나머지는 모두 "조사 중단".
@@ -1398,26 +1400,26 @@ export const candidateSearch = {
    * #744(PM 결정 2026-11-14): 아직 조사하지 않은 회사(서버 NOT_TRIED). 자동 조사 대기 줄에서 차례를 기다리거나
    * 적합도 하라서 자동 조사를 하지 않는 회사다. AI가 생산품 한 줄로만 고른 상태라는 뜻. 카드·상세 머리에 같은 글자.
    */
-  researchNotYet: '조사 전 · 생산품으로만 판단',
+  researchNotYet: '홈페이지 조사 전 · 생산품 기준',
   /** 상세 점수 줄 옆 "조사 중단 · 이유"의 이유(#596). 서버 researchState 코드 → 쉬운 말. */
   researchStopReason: {
     NO_SCORE_EVIDENCE: '점수 근거 없음',
-    NOT_FOUND: '홈페이지 못 찾음',
+    NOT_FOUND: '공식 홈페이지 미확인',
     READ_FAILED: '홈페이지 읽기 실패',
-    NOT_TRIED: '조사 안 됨',
+    NOT_TRIED: '조사 미실시',
     /** #690: 관심으로 저절로 도는 조사가 하루 금액 설정 때문에 돌지 않았다. [다시 조사]로 돌릴 수 있다. */
-    LIMIT_SKIPPED: '자동 조사 한도로 조사 안 함',
+    LIMIT_SKIPPED: '자동 조사 한도 도달',
   } as Record<string, string>,
   /** 들어온 날짜 꼬리표(#516): "11/9 들어옴". 회차가 아니라 날짜 기준이라 다시 돌려도 바뀌지 않는다. */
-  ingestedOn: (date: string) => `${date} 들어옴`,
+  ingestedOn: (date: string) => `${date} 등록`,
   /** 머리 수집 요약 줄(상태별). 건수를 모르는 칸은 뺀다. */
   /** #825: 접힌 [＋ 새 후보 찾기] 칸과 같은 이름(#798). 옛 이름 "영업 후보 더하기"는 쓰지 않는다. */
-  summaryTitle: '지난 새 후보 찾기',
-  running: '지금 새 후보를 찾는 중입니다',
+  summaryTitle: '최근 후보 발굴',
+  running: '후보를 발굴하고 있습니다.',
   failed: '자료와 설정을 확인해 주세요',
   /** #825: 지난 회차 실패는 날짜를 앞에 붙여 지난 일로 읽히게 한다. 예: "11/14 찾기 실패 · 자료와 설정을 확인해 주세요" */
   failedOn: (day: string | null, reason: string) =>
-    day ? `${day} 찾기 실패 · ${reason}` : `찾기 실패 · ${reason}`,
+    day ? `${day} 발굴 실패 · ${reason}` : `발굴 실패 · ${reason}`,
   /**
    * 한도 등으로 건너뛴 일(#442). 문장은 약속 C1에 정해진 그대로다(웹 검색 #313, 단지 조회 #323).
    * 대응표에 없는 코드(DISABLED처럼 꺼 둔 것, 모르는 코드)는 안내하지 않는다.
@@ -1426,11 +1428,11 @@ export const candidateSearch = {
     DAILY_LIMIT: '오늘 웹 검색 한도 도달',
   },
   complexListSkipped: {
-    DAILY_LIMIT: '산단공 조회를 다 못 불러옴 · 파일 목록으로 찾음',
-    SOURCE_ERROR: '산단공 조회를 다 못 불러옴 · 파일 목록으로 찾음',
+    DAILY_LIMIT: '산단공 조회 미완료 · 공장 목록 파일로 검색',
+    SOURCE_ERROR: '산단공 조회 미완료 · 공장 목록 파일로 검색',
   },
-  scanned: (n: number) => `훑어본 공장 ${n.toLocaleString('ko-KR')}곳`,
-  picked: (n: number) => `고른 공장 ${n.toLocaleString('ko-KR')}곳`,
+  scanned: (n: number) => `검토한 공장 ${n.toLocaleString('ko-KR')}곳`,
+  picked: (n: number) => `선정된 공장 ${n.toLocaleString('ko-KR')}곳`,
   researched: (done: number, total: number) => `조사 ${done}/${total}`,
   mergeCandidates: (n: number) => `확인 필요 ${n}곳`,
   /**
@@ -1439,28 +1441,28 @@ export const candidateSearch = {
    */
   formTitle: '영업 후보로 더할 공장 조건',
   processLabel: '공정',
-  processHint: '공정을 하나 이상 고르세요',
+  processHint: '공정을 하나 이상 선택해 주세요.',
   regionLabel: '지역',
-  regionHint: '안 고르면 설정된 지역 전체에서 찾습니다',
+  regionHint: '지역을 선택하지 않으면 설정된 전체 지역을 검색합니다.',
   industryLabel: '산업',
-  industryHint: '안 고르면 산업을 가리지 않습니다',
+  industryHint: '산업을 선택하지 않으면 전체 산업을 검색합니다.',
   fetchButton: '발굴 시작',
-  fetching: '찾는 중',
-  pickStaffFirst: '담당자를 고르면 찾을 수 있습니다',
-  started: '찾기를 시작했습니다. 아래에서 진행을 볼 수 있습니다',
-  alreadyRunning: '지금 찾는 중입니다. 끝난 뒤에 다시 눌러 주세요',
+  fetching: '발굴 중',
+  pickStaffFirst: '후보를 발굴하려면 담당자를 선택해 주세요.',
+  started: '후보 발굴을 시작했습니다. 아래에서 진행 상태를 확인할 수 있습니다.',
+  alreadyRunning: '후보 발굴이 진행 중입니다. 완료된 뒤 다시 시도해 주세요.',
   sourceFailed: '공개 자료를 읽지 못했습니다. 잠시 뒤 다시 시도해 주세요',
-  invalidCondition: '고른 조건을 서버가 받지 않았습니다',
+  invalidCondition: '선택한 조건을 확인한 뒤 다시 시도해 주세요.',
   startFailed: '새 후보 찾기를 시작하지 못했습니다',
   /**
    * 맞는 공장 수 줄(#549 ①, 약속 C1 `GET /ingest/preview`). 조건을 고르면 서버가 저장된 AI 판단만 세서
    * 바로 보인다(외부 호출 없음, 0원). 예: "맞는 공장 1,518곳 (상 134 · 중 1,382 · 하 2) · 영업 후보로 들어온 곳 100곳"
    */
-  previewMatched: (n: number) => `맞는 공장 ${n.toLocaleString('ko-KR')}곳`,
+  previewMatched: (n: number) => `조건에 맞는 공장 ${n.toLocaleString('ko-KR')}곳`,
   previewFits: (high: number, medium: number, low: number) =>
     `(상 ${high.toLocaleString('ko-KR')} · 중 ${medium.toLocaleString('ko-KR')} · 하 ${low.toLocaleString('ko-KR')})`,
-  previewRegistered: (n: number) => `영업 후보로 들어온 곳 ${n.toLocaleString('ko-KR')}곳`,
-  previewAddableHigh: (n: number) => `아직 안 들어온 상 ${n.toLocaleString('ko-KR')}곳`,
+  previewRegistered: (n: number) => `이미 후보로 등록된 공장 ${n.toLocaleString('ko-KR')}곳`,
+  previewAddableHigh: (n: number) => `미등록 공장 ${n.toLocaleString('ko-KR')}곳(적합도 상)`,
   /** 고른 지역에 AI가 아직 판단하지 않은 공장이 있을 때(#549 ②). 예: "아직 AI 판단 전 17,358곳 · 판단에 약 $34.72" */
   previewUnjudged: (n: number, judgeUsd: number) =>
     `아직 AI 판단 전 ${n.toLocaleString('ko-KR')}곳 · 판단에 약 ${usdText(judgeUsd)}`,
@@ -1477,10 +1479,11 @@ export const candidateSearch = {
   /** 머리 수집 요약의 끝 줄(#549). 예: "20곳을 더했습니다 · 실제 $0.74" */
   addedWithCost: (n: number, actualUsd: number) =>
     `${n.toLocaleString('ko-KR')}곳을 더했습니다 · 실제 ${usdText(actualUsd)}`,
-  previewAdd: (n: number) => `누르면 최대 ${n.toLocaleString('ko-KR')}곳을 영업 후보로 더합니다`,
-  previewNothingToAdd: '더할 공장이 없습니다',
-  previewFree: '조건을 바꿔 보는 것은 비용이 들지 않습니다',
-  previewLoading: '맞는 공장을 세는 중',
+  previewAdd: (n: number) =>
+    `발굴을 시작하면 최대 ${n.toLocaleString('ko-KR')}곳이 영업 후보로 등록됩니다.`,
+  previewNothingToAdd: '추가 등록할 공장이 없습니다.',
+  previewFree: '검색 조건을 변경해도 비용이 발생하지 않습니다.',
+  previewLoading: '조건에 맞는 공장 수를 집계하는 중입니다.',
   previewFailed: '맞는 공장 수를 불러오지 못했습니다',
 } as const;
 
@@ -1500,7 +1503,7 @@ export const monthSpend = {
  * 모두 이미 저장된 값이라 새 AI 호출이 없다. 값이 없으면 그다음 근거로 대신한다.
  */
 export const companyGlance = {
-  title: '이 회사 한눈에',
+  title: '기업 개요',
   homepage: '홈페이지',
   /** 공식 홈페이지가 없을 때 대신 보이는 링크 이름. */
   searchPage: '검색에서 찾은 페이지',
@@ -1509,10 +1512,10 @@ export const companyGlance = {
   needsConfirm: '확인 필요',
   /** #511: 공식 홈페이지 대신 찾은 공개 페이지. 홈페이지 줄 아래에 "확인 필요 · (이 글) · 확신도 0.3"으로 보인다. */
   unofficialPage: {
-    BLOG: '공식 홈페이지는 못 찾았고 회사 블로그 페이지',
-    SNS: '공식 홈페이지는 못 찾았고 회사 SNS 페이지',
-    SHOP: '공식 홈페이지는 못 찾았고 회사 쇼핑몰 페이지',
-    PUBLIC_PAGE: '공식 홈페이지는 못 찾았고 공공·지자체의 회사 소개 페이지',
+    BLOG: '공식 홈페이지 미확인 · 기업 블로그',
+    SNS: '공식 홈페이지 미확인 · 기업 SNS',
+    SHOP: '공식 홈페이지 미확인 · 기업 쇼핑몰',
+    PUBLIC_PAGE: '공식 홈페이지 미확인 · 공공기관 기업 소개',
   },
   confidence: (value: number) => `확신도 ${value.toFixed(1)}`,
   intro: '소개',
@@ -1564,11 +1567,11 @@ export const companySummary = {
   phoneConfirmed: (date: string, name: string) => `담당자 확인 ${date} ${name}`,
   phoneConfirmButton: '맞음',
   phoneConfirmFailed: '대표번호를 확인하지 못했습니다.',
-  phoneStale: '그 사이 번호가 바뀌었습니다. 상세를 새로 불러온 뒤 다시 눌러 주세요.',
-  pickStaffFirst: '담당자를 고르면 확인할 수 있습니다.',
+  phoneStale: '연락처가 변경되었습니다. 기업 상세를 새로고침한 뒤 다시 시도해 주세요.',
+  pickStaffFirst: '대표번호를 확인 처리하려면 담당자를 선택해 주세요.',
   reload: '새로 불러오기',
   bandNeedsConfirmation: '홈페이지 확인 필요',
-  bandNotFound: '홈페이지 못 찾음',
+  bandNotFound: '공식 홈페이지 미확인',
   /** 오늘 기준 며칠 전. */
   today: '오늘',
   daysAgo: (days: number) => `${days}일 전`,
@@ -1579,13 +1582,14 @@ export const companySummary = {
  * 실패 문구는 서버가 주는 message·nextAction을 그대로 보이므로 여기에는 모양에 쓰는 말만 둔다.
  */
 export const homepageControls = {
-  confirmButton: '맞음',
-  editButton: '고치기',
+  confirmButton: '주소 확인',
+  editButton: '수정',
   /** 홈페이지 주소가 아직 없을 때 [고치기] 자리에 보이는 단추. */
-  addButton: '주소 넣기',
-  rerunButton: '다시 조사',
+  addButton: '주소 등록',
+  rerunButton: 'AI 재조사',
   /** #677: 조사한 지 한 달(설정)이 지난 관심 회사. [다시 조사] 단추 옆에 보인다. 저절로 조사하지 않는다. */
-  suggestAgain: (days: number) => `조사한 지 ${days}일 · 새 정보가 있을 수 있어요`,
+  suggestAgain: (days: number) =>
+    `마지막 조사 후 ${days}일이 경과했습니다. 정보가 변경되었을 수 있습니다.`,
   urlLabel: '홈페이지 주소',
   urlPlaceholder: 'https://',
   runWithUrl: '이 주소로 조사',
@@ -1598,9 +1602,9 @@ export const homepageControls = {
   running: '조사 중입니다. 최대 1분 걸릴 수 있습니다.',
   /** 못 눌러서 잠긴 이유(한도 초과·설정 전). 서버 안내 문구 아래에 작게 보인다. */
   locked: '이 조사는 지금 다시 누를 수 없습니다.',
-  pickStaffFirst: '담당자를 고르면 누를 수 있습니다.',
+  pickStaffFirst: '홈페이지 정보를 확인하거나 수정하려면 담당자를 선택해 주세요.',
   /** #719: 서버 설정에서 조사용 AI가 꺼져 있다(`/config/ui` research.aiEnabled false). 단추 옆에 글자로 보인다. */
-  aiOff: 'AI 조사가 꺼져 있습니다',
+  aiOff: 'AI 조사 기능이 비활성화되어 있습니다.',
   reload: '새로 불러오기',
   /** 문의 번호(서버 ref). 작게 보인다. */
   ref: (ref: string) => `문의 번호 ${ref}`,
@@ -1617,10 +1621,10 @@ export const relationControl = {
   /** 지금 상태가 아닌 두 가지로 바꾸는 단추 글자. */
   action: { NEW_CONFIRMED: '거래 없음', EXISTING_CONFIRMED: '거래 중', UNCONFIRMED: '확인 전으로' },
   hint: '바꾸면 이 회사를 다시 평가합니다.',
-  pickStaffFirst: '담당자를 고르면 바꿀 수 있습니다.',
+  pickStaffFirst: '거래 상태를 변경하려면 담당자를 선택해 주세요.',
   saved: '거래 관계를 바꾸고 다시 평가했습니다.',
   saveFailed: '거래 관계를 저장하지 못했습니다.',
-  stale: '그 사이 다시 평가되었습니다. 상세를 새로 불러온 뒤 다시 눌러 주세요.',
+  stale: '재평가 결과가 반영되었습니다. 기업 상세를 새로고침한 뒤 다시 시도해 주세요.',
   reload: '새로 불러오기',
 } as const;
 
@@ -1696,7 +1700,7 @@ export const processRows = {
 
 export const evidenceRows = {
   gradePrefix: '출처 등급',
-  llmProposed: 'LLM 제안',
+  llmProposed: 'AI 제안',
   homepageNeedsConfirm: '홈페이지 주소 확인이 필요합니다.',
 } as const;
 
@@ -1728,39 +1732,39 @@ export const salesStepLabels = {
 
 /** 상세 기록 구역의 꼬리 질문(#607, PM 결정 2026-11-12). 문구는 질문 파일에서 오고 여기는 틀만. */
 export const salesQuestionTexts = {
-  summaryTitle: '지금 세부 단계',
+  summaryTitle: '현재 세부 단계',
   /** "수요 확인 (10/22부터)" */
   stepSince: (label: string, since: string | null) =>
     since ? `${label} (${since.slice(5).replace('-', '/')}부터)` : label,
   stepNone: '아직 접촉 없음',
   stepClosed: '보류·성사·거절에는 세부 단계가 없습니다',
-  overridden: '담당자가 고침',
-  known: '알아낸 것',
+  overridden: '담당자 수정',
+  known: '지금까지 확인한 사항',
   knownNone: '아직 없음',
-  unknown: '아직 모르는 것',
-  questionsTitle: '이번 접촉에서 알게 된 것',
+  unknown: '미확인 사항',
+  questionsTitle: '이번 접촉 확인 사항',
   /** 꼬리 질문 묶음 위 한 줄(#674): 왜 이 질문들이 나오는지. "지금 단계: 수요 확인 — 이 단계의 질문과 모든 단계 공통 질문입니다." */
   stepLine: (label: string) => `지금 단계: ${label} — 이 단계의 질문과 모든 단계 공통 질문입니다.`,
   stepLineFirst: (label: string) =>
     `첫 접촉이라 '${label}' 단계의 질문과 모든 단계 공통 질문이 보입니다.`,
   stepLineDeclined: '접촉 결과가 거절이라 모든 단계 공통 질문만 보입니다.',
-  questionsHint: '아는 것만 고르세요. 고르지 않은 질문은 다음 접촉 때 다시 보입니다.',
-  clearAnswer: '선택 지우기',
+  questionsHint: '확인한 항목만 선택해 주세요. 미응답 질문은 다음 접촉에서 다시 표시됩니다.',
+  clearAnswer: '선택 해제',
   memoLabel: '한 줄 메모 (선택)',
   memoHint: '질문에 없는 이야기만 짧게 적어 주세요. 이 메모는 외부로 나가지 않습니다.',
-  overrideLabel: '세부 단계 고치기',
-  overrideSave: '단계 고치기',
-  loadFailed: '꼬리 질문을 불러오지 못했습니다. 접촉 기록은 그대로 저장할 수 있습니다.',
+  overrideLabel: '세부 단계 수정',
+  overrideSave: '단계 수정',
+  loadFailed: '추가 확인 질문을 불러오지 못했습니다. 접촉 기록은 그대로 저장할 수 있습니다.',
   /** 마무리 답을 골랐을 때 저장 전 미리 알림(#643). "저장하면 영업 단계가 '거절 · 가격'(으)로 바뀝니다." */
   closePreview: (stage: string) => `저장하면 영업 단계가 '${stage}'(으)로 바뀝니다.`,
   /** "다음 할 일"에서 끝이 아닌 할 일을 고르면 바로 아래에 날짜를 묻는다(#683, PM 결정 2026-11-13). */
-  nextDateLabel: '언제 할까요?',
-  nextDateHint: '안 넣어도 됩니다. 넣으면 다음 일정으로 잡힙니다.',
+  nextDateLabel: '일정 날짜',
+  nextDateHint: '선택 항목입니다. 입력한 날짜는 다음 일정으로 등록됩니다.',
   /** "저장하면 다음 일정이 11/20 견적(으)로 잡힙니다." */
   nextDatePreview: (date: string, action: string) =>
     `저장하면 다음 일정이 ${date} ${action}(으)로 잡힙니다.`,
-  nextDatePast: '다음 일정은 오늘이나 그 뒤 날짜로 넣어 주세요.',
-  closeNeedsReason: '거절 이유를 골라야 저장할 수 있습니다.',
+  nextDatePast: '다음 일정은 오늘 또는 이후 날짜를 선택해 주세요.',
+  closeNeedsReason: '거절 사유를 선택한 뒤 저장해 주세요.',
   closeOtherNeedsMemo: '기타를 골랐으면 한 줄 메모에 이유를 적어 주세요.',
   /** 한 통화에 보이는 질문 수를 넘은 질문은 접어 둔다(#691). "다음 통화에서 물을 것 3개" + [지금 더 묻기] */
   moreQuestions: (count: number) => `다음 통화에서 물을 것 ${count}개`,
@@ -1775,7 +1779,7 @@ export const salesQuestionTexts = {
   calendarPrev: '이전 달',
   calendarNext: '다음 달',
   /** "고른 날짜: 11/20(금)" */
-  calendarPicked: (date: string) => `고른 날짜: ${date}`,
+  calendarPicked: (date: string) => `선택한 날짜  ${date}`,
   calendarPickHint: '달력에서 날짜를 누르세요.',
   /** 요일 한 글자(일요일부터). "11/20(금)" */
   weekdays: ['일', '월', '화', '수', '목', '금', '토'],
@@ -1786,11 +1790,11 @@ export const salesQuestionTexts = {
   /** 접촉 결과가 "거절"이면 바로 묻는 한 번(#691). 고른 대로 "끝 → 거절·보류" 답을 대신 실어 보낸다. */
   declineAsk: '어떻게 할까요?',
   /** 마무리 보기의 쉬운 말(큰 단계 코드로 찾는다). 없으면 질문 파일의 보기 문구를 쓴다. */
-  declineCloseLabels: { LOST: '거절로 마무리' } as Record<string, string>,
-  declineContinue: '아직 끝 아님 · 다시 연락',
+  declineCloseLabels: { LOST: '거절 처리' } as Record<string, string>,
+  declineContinue: '후속 연락 계속',
   declineUnpicked:
-    '아직 고르지 않았습니다. 이대로 저장하면 접촉만 남고 영업 단계는 바뀌지 않습니다.',
-  stepLineDeclinedContinue: '거절이지만 끝이 아니라면 다음 할 일과 날짜를 골라 주세요.',
+    '후속 조치를 선택하지 않았습니다. 저장해도 영업 단계는 바뀌지 않으며 접촉 기록만 등록됩니다.',
+  stepLineDeclinedContinue: '후속 연락을 계속하려면 후속 조치와 일정 날짜를 선택해 주세요.',
   /** 방문일 때 "누가 먼저 연락했나요?" 보기의 다른 말(보기 코드로 찾는다). 없으면 질문 파일의 문구. */
   contactVisitLabels: { OURS: '외근', THEIRS: '내방' } as Record<string, string>,
   /** #847(PM 결정 2026-11-17): 종류 칸에 합친 "누가 먼저 연락했나요?". "전화 · 발신", "대면 · 내방". */
@@ -1803,12 +1807,12 @@ export const salesQuestionTexts = {
 
 /** 꼬리 질문의 공정·산업 확인(#652): 여러 개를 고르면 그 회사의 공정·산업이 확정된다. */
 export const salesChoiceTexts = {
-  unknown: '아직 모름',
+  unknown: '미확인',
   aiTag: 'AI 제안',
   caseFileTag: '사례 파일',
   staffTag: '담당자 확정',
   confirmedTag: '확정됨',
-  hint: '여러 개 고를 수 있습니다. AI 제안은 참고용이라 미리 골라 두지 않았습니다.',
+  hint: '여러 항목을 선택할 수 있습니다. AI 제안은 기본으로 선택되지 않습니다.',
   /** #958 부품 소재는 하나만 고른다. */
   materialHint: '하나만 고릅니다. 공정이 정해진 회사면 확정 공정 모두에 이 소재가 저장됩니다.',
   lockedHint: '이미 확정된 공정은 그대로 둡니다.',
@@ -1816,20 +1820,20 @@ export const salesChoiceTexts = {
   /** "저장하면 이 회사의 공정이 '아연도금'(으)로 확정되고 다른 AI 제안 4개는 빠집니다." */
   processPreview: (names: string, dropped: number) =>
     dropped > 0
-      ? `저장하면 이 회사의 공정이 '${names}'(으)로 확정되고 다른 AI 제안 ${dropped}개는 빠집니다.`
+      ? `저장하면 이 회사의 공정이 '${names}'(으)로 확정되고 다른 AI 제안 ${dropped}개는 제외됩니다.`
       : `저장하면 이 회사의 공정이 '${names}'(으)로 확정됩니다.`,
   industryPreview: (names: string) => `저장하면 이 회사의 산업이 '${names}'(으)로 확정됩니다.`,
-  unknownPreview: '아직 모름이면 저장해도 바뀌지 않고, 다음 접촉에서 다시 묻습니다.',
+  unknownPreview: '‘미확인’을 선택하면 기존 값이 유지되며, 다음 접촉에서 다시 확인합니다.',
   /** 이미 확정된 값이 있는 회사에서만 보이는 보기. 고르고 저장하면 확정된 값이 답이 된다. */
   keep: '지금 확정된 것이 맞음',
   keepProcessHint: (dropped: number) =>
     dropped > 0
-      ? `확정된 공정이 맞으면 '지금 확정된 것이 맞음'을 고르고 저장하세요(남은 AI 제안 ${dropped}개는 빠집니다).`
-      : `확정된 공정이 맞으면 '지금 확정된 것이 맞음'을 고르고 저장하세요.`,
-  keepIndustryHint: `확정된 산업이 맞으면 '지금 확정된 것이 맞음'을 고르고 저장하세요.`,
+      ? `확정된 공정이 맞으면 '지금 확정된 것이 맞음'을 선택해 저장해 주세요. 남은 AI 제안 ${dropped}개는 제외됩니다.`
+      : `확정된 공정이 맞으면 '지금 확정된 것이 맞음'을 선택해 저장해 주세요.`,
+  keepIndustryHint: `확정된 산업이 맞으면 '지금 확정된 것이 맞음'을 선택해 저장해 주세요.`,
   keepProcessPreview: (names: string, dropped: number) =>
     dropped > 0
-      ? `저장하면 확정된 공정 '${names}'이(가) 맞는 것으로 남고 남은 AI 제안 ${dropped}개는 빠집니다.`
+      ? `저장하면 확정된 공정 '${names}'이(가) 맞는 것으로 남고 남은 AI 제안 ${dropped}개는 제외됩니다.`
       : `저장하면 확정된 공정 '${names}'이(가) 맞는 것으로 남습니다.`,
   keepIndustryPreview: (names: string) =>
     `저장하면 확정된 산업 '${names}'이(가) 맞는 것으로 남습니다.`,
@@ -1846,7 +1850,7 @@ export const salesChoiceTexts = {
   changedLine: (before: string, after: string) => `변경됨: ${before} → ${after}`,
   inPlaceHint: '다르면 여기서 바로 고칩니다. 그대로 두고 저장하면 바뀌지 않습니다.',
   /** 지금 값을 모두 뺐을 때. 하나도 안 고른 채로는 바뀌지 않는다. */
-  clearedHint: '하나 이상 골라야 바뀝니다. 이대로 저장하면 지금 값 그대로입니다.',
+  clearedHint: '한 항목 이상 선택해야 변경됩니다. 선택하지 않으면 현재 값이 유지됩니다.',
 } as const;
 
 /** #847(PM 결정 2026-11-17): "방문"을 "대면"으로(외근·내방은 종류 칸에서 고른다). */
@@ -1856,7 +1860,7 @@ export const contactResultLabels = { REACHED: '연결됨', ABSENT: '부재', DEC
 export const judgmentCheckLabels = {
   MATCHED: '맞음',
   MISMATCHED: '다름',
-  UNKNOWN: '모름',
+  UNKNOWN: '미확인',
 } as const;
 /** 거절 이유 코드(LostReasonCode) 쉬운 말. 영업 단계가 거절일 때 고른다. */
 export const lostReasonLabels = {
@@ -1870,7 +1874,7 @@ export const lostReasonLabels = {
 export const noteKindLabels = { MEMO: '메모', RESEARCH: '자료 조사' } as const;
 export const reviewItemKindLabels = {
   QUESTION: 'AI 확인 질문',
-  DATA_NOT_FOUND: '자료 못 찾음',
+  DATA_NOT_FOUND: '관련 자료를 찾지 못했습니다.',
   DATA_INSUFFICIENT: '자료 부족',
   OWN_PLATING_LINE_SUSPECTED: '표면처리를 직접 하는 회사일 수 있음',
   ITEM_INPUT_PROPOSAL: 'AI 제안 점수 입력',
@@ -1879,7 +1883,7 @@ export const reviewItemKindLabels = {
 /** 꼬리표 글자. 질문은 뒤에 "·상대 회사" / "·거산"이 붙는다. */
 export const reviewItemKindTagLabels = {
   QUESTION: 'AI 질문',
-  DATA_NOT_FOUND: '자료 못 찾음',
+  DATA_NOT_FOUND: '관련 자료를 찾지 못했습니다.',
   DATA_INSUFFICIENT: '자료 부족',
   OWN_PLATING_LINE_SUSPECTED: '표면처리 직접 · 확인 필요',
   ITEM_INPUT_PROPOSAL: 'AI 제안 점수 입력',
@@ -1946,7 +1950,7 @@ export const recordsArea = {
   entryKind: '종류',
   contactMethod: '방법',
   contactResult: '결과',
-  judgmentCheck: 'AI 판단이 맞았나',
+  judgmentCheck: 'AI 판단 확인',
   contactDate: '날짜',
   contactSave: '접촉 기록 저장',
   /**
@@ -1967,7 +1971,8 @@ export const recordsArea = {
   },
   noteLabel: '메모 내용',
   noteCounter: (used: number, max: number) => `${used} / ${max}자`,
-  noteHint: '메모는 덧붙이기만 되고 고치거나 지울 수 없습니다. 이 메모는 외부로 나가지 않습니다.',
+  noteHint:
+    '메모는 추가 등록만 가능하며 수정하거나 삭제할 수 없습니다. 이 메모는 외부로 나가지 않습니다.',
   noteSave: '메모 남기기',
   researchSave: '자료 조사 남기기',
   stageTitle: '영업 단계',
@@ -1977,8 +1982,8 @@ export const recordsArea = {
   stageReasonRequired: '거절 사유를 적어 주세요',
   /** 거절 이유 선택 상자(2026-11-04). 코드를 고르고, 기타일 때만 자유 글이 필수다. */
   stageLostCodeLabel: '거절 이유',
-  stageLostCodeRequired: '거절 이유를 고르세요',
-  stageOtherReasonRequired: '기타를 고르면 이유를 적어 주세요',
+  stageLostCodeRequired: '거절 사유를 선택해 주세요.',
+  stageOtherReasonRequired: '기타를 선택한 경우 사유를 입력해 주세요.',
   stageReasonOptionalLabel: '거절 사유 (선택)',
   /** "거절 · 가격" */
   stageCurrentLost: (label: string) => `거절 · ${label}`,
@@ -1989,29 +1994,28 @@ export const recordsArea = {
   scheduleSave: '일정 저장',
   savedPrefix: '저장됨',
   saveFailed: '저장하지 못했습니다. 다시 시도',
-  pickStaffFirst: '먼저 담당자를 고르세요',
+  pickStaffFirst: '먼저 담당자를 선택해 주세요.',
   required: '필수',
-  selectPlaceholder: '고르세요',
+  selectPlaceholder: '선택해 주세요',
   /** 세 칸을 "한 일 → 지금 단계 → 다음 할 일" 순서로 읽게 하는 안내(#433, PM 결정 2026-11-08). */
   /** 2026-11-13 PM 지시(#674): 단계는 꼬리 질문 답으로 저절로 저장되므로 안내에서 "지금 단계"를 뺐다(전에는 세 칸). */
   /** 2026-11-13 PM 결정(#683): 다음 일정도 꼬리 질문에서 같이 잡으므로 ①·② 두 걸음 안내를 한 줄로 줄였다. */
-  flowGuide: '한 일 적기(접촉·꼬리 질문·메모·다음 일정) · 영업 단계는 저절로 정해집니다',
+  flowGuide: '접촉·추가 확인 질문·메모·다음 일정을 등록해 주세요. 영업 단계는 자동으로 반영됩니다.',
   /** "다음 일정" 칸은 기본으로 접어 두고 이 한 줄만 보인다(#683). 누르면 그 자리에서 펼쳐진다. */
   scheduleCurrent: (date: string, note: string) =>
     note ? `지금 일정: ${date} ${note}` : `지금 일정: ${date}`,
   scheduleNone: '다음 일정 없음',
   scheduleFixOpen: '일정만 바꾸기',
-  scheduleNewOpen: '일정 잡기',
+  scheduleNewOpen: '일정 등록',
   scheduleFixClose: '접기',
   /** 통화 없이 일정만 잡기(#691): 종류를 고르면 "할 일 한 줄"이 그 말로 채워진다(고쳐 쓸 수 있다). */
   scheduleKind: '종류',
-  scheduleOnlyHint:
-    '통화 기록 없이 일정만 잡습니다(우리가 가는 방문 등). 종류를 고르면 내용이 채워집니다.',
+  scheduleOnlyHint: '일정만 등록할 수 있습니다. 일정 유형을 선택하면 기본 내용이 입력됩니다.',
   /** 상세 머리의 바로 가기 단추(#691). 누르면 적는 곳의 "기록 남기기" 칸으로 내려간다. */
   goRecord: '기록 남기기',
   /** "영업 단계" 칸은 기본으로 접어 두고 이 한 줄만 보인다(#674). 누르면 그 자리에서 펼쳐진다. */
   stageFixAsk: '단계가 잘못됐나요?',
-  stageFixOpen: '단계 고치기',
+  stageFixOpen: '단계 수정',
   stageFixClose: '접기',
   stepOne: '①',
   stepTwo: '②',
@@ -2020,7 +2024,8 @@ export const recordsArea = {
    * 접촉을 저장하면 서버가 꼬리 질문 답에 따라 단계를 정한다(#607 앞으로만, #643 보류·성사·거절까지).
    * 아래 선택 칸은 잘못됐을 때 고치는 용도다.
    */
-  stageAutoHint: '단계는 꼬리 질문 답에 따라 저절로 저장됩니다. 잘못됐을 때만 여기서 고치세요.',
+  stageAutoHint:
+    '단계는 추가 확인 질문의 답변에 따라 자동으로 저장됩니다. 단계가 잘못된 경우 여기에서 수정해 주세요.',
 } as const;
 
 /**
@@ -2032,7 +2037,7 @@ export const bookmarkTexts = {
   off: '관심',
   /** 켜져 있을 때 단추 글자. */
   on: '관심 기업',
-  pickStaffFirst: '담당자를 고르면 관심으로 담을 수 있습니다',
+  pickStaffFirst: '관심 기업으로 등록하려면 담당자를 선택해 주세요.',
 } as const;
 
 /** 상세 "검토사항" 영역(U5): 담당자가 확인하면 체크. 목록은 평가 결과에서 나오고 체크 상태만 저장된다. */
@@ -2052,10 +2057,10 @@ export const reviewArea = {
   checkedBy: (name: string, date: string) => `${name} · ${date} 확인`,
   checkLabel: (text: string) => `확인함: ${text}`,
   saveFailed: '저장하지 못했습니다. 다시 시도',
-  pickStaffFirst: '먼저 담당자를 고르세요',
+  pickStaffFirst: '먼저 담당자를 선택해 주세요.',
   /** 질문 줄의 [답 적기] / [답 고치기] (2026-11-04). 답은 영업 메모처럼 내부 전용이다. */
   replyAdd: '답 적기',
-  replyEdit: '답 고치기',
+  replyEdit: '답변 수정',
   replyButtonLabel: (text: string) => `답 적기: ${text}`,
   replyInputLabel: '질문에 대한 답',
   replyPlaceholder: '들은 답을 한두 문장으로 적으세요',
@@ -2076,11 +2081,11 @@ export const reviewArea = {
    * [고치기]는 줄 안에 드롭다운이 열려(모달 없음) 단계 하나를 고른다. 공정 연결 제안은 1차에 [확정]만.
    */
   proposalConfirm: '확정',
-  proposalFix: '고치기',
+  proposalFix: '수정',
   proposalConfirmLabel: (text: string) => `확정: ${text}`,
-  proposalFixLabel: (text: string) => `고치기: ${text}`,
+  proposalFixLabel: (text: string) => `${text} 수정`,
   stepPickerLabel: '고칠 단계',
-  stepPlaceholder: '단계를 고르세요',
+  stepPlaceholder: '단계를 선택해 주세요.',
   stepSave: '이 단계로 확정',
   stepCancel: '취소',
   /**
@@ -2092,7 +2097,7 @@ export const reviewArea = {
    * 줄 안 인라인 입력(모달 없음, 500자). 저장하면 줄 아래 "메모: … — 박 이사 · 11/20".
    */
   memoAdd: '메모 적기',
-  memoEdit: '메모 고치기',
+  memoEdit: '메모 수정',
   memoButtonLabel: (text: string) => `메모 적기: ${text}`,
   memoInputLabel: '자료 조사 메모',
   memoPlaceholder: '찾은 내용과 출처 주소를 적으세요. 예: 홈페이지 연혁에 2023 납품 기재 https://…',
@@ -2105,8 +2110,8 @@ export const reviewArea = {
   /** "메모: 홈페이지 연혁에 2023 납품 기재" */
   memoPrefix: '메모:',
   memoSaveFailed: '메모를 저장하지 못했습니다. 다시 시도',
-  pasteButton: '붙여넣고 조사',
-  pasteButtonLabel: (text: string) => `붙여넣고 조사: ${text}`,
+  pasteButton: '공개 본문 조사',
+  pasteButtonLabel: (text: string) => `공개 본문 조사: ${text}`,
   pasteUrlLabel: '출처 주소 (공개 홈페이지·공고)',
   pasteUrlPlaceholder: 'https://',
   pasteTextLabel: '공개 본문',
@@ -2125,7 +2130,7 @@ export const reviewArea = {
    */
   /** "확인 필요 0 / 3" — 펼쳐 둔 묶음의 줄만 센다. */
   askProgress: (done: number, total: number) => `확인 필요 ${done} / ${total}`,
-  askEmpty: '지금 바로 확인할 줄은 없습니다. 아래 묶음은 눌러서 펼쳐 볼 수 있습니다.',
+  askEmpty: '현재 확인할 항목이 없습니다. 아래 항목을 선택하면 상세 내용을 볼 수 있습니다.',
   /** "아직 근거·자료가 없는 항목 10개 보기" / "AI 공정 연결 제안 7개 보기 · 아연도금, 아노다이징 외 5개" */
   foldHead: (
     group: 'gap' | 'process',
@@ -2144,14 +2149,14 @@ export const reviewArea = {
   foldListLabel: (group: 'gap' | 'process') =>
     group === 'gap' ? '근거·자료가 없는 항목 목록' : 'AI 공정 연결 제안 목록',
   /** 검토사항 맨 위 "왜 추천했나" 한 줄. 고른 이유·등록 사실은 바로 위 "이 회사 한눈에"에 있어 다시 적지 않는다. */
-  whyTitle: '왜 추천했나',
+  whyTitle: '추천 근거',
   whyProcesses: (names: readonly string[]) => `연결된 공정: ${names.join(', ')}`,
   /** 확정된 공정이 없고 AI 제안만 있을 때(#659). "…AI 제안 5개(아연도금, 아노다이징 외 3개) — 통화 뒤 꼬리 질문에서 확정하세요" */
   whyProcessUnconfirmed: (count: number, shown: readonly string[], rest: number) => {
     const names = shown.length > 0 ? `(${shown.join(', ')}${rest > 0 ? ` 외 ${rest}개` : ''})` : '';
-    return `맞는 공정이 아직 확인 전입니다 · AI 제안 ${count}개${names} — 통화 뒤 꼬리 질문에서 확정하세요`;
+    return `맞는 공정이 아직 확인 전입니다 · AI 제안 ${count}개${names} — 통화 뒤 추가 확인 질문에서 확정하세요`;
   },
-  whySeeGlance: '고른 이유와 등록 사실은 위 "이 회사 한눈에"에 있습니다.',
+  whySeeGlance: '선정 근거와 등록 정보는 위 "기업 개요"에서 확인할 수 있습니다.',
   /**
    * 확정된 공정 한 줄(#659, PM 지시 2026-11-13): "공정 적합성 검토" 구역을 빼고 여기 한 줄로 합쳤다.
    * 첫 공정만 소재·판정까지 적고 나머지는 "외 n개". 예: "공정: 아연도금(전기아연도금) · 소재 철 · 통과 외 1개"
@@ -2186,19 +2191,19 @@ export const timelineArea = {
   system: '시스템',
   listLabel: '활동 이력 목록',
   /** 묶음 전환 단추(#389). 기본은 전체. */
-  groupFilterLabel: '활동 이력 거르기',
+  groupFilterLabel: '활동 이력 필터',
   groupAll: '전체',
   groupEmpty: (group: string) => `${group} 기록이 아직 없습니다.`,
   /** 기록 취소(#254): 내 기록 줄의 [잘못 입력]과 줄 안에 열리는 확인 한 줄(모달 없음). */
-  cancelButton: '잘못 입력',
-  cancelButtonLabel: (summary: string) => `잘못 입력으로 표시: ${summary}`,
-  cancelPrompt: '이 기록을 잘못 입력으로 표시합니다. 이유(선택)',
+  cancelButton: '기록 취소',
+  cancelButtonLabel: (summary: string) => `기록 취소  ${summary}`,
+  cancelPrompt: '접촉 기록을 취소하면 집계에서 제외됩니다. 사유(선택)',
   cancelReasonLabel: '취소 이유(선택)',
   cancelReasonMaxLength: 200,
-  cancelConfirm: '표시',
+  cancelConfirm: '취소 확정',
   cancelClose: '닫기',
   cancelBusy: '표시하는 중',
-  cancelFailed: '잘못 입력으로 표시하지 못했습니다.',
+  cancelFailed: '기록을 취소하지 못했습니다.',
   /** 취소된 줄 아래 한 줄. 예: "취소 · 박 이사 · 11/06". */
   cancelledNote: (name: string, date: string) =>
     `취소 · ${[name, date].filter(Boolean).join(' · ')}`,
@@ -2251,7 +2256,7 @@ export const timelineLayers = {
 export const peersArea = {
   title: '비슷한 회사 참고',
   /** 영역 머리 한 줄. 메모가 들어 있어 영업 메모와 같은 취급이다. */
-  internalNote: '내부 참고 · 밖으로 안 나감',
+  internalNote: '내부 참고 · 외부 전송 안 함',
   loading: '불러오는 중',
   loadFailed: '비슷한 회사를 불러오지 못했습니다.',
   retry: '다시 불러오기',
@@ -2358,17 +2363,17 @@ export const scoreDetails = {
  */
 export const scoreGroups = {
   titles: {
-    PROCESS: '① 공정이 맞나',
-    OUTSOURCE: '② 외주를 줄까',
+    PROCESS: '① 공정 적합성',
+    OUTSOURCE: '② 외주 가능성',
     DISTANCE: '③ 가까운가',
-    FIT: '④ 얼마나 잘 맞나',
-    TIMING: '⑤ 지금 살 사람인가',
+    FIT: '④ 역량 적합성',
+    TIMING: '⑤ 구매 시점 신호',
     OTHER: '그 밖',
   },
   /** 묶음 제목 줄: "① 공정이 맞나 · 30/35" (이 묶음 항목 점수의 합 / 배점의 합) */
   head: (title: string, score: number, weight: number) => `${title} · ${score}/${weight}`,
   /** 거리는 점수 항목이 아니다(#222). */
-  distanceNote: '거리는 점수에 넣지 않습니다. 거리 값이 있으면 맨 위 "한눈에"에 보입니다.',
+  distanceNote: '거리는 평가 점수에 반영하지 않습니다. 확인된 거리는 기업 개요에 표시됩니다.',
   /** 서버가 이 묶음의 항목을 하나도 보내지 않았을 때. */
   emptyNote: '이 묶음에 해당하는 점수 항목이 없습니다.',
 } as const;
@@ -2391,7 +2396,7 @@ export const scoreStateLabels: Record<string, string> = {
 export const listExport = {
   button: '엑셀 내려받기',
   /** 단추에 마우스를 올리면 보이는 풀이. */
-  hint: '지금 걸러 본 목록 전체를 내부용 엑셀로 받습니다. 영업 메모와 대표번호는 담지 않습니다.',
+  hint: '현재 필터가 적용된 전체 목록을 내부용 엑셀로 내려받습니다. 영업 메모와 대표번호는 제외됩니다.',
   done: (fileName: string) =>
     `${fileName} 파일을 내려받았습니다. 내부용이며 고객 제출용이 아닙니다.`,
   failed: '엑셀을 내려받지 못했습니다.',
@@ -2417,7 +2422,8 @@ export const salesAnalysisTexts = {
     ]
       .filter(Boolean)
       .join(' · '),
-  olderExcluded: (count: number) => `그보다 오래된 성사·거절 ${count}곳은 표에서 빠졌습니다.`,
+  olderExcluded: (count: number) =>
+    `집계 기간 이전에 성사·거절된 기업 ${count}곳은 표에서 제외했습니다.`,
   countRule: (minSample: number) =>
     `표본이 ${minSample}건보다 적은 줄은 비율 없이 건수와 "표본 n건"만 보입니다. 한 회사가 공정·산업군이 여러 개면 각각 셉니다.`,
   /** #652부터: 확정된 공정·산업군만 센다. 확인 전 회사는 "확인 전" 한 줄에 모인다. */
@@ -2438,7 +2444,7 @@ export const salesAnalysisTexts = {
   hitCount: (kind: string, hit: number, confirmed: number) => `${kind} ${hit}/${confirmed}`,
   hitWithRatio: (count: string, percent: number) => `${count} (${percent}%)`,
   hitLine: (parts: string) =>
-    `AI 제안 적중 — ${parts} (AI가 공정을 제안한 회사 가운데 담당자가 확정한 회사 기준)`,
+    `AI 공정 제안 일치율 · ${parts} (제안 기업 중 담당자가 공정을 확정한 기업 기준)`,
   /** 단계별 접촉 표(#684). */
   stepTitle: '단계별 접촉',
   stepTableLabel: '단계별 접촉 분석표',
@@ -2537,7 +2543,7 @@ export const monthlyTrendTexts = {
 
 export const autoSummaryTexts = {
   title: '자동 요약',
-  badge: 'AI 없음 · 무료 · 기록에서 센 숫자',
+  badge: 'AI 없음 · 무료 · 영업 기록 기반 집계',
   totals: (contacted: number, won: number, lost: number, onHold: number, inProgress: number) =>
     `접촉 ${contacted}곳 · 성사 ${won} · 거절 ${lost} · 보류 ${onHold} · 진행 중 ${inProgress}`,
   /** 예: "앞 기간(11/01~11/10) 대비 접촉 ↑3 · 성사 — · 거절 ↓1" */
@@ -2555,7 +2561,7 @@ export const autoSummaryTexts = {
         ? '습니다.'
         : '.'),
   standout: (name: string, won: number, closed: number, overall: number) =>
-    `${name}: 성사 ${won}/${closed} (전체 ${Math.round(overall * 100)}%) · 눈에 띔, 결론 아님`,
+    `${name}: 성사 ${won}/${closed} (전체 ${Math.round(overall * 100)}%) · 추가 검토 필요`,
   lowFill: (question: string, answered: number, eligible: number) =>
     `'${question}' 답이 ${eligible}번 물을 자리 중 ${answered}번만 채워졌습니다.`,
   early: (closed: number, need: number) =>
@@ -2564,7 +2570,7 @@ export const autoSummaryTexts = {
 } as const;
 
 export const salesPatternsTexts = {
-  title: '기록에서 배우기',
+  title: '영업 기록 패턴',
   intro:
     'AI 없이 저장된 영업 기록만 셉니다. 미리 정한 기준 없이 펼쳐 보이고, 끝난 회사가 표본 기준보다 적은 칸은 회색입니다.',
   loadError: '패턴을 불러오지 못했습니다. 위 그림과 표는 그대로 볼 수 있습니다.',
@@ -2574,11 +2580,11 @@ export const salesPatternsTexts = {
       overall === null ? '' : ` · 전체 성사율 ${Math.round(overall * 100)}%`
     } · 표본 기준 ${min}곳`,
   notEnough: '아직 기록이 적어 결론을 내지 않습니다. 숫자는 참고로만 보세요.',
-  fillTitle: '기록 충분도 — 꼬리 질문 답 채움률',
+  fillTitle: '기록 현황 · 추가 확인 질문 응답 기록률',
   fillNote: '지금부터 빈칸 없이 남기면 아래 표가 채워집니다.',
   /** "12번 물을 자리 중 9번 답함" */
   fillLine: (answered: number, eligible: number) => `${eligible}번 물을 자리 중 ${answered}번 답함`,
-  standoutsTitle: '눈에 띔',
+  standoutsTitle: '추가 검토 필요',
   standoutsBadge: '결론 아님 · 사람 확인 전',
   standoutsNote:
     '그 칸과 나머지가 둘 다 표본 기준을 넘는 칸 가운데 전체 성사율과 차이가 큰 칸입니다. 확인할 패턴으로 올리는 일은 기록이 쌓인 뒤에 합니다.',
@@ -2620,7 +2626,7 @@ export const salesPatternsTexts = {
     OVER_MONTH: '한 달 넘게',
     SINGLE_CONTACT: '접촉 한 번',
   } as Record<string, string>,
-  answersTitle: '꼬리 질문 답별',
+  answersTitle: '추가 확인 질문 답별',
   answersNote: '회사마다 그 질문의 마지막 답으로 셉니다.',
   successTitle: '성공 패턴',
   /** "성사 3곳 · 평균 4.3번 접촉" */
@@ -2645,7 +2651,7 @@ export const salesPatternsTexts = {
     SAME_ANSWER: (answer: string, share: number | null) =>
       `한 답(${answer})이 ${share === null ? '' : Math.round(share * 100)}% — 갈림이 가장 적은 질문`,
     UNKNOWN_MANY: (share: number | null) =>
-      `답 없음·모름이 ${share === null ? '' : Math.round(share * 100)}% — 모름이 가장 많은 질문`,
+      `미응답·미확인 비율이 ${share === null ? '' : Math.round(share * 100)}%로 가장 높은 질문`,
   },
   coachTitle: '영업 코치 제안의 효과',
   /** "코치 제안으로 넣은 일정 4건 → 그 뒤 진전 2건 (회사 3곳)" */
@@ -2690,7 +2696,8 @@ export const analysisCharts = {
       .join(' · '),
   periodRule:
     '기간 안의 접촉만 세고, 큰 단계는 기간 끝 날 기준입니다. 기간 전에 이미 성사·거절로 끝난 회사는 빠집니다.',
-  olderExcludedPeriod: (count: number) => `기간 전에 성사·거절로 끝난 ${count}곳은 빠졌습니다.`,
+  olderExcludedPeriod: (count: number) =>
+    `집계 기간 이전에 성사·거절된 기업 ${count}곳은 제외했습니다.`,
   /** 숫자 칸 */
   kpiContacted: '접촉한 회사',
   kpiInProgress: '진행 중',
@@ -2745,7 +2752,7 @@ export const analysisCharts = {
   funnelPass: (percent: number) => `${percent}% 넘어감`,
   funnelSmall: '표본 적음',
   /** "여기서 멈춤 4곳 · 거절 2(가격 1 · 납기 1) · 보류 1 · 진행 중 1" */
-  funnelStopped: (count: number) => `여기서 멈춤 ${count}곳`,
+  funnelStopped: (count: number) => `이 단계에서 진행이 멈춘 기업 ${count}곳`,
   funnelLost: (count: number, reasons: string) =>
     reasons ? `거절 ${count}(${reasons})` : `거절 ${count}`,
   funnelHold: (count: number) => `보류 ${count}`,
@@ -2764,14 +2771,14 @@ export const analysisCharts = {
     `${process} × ${industry} · 접촉 ${contacted}곳 · 성사 ${won}곳`,
   timelineTitle: '회사별로 어디서 멈췄나',
   timelineReached: '연결됨',
-  timelineNotReached: '연결 안 됨',
+  timelineNotReached: '미연결',
   timelineStep: '단계가 올라간 날',
   /** 점에 손을 올리면: "10/20 전화 · 부재" */
   timelineTip: (day: string, method: string | null, result: string | null, step: string | null) =>
     [day, method, result, step ? `→ ${step}` : null].filter(Boolean).join(' · '),
   timelineMore: (count: number) => `모두 보기 (${count}곳)`,
   timelineLess: '접기',
-  timelineBefore: '흐린 점은 고른 기간 앞의 기록입니다.',
+  timelineBefore: '흐린 점은 선택한 기간 이전의 기록을 나타냅니다.',
   /** 표 접기 */
   tablesToggle: '상세 집계표 보기',
   activityTrendTitle: '영업 추세',
@@ -2803,7 +2810,7 @@ export const analysisToneTexts = {
   /** 깔때기에서 회사가 가장 많이 멈춘 단계 옆 꼬리표(요약 문장·말풍선과 같은 단계). */
   funnelMostStopped: '가장 많이 멈춤',
   /** [기록에서 배우기] 자세한 카드 묶음의 화면 읽기용 이름. */
-  patternDetails: '기록에서 배우기 자세히',
+  patternDetails: '영업 기록 패턴 상세',
 } as const;
 
 // 추천 목록의 묶음. 코드는 계약 C0 contactBucket·bucketBasis 그대로다.
@@ -2840,7 +2847,7 @@ export const contactBuckets = {
     EVIDENCE_ENOUGH: '근거 충분',
     EVIDENCE_FEW: '근거 적음',
     HOMEPAGE_ONLY: '홈페이지만 확인',
-    HOMEPAGE_NOT_FOUND: '홈페이지 못 찾음',
+    HOMEPAGE_NOT_FOUND: '공식 홈페이지 미확인',
     RESEARCH_NOT_RUN: '조사 전',
     IN_PROGRESS: '접촉 진행 중',
     NEED_CHECK_OPINION: '검토 중',
@@ -2917,7 +2924,7 @@ export const detailReport = {
   },
   /** "한눈에" 상자. 다섯 묶음의 줄 머리말과, 값이 없을 때의 짧은 말. */
   glance: {
-    title: '한눈에',
+    title: '기업 개요',
     company: '어떤 회사',
     fit: '거산과 맞는 점',
     evidence: '근거 상태',
@@ -2950,7 +2957,7 @@ export const detailReport = {
       keep: '확정 값 유지',
       /** "니켈도금도 추가" */
       add: (proposed: string) => `${proposed}도 추가`,
-      pickStaffFirst: '담당자를 고르면 고를 수 있습니다.',
+      pickStaffFirst: '항목을 선택하려면 먼저 담당자를 선택해 주세요.',
       failed: '저장하지 못했습니다.',
     },
     markConfirmedAria: (text: string) => `${text} (사람이 확인한 값)`,
@@ -2974,7 +2981,7 @@ export const detailReport = {
     /** "근거 5건" / "근거 없음" */
     evidenceCount: (count: number) => (count > 0 ? `근거 ${count}건` : '근거 없음'),
     homepageFound: '홈페이지 있음',
-    homepageNotFound: '홈페이지 못 찾음',
+    homepageNotFound: '공식 홈페이지 미확인',
     /** #793: 조사가 홈페이지를 닫힌 것으로 봤을 때. 예: "홈페이지 닫힘 (호스팅 만료)" */
     homepageClosed: (reason: string) => `홈페이지 닫힘 (${reason})`,
     homepageNone: '홈페이지 없음',
@@ -2993,13 +3000,13 @@ export const detailReport = {
   },
   /** "1. 왜 이 회사인가" */
   why: {
-    pickReason: 'AI가 고른 이유',
+    pickReason: 'AI 선정 근거',
     reason: '추천 근거',
     factory: '공장 등록 정보',
     otherEvidence: '그 밖의 근거 자료',
     evidenceTitle: '근거 자료',
     noEvidenceYet:
-      '아직 조사한 근거 자료가 없습니다. [다시 조사]를 누르면 홈페이지를 찾아 근거를 뽑습니다.',
+      '조사된 근거 자료가 없습니다. [AI 재조사]를 선택하면 홈페이지에서 근거를 확인합니다.',
     evidenceListLabel: (line: string) => `근거 자료: ${line}`,
     /** #803 근거 표: 줄 오른쪽 접힌 근거 "근거 3건". */
     evidenceCount: (n: number) => `근거 ${n}건`,
@@ -3010,7 +3017,7 @@ export const detailReport = {
   },
   /** "2. 통화에서 확인할 것" — 읽기만 한다. 적는 것은 아래 "기록 남기기"에서. */
   call: {
-    hint: '통화·방문 때 물어볼 것입니다. 들은 답은 아래 "기록 남기기"의 꼬리 질문과 한 줄 메모에 적습니다.',
+    hint: '통화·방문 때 물어볼 것입니다. 들은 답은 아래 "기록 남기기"의 추가 확인 질문과 한 줄 메모에 적습니다.',
     listLabel: '통화에서 확인할 것 목록',
     empty: '지금 확인할 것이 없습니다.',
     /** 꼬리 질문 파일에 같은 질문이 없을 때 쓰는 말. */
@@ -3046,11 +3053,11 @@ export const detailReport = {
     /** "참고 72점 · 8항목 중 5항목 근거 있음" */
     summary: (scoreText: string, total: number, withEvidence: number) =>
       `${scoreText} · ${total}항목 중 ${withEvidence}항목 근거 있음`,
-    before: '점수 전',
+    before: '평가 전',
     /** (바뀜 #744) "AI 점수 입력 제안" → "근거로 낸 점수 단계". 글자만 바꿨다. */
     proposalsTitle: '근거로 낸 점수 단계',
     proposalsHint:
-      '맞으면 [확정], 다르면 [고치기]로 단계를 고릅니다. 저장하면 점수를 다시 계산합니다.',
+      '맞으면 [확정]을 선택하고 다르면 [수정]에서 단계를 선택해 주세요. 저장하면 점수를 다시 계산합니다.',
   },
   /** 읽는 곳과 적는 곳을 가르는 줄. */
   writeDivider: '여기부터 적는 곳',
@@ -3064,7 +3071,7 @@ export const detailReport = {
 export const companyReport = {
   /** 상세 화면의 링크 글. */
   link: '보고서',
-  linkHint: '인쇄하기 좋은 한 쪽 보고서를 엽니다. 영업 메모와 대표번호는 넣지 않습니다.',
+  linkHint: '인쇄용 1쪽 보고서를 엽니다. 영업 메모와 대표번호는 제외됩니다.',
   pageTitle: '회사별 보고서',
   /** 첫 줄 표시. */
   internal: '내부용 · 거산 확인 전',
@@ -3073,15 +3080,15 @@ export const companyReport = {
   print: '인쇄 · PDF로 저장',
   backToDetail: '상세로 돌아가기',
   loadError: '보고서를 만들 값을 불러오지 못했습니다',
-  notFound: '이 회사를 찾을 수 없습니다. 목록에서 다시 골라 주세요.',
+  notFound: '기업을 찾을 수 없습니다. 목록에서 다시 선택해 주세요.',
   questionsFailed:
-    '꼬리 질문 문구를 불러오지 못해, 아직 답이 없는 꼬리 질문은 이 보고서에 빠져 있습니다.',
+    '추가 확인 질문 문구를 불러오지 못해, 아직 답이 없는 추가 확인 질문은 이 보고서에 빠져 있습니다.',
   /** 값이 없는 칸. 지어내지 않고 이 말로 둔다. */
   needCheck: '확인 필요',
   aiProposal: 'AI 제안 · 확인 전',
   confirmed: '확인됨',
   sections: {
-    glance: '1. 회사 한눈에',
+    glance: '1. 기업 개요',
     scores: '2. 점수 8항목',
     evidence: '3. 근거',
     questions: '4. 확인 질문과 지금까지의 답',
@@ -3093,8 +3100,7 @@ export const companyReport = {
     none: '남긴 피드백이 없습니다.',
     mark: 'AI 코치 피드백 · 담당자가 확인하고 저장',
     /** (#750) "다음 통화에 물어볼 것 (2026-11-15)" */
-    nextCall: (at: string | null) =>
-      at ? `다음 통화에 물어볼 것 (${at})` : '다음 통화에 물어볼 것',
+    nextCall: (at: string | null) => (at ? `다음 통화 확인 사항 (${at})` : '다음 통화 확인 사항'),
   },
   glance: {
     name: '회사',
@@ -3103,7 +3109,7 @@ export const companyReport = {
     homepage: '홈페이지',
     intro: '한 줄 소개',
     fit: '적합도',
-    pickReason: 'AI가 고른 이유',
+    pickReason: 'AI 선정 근거',
     reason: '추천 근거',
     process: '공정',
     industry: '산업',
@@ -3143,7 +3149,7 @@ export const companyReport = {
      * 오늘보다 앞선 날짜면 "놓친 일정 2026-11-12"(대시보드 "놓친 일정"과 같은 말).
      */
     nextScheduleUpcoming: (date: string) => `${date} 다음 연락`,
-    nextScheduleMissed: (date: string) => `놓친 일정 ${date}`,
+    nextScheduleMissed: (date: string) => `기한 경과 일정 ${date}`,
     none: '없음',
     stepNone: '없음',
     /** "수요 확인 (2026-11-12부터)" — 보고서는 연도까지 적는다(#719). */
@@ -3170,7 +3176,7 @@ export const reportView = {
   /** 왼쪽 목차. 누르면 그 묶음으로 간다. */
   toc: {
     title: '이 보고서',
-    glance: '한눈에',
+    glance: '기업 개요',
     scores: '점수 8항목',
     evidence: '근거',
     questions: '확인 질문',
@@ -3180,7 +3186,7 @@ export const reportView = {
   glance: {
     /** 회사 이름 아래 줄. "검토 대상 · 볼트·너트 전기아연도금" */
     item: (label: string, item: string) => `${label} · ${item}`,
-    fitAndReason: '적합도 · 고른 이유',
+    fitAndReason: '적합도 · 선정 근거',
     processConfirmed: '공정 확인됨',
     /** 한눈에 칸 가운데 값이 없는 칸 수. "확인 필요 2" */
     needCheckCount: (label: string, count: number) => `${label} ${count}`,
@@ -3190,15 +3196,15 @@ export const reportView = {
     noScore: '--',
     /** 동그라미를 읽어 주는 글. "점수 100점 가운데 77점" */
     ringAria: (score: number, max: number) => `점수 ${max}점 가운데 ${score}점`,
-    ringAriaNone: '점수 전',
+    ringAriaNone: '평가 전',
     /** 상태별 항목 수 한 줄의 한 토막. "확인 6" */
     stateCount: (label: string, count: number) => `${label} ${count}`,
     /** 놓친 일정 알림 줄의 뒤쪽. "2026-11-10 · 다음 일정을 다시 잡아 주세요" */
-    missedHint: (date: string) => `${date} · 다음 일정을 다시 잡아 주세요`,
+    missedHint: (date: string) => `${date} · 다음 일정을 다시 등록해 주세요.`,
   },
   reasonTitle: '추천 근거 한 줄',
   scores: {
-    hint: '줄을 누르면 이유가 펼쳐집니다 · 인쇄하면 모두 펼쳐집니다',
+    hint: '항목을 선택하면 근거가 표시됩니다. 인쇄본에는 모든 근거가 포함됩니다.',
     /** 점수 / 배점. "25 / 25"의 뒤쪽. */
     ofWeight: (weight: number) => ` / ${weight}`,
     total: '합계',
@@ -3211,7 +3217,7 @@ export const reportView = {
   evidence: {
     /** "원문 인용 9개" */
     count: (count: number) => `원문 인용 ${count}개`,
-    filterAria: '근거 묶음 거르기',
+    filterAria: '근거 분류 필터',
     all: '전체',
     /** 거르기 단추 글자. "제품 4" */
     chip: (label: string, count: number) => `${label} ${count}`,
@@ -3243,7 +3249,7 @@ export const reportView = {
       ].filter(Boolean);
       return parts.length > 0 ? `(${parts.join(' · ')})` : '';
     },
-    missed: '놓친 일정',
+    missed: '기한 경과 일정',
     upcoming: '다음 연락',
   },
 } as const;
@@ -3258,34 +3264,34 @@ export const industryChips = {
   confirmedAria: (name: string) => `${name} (사람이 확인한 값)`,
   source: { STAFF: '담당자 확정', CASE_FILE: '사례 파일 값' },
   confirm: '확정',
-  edit: '고치기',
+  edit: '수정',
   save: '저장',
   cancel: '취소',
-  groupLabel: '이 회사의 산업군 고르기',
+  groupLabel: '기업 산업군 선택',
   /** AI 제안일 때의 안내([확정]·[고치기]가 둘 다 보인다). */
-  hint: '맞으면 [확정], 다르면 [고치기]로 고릅니다. 확정한 값으로 영업 분석을 셉니다.',
+  hint: '맞으면 [확정]을 선택하고 다르면 [수정]에서 변경해 주세요. 확정한 값은 영업 분석에 반영합니다.',
   /** 이미 사람이 확인한 값(사례 파일·담당자 확정)일 때의 안내(#719). [고치기]만 보인다. */
-  hintConfirmed: '다르면 [고치기]로 바꿉니다.',
+  hintConfirmed: '등록된 산업군이 다르면 [수정]에서 변경해 주세요.',
   /** 산업군 값이 없을 때의 안내(#719). [고치기]만 보인다. */
-  hintNone: '[고치기]로 산업군을 고릅니다.',
+  hintNone: '[수정]에서 산업군을 선택해 주세요.',
   editHint: (max: number) => `산업군은 ${max}개까지 고를 수 있습니다.`,
-  pickStaffFirst: '담당자를 고르면 바꿀 수 있습니다.',
+  pickStaffFirst: '산업군을 변경하려면 담당자를 선택해 주세요.',
   noOptions: '산업군 목록을 불러오지 못해 고칠 수 없습니다.',
   saveFailed: '산업군을 저장하지 못했습니다.',
 } as const;
 
 /** 영업 비서(#680): 대시보드 질문 칸과 상세 [통화 준비]. 💰 = 돈이 드는 단추. */
 export const assistantTexts = {
-  askLabel: '영업 기록에 대해 물어보기',
+  askLabel: '영업 기록에 질문',
   askPlaceholder: '예: 가격 때문에 거절된 회사는? / 이번 주에 연락할 회사는?',
   askButton: '묻기',
   /** (#981) 질문 칸 위 안내 말풍선. 화면마다 무엇을 바탕으로 답하는지 한 줄. */
   intro: {
-    DASHBOARD: '일정과 영업 기록을 바탕으로 답합니다. 궁금한 것을 물어보세요.',
-    LIST: '화면에 보이는 후보와 영업 기록을 바탕으로 답합니다. 궁금한 것을 물어보세요.',
-    BOOKMARKS: '관심 기업의 영업 기록을 바탕으로 답합니다. 궁금한 것을 물어보세요.',
-    ANALYSIS: '영업 분석표와 영업 기록을 바탕으로 답합니다. 궁금한 것을 물어보세요.',
-    OTHER: '영업 기록을 바탕으로 답합니다. 궁금한 것을 물어보세요.',
+    DASHBOARD: '일정과 영업 기록을 바탕으로 답합니다. 질문을 입력해 주세요.',
+    LIST: '화면에 보이는 후보와 영업 기록을 바탕으로 답합니다. 질문을 입력해 주세요.',
+    BOOKMARKS: '관심 기업의 영업 기록을 바탕으로 답합니다. 질문을 입력해 주세요.',
+    ANALYSIS: '영업 분석표와 영업 기록을 바탕으로 답합니다. 질문을 입력해 주세요.',
+    OTHER: '영업 기록을 바탕으로 답합니다. 질문을 입력해 주세요.',
   },
   /**
    * (#981) 화면별 예시 질문 단추 세 개. 누르면 질문 칸에 글만 채운다(보내지 않음, 비용 없음).
@@ -3298,25 +3304,29 @@ export const assistantTexts = {
       '놓친 일정이 있는 회사는?',
       '방문 길에 같이 들를 곳은?',
     ],
-    LIST: ['가까운 후보부터 알려줘', '적합도 상인 후보는?', '먼저 연락할 후보 3곳은?'],
+    LIST: [
+      '가까운 후보부터 알려 주세요.',
+      '적합도가 높은 후보를 알려 주세요.',
+      '먼저 연락할 후보 3곳은?',
+    ],
     BOOKMARKS: ['오래 연락 안 한 회사는?', '일정이 지난 회사는?', '견적·샘플에서 멈춘 회사는?'],
     ANALYSIS: ['가장 많은 거절 이유는?', '성사가 많은 공정은?', '가격 때문에 거절된 회사는?'],
   },
   asking: 'AI가 답을 쓰는 중입니다…',
   askFailed: '답을 받지 못했습니다.',
   /** 영업 기록 전용 스위치나 전체 AI 스위치가 꺼져 있을 때 질문 칸 대신 보이는 한 줄. */
-  disabled: '영업 기록을 AI에 보내는 설정이 꺼져 있습니다.',
-  pickStaffFirst: '담당자를 고르면 쓸 수 있습니다.',
-  aiMark: 'AI가 쓴 답 · 확인 필요',
+  disabled: '영업 기록의 AI 전송 설정이 비활성화되어 있습니다.',
+  pickStaffFirst: '질문하려면 담당자를 선택해 주세요.',
+  aiMark: 'AI 답변 · 검토 필요',
   sourcesLabel: '근거 회사:',
   sourcesNone: '근거로 든 회사가 없습니다.',
   /** "12곳 가운데 10곳만 보았습니다" */
   partial: (total: number, included: number) => `${total}곳 가운데 ${included}곳만 보았습니다.`,
   /** 오늘 정리(#743): "오늘 확인할 것" 칸 맨 위. 하루 한 번 AI가 쓴다. */
-  dailyTitle: '오늘 정리',
+  dailyTitle: '오늘의 영업 요약',
   dailyMark: 'AI가 쓴 글 · 확인 필요',
-  dailyLoading: 'AI가 오늘 정리를 쓰는 중입니다…',
-  dailyFailed: '오늘 정리를 받지 못했습니다.',
+  dailyLoading: 'AI가 영업 요약을 작성하는 중입니다…',
+  dailyFailed: '영업 요약을 받지 못했습니다.',
   /** 신규 거래처 찾기(#774)에서는 아직 연락 안 한 후보 표도 함께 보낸다. */
   askPlaceholderList: '예: 아산 아연도금 적합도 상·중 가운데 가까운 곳은?',
   /** 긴 답은 앞 몇 줄만 보이고 [더 보기]로 편다(#774). */
@@ -3324,15 +3334,15 @@ export const assistantTexts = {
   answerLess: '접기',
   /** 답 아래 할 일 제안(#774). AI가 저장하지 않고 담당자가 [넣기]를 눌러야 일정에 들어간다. */
   suggestionsTitle: '할 일 제안',
-  suggestionsHint: '[넣기]를 누르면 그 회사 다음 일정으로 저장됩니다.',
-  putIn: '넣기',
-  putDone: '넣었어요',
-  putSame: '이미 같은 일정이 있어요',
+  suggestionsHint: '[일정 등록]을 누르면 해당 기업의 다음 일정으로 저장됩니다.',
+  putIn: '일정 등록',
+  putDone: '일정 등록 완료',
+  putSame: '동일한 일정이 이미 등록되어 있습니다.',
   /** "11/20(금) 통화 → 11/18(화) 방문으로 바꿀까요?" (to에 붙는 조사는 화면이 고른다) */
   putConfirm: (from: string, toWithParticle: string) => `${from} → ${toWithParticle} 바꿀까요?`,
   putChange: '바꾸기',
-  putKeep: '그대로 두기',
-  putFailed: '일정을 넣지 못했습니다.',
+  putKeep: '기존 일정 유지',
+  putFailed: '일정을 등록하지 못했습니다.',
 } as const;
 
 /**
@@ -3344,14 +3354,14 @@ export const memoReadTexts = {
   nameHint: '사람은 직함과 함께 적어 주세요(예: 김 과장).',
   nameHintAi: '사람은 직함과 함께 적어 주세요(예: 김 과장). 이름은 AI로 보내지 않습니다.',
   /** 스위치가 켜져 있을 때 메모 칸 안내의 앞부분("이 메모는 외부로 나가지 않습니다"를 뺀 것). */
-  noteHintAi: '메모는 덧붙이기만 되고 고치거나 지울 수 없습니다.',
+  noteHintAi: '메모는 추가 등록만 가능하며 수정하거나 삭제할 수 없습니다.',
   memoLineHintAi: '질문에 없는 이야기만 짧게 적어 주세요.',
   button: 'AI가 메모 읽기',
   buttonHint:
-    '방금 저장한 메모에서 이름·전화를 지운 사본만 AI에 보냅니다. 저절로 바뀌는 것은 없습니다.',
+    '저장한 메모에서 이름과 전화번호를 제거한 사본만 AI에 전송합니다. 기업 정보와 일정은 자동으로 변경되지 않습니다.',
   reading: 'AI가 메모를 읽는 중입니다…',
   failed: '메모를 읽지 못했습니다.',
-  notFound: '방금 저장한 기록을 찾지 못했습니다. 화면을 새로 고쳐 주세요.',
+  notFound: '방금 저장한 기록을 찾지 못했습니다. 화면을 새로고침해 주세요.',
   title: 'AI가 메모에서 읽은 것 · 확인 전',
   noProposals: '바꿀 것은 읽지 못했습니다.',
   /** "이름 1개 · 연락처 1개를 지우고 보냈습니다." 지운 것이 없으면 보이지 않는다. */
@@ -3373,14 +3383,14 @@ export const memoReadTexts = {
    * (#997, PM 결정 2026-11-29) 메모에서 AI가 뽑은 사실 줄 묶음. 값을 바꾸는 제안과 따로 그린다.
    * [올리기]를 눌러야 저장되고(기업 정보의 "담당자가 확인한 것"에 보인다), [안 올림]은 저장 없이 그 줄만 닫는다.
    */
-  factsTitle: '알아낸 것',
-  factsHint: '올린 것만 기업 정보(한눈에 · 왜 이 회사인가)에 근거로 보입니다.',
-  factShow: '올리기',
-  factHide: '안 올림',
+  factsTitle: '추출 정보',
+  factsHint: '반영한 항목은 기업 개요와 선정 근거에 표시됩니다.',
+  factShow: '반영',
+  factHide: '건너뛰기',
   factEdit: '고쳐 쓰기',
   factEditDone: '고쳐 쓰기 닫기',
   /** 읽어 주는 도구용 이름: "12월에 2호기 증설 예정 올리기" */
-  factShowLabel: (text: string) => `${text} 올리기`,
+  factShowLabel: (text: string) => `${text} 반영`,
   factHideLabel: (text: string) => `${text} 안 올림`,
   factEditLabel: (text: string) => `${text} 고쳐 쓰기`,
   factInputLabel: '올릴 글',
@@ -3400,13 +3410,13 @@ export const memoReadTexts = {
  * 한눈에와 왜 이 회사인가에 근거로 보인다. 공식 자료 근거(등급)와 담당자 근거("담당자 확인")는 따로 표시한다.
  */
 export const learnedFactTexts = {
-  show: '올리기',
-  hide: '안 올림',
-  showAll: '모두 올리기',
+  show: '반영',
+  hide: '건너뛰기',
+  showAll: '모두 반영',
   later: '나중에',
-  fix: '고치기',
+  fix: '수정',
   lower: '내리기',
-  fixSave: '고쳐서 올리기',
+  fixSave: '수정 후 반영',
   cancel: '취소',
   restore: '되돌리기',
   reload: '다시 읽기',
@@ -3423,20 +3433,20 @@ export const learnedFactTexts = {
   memoKind: { NOTE: '메모', OUTCOME: '접촉 메모' } as const,
 
   // ── 가. 접촉을 저장한 뒤(기록 남기기 칸)
-  askTitle: (count: number) => `이번에 알아낸 것 ${count}가지`,
-  askLead: '기업 정보(한눈에 · 왜 이 회사인가)에 올릴까요?',
+  askTitle: (count: number) => `이번 접촉 확인 사항 ${count}건`,
+  askLead: '기업 정보에 반영하시겠습니까?',
   askHint:
-    '올린 것만 기업 정보에 근거로 보입니다. 들은 말이 확실하지 않으면 [안 올림]을 누르세요. 나중에 기업 상세에서 바꿀 수 있습니다.',
+    '반영한 항목은 기업 정보의 근거가 됩니다. 미확인 항목은 [건너뛰기]를 선택해 주세요. 기업 상세에서 수정할 수 있습니다.',
 
   // ── 나. 기업 상세 › 한눈에
-  glanceLabel: '통화로 알아낸 것',
+  glanceLabel: '통화 확인 사항',
   /** 줄 끝 링크(뒤에 ↓): 누르면 오른쪽 "기록" 칸의 그 줄로 간다. */
   recordLink: '기록',
   memoLink: '메모',
   /** 줄 뒤 흐린 덧말: "담당자 확인 · 11/7 통화" / "담당자가 고침 · 11/7 통화" */
   confirmed: '담당자 확인',
-  corrected: '담당자가 고침',
-  pendingLead: '통화로 알아낸 것 가운데',
+  corrected: '담당자 수정',
+  pendingLead: '통화 확인 사항 가운데',
   pendingCount: (count: number) => `아직 정하지 않은 것 ${count}가지`,
   pendingTail: '가 있습니다',
   /** 알림 줄의 첫 줄 내용: "자료·견적 요청: 견적 요청 (11/25 메일)" */
@@ -3458,23 +3468,23 @@ export const learnedFactTexts = {
   heardWas: (answer: string, heardOn: string) => `통화에서는 "${answer}" (${heardOn})`,
   /** 고친 줄의 출처: "담당자가 고침 · 11/29 · 영업 담당" */
   correctedBy: (date: string | null, name: string | null) =>
-    ['담당자가 고침', date, name].filter((part): part is string => Boolean(part)).join(' · '),
+    ['담당자 수정', date, name].filter((part): part is string => Boolean(part)).join(' · '),
   /** 결정 전인 것이 있을 때 묶음 안 한 줄. 정하는 곳은 위 "한눈에"의 주황 줄 하나다. */
   pendingInGroup: (count: number) =>
-    `아직 정하지 않은 것 ${count}가지는 위 "한눈에"의 주황 줄에서 정합니다.`,
+    `아직 정하지 않은 것 ${count}가지는 위 "기업 개요"의 주황 줄에서 정합니다.`,
   hiddenToggle: (count: number) => `올리지 않은 것 ${count}가지`,
   hiddenListLabel: '올리지 않은 것',
   /** 메모에서 온 글을 내린 직후 그 자리에. */
   lowered: '내렸습니다',
 
   // ── 마. [고치기]
-  fixing: '고치는 중',
+  fixing: '수정 중',
   fixAsk: '무엇으로 고칠까요?',
   fixNote: '기업 정보에 보이는 내용만 바뀝니다. 통화 기록의 답과 영업 단계 · 점수는 그대로입니다.',
   /** 들은 답과 같은 보기를 다시 고르면 고침을 되돌린다. */
   fixBackToHeard: '통화에서 들은 답으로 되돌립니다.',
   /** 꼬리 질문 묶음을 못 읽었거나 그 질문이 묶음에 없어 보기를 보일 수 없을 때. */
-  fixNoQuestions: '질문 목록을 읽지 못해 [고치기]를 쓸 수 없습니다. 화면을 새로 고쳐 주세요.',
+  fixNoQuestions: '질문 목록을 불러오지 못해 답변을 수정할 수 없습니다. 화면을 새로고침해 주세요.',
   memoFixLabel: '기업 정보에 보일 글',
   memoFixEmpty: '글을 적어 주세요.',
   memoFixContact: '전화번호나 이메일이 들어 있어 올릴 수 없습니다. 지우고 올려 주세요.',
@@ -3482,8 +3492,8 @@ export const learnedFactTexts = {
   // ── 저장 · 오류
   saveFailed: '저장하지 못했습니다.',
   stale: '그 사이 답이 바뀌었습니다.',
-  staleHint: '[다시 읽기]를 눌러 지금 알아낸 것을 확인해 주세요.',
-  pickStaffFirst: '먼저 담당자를 고르세요',
+  staleHint: '[다시 읽기]를 선택해 최신 추출 정보를 확인해 주세요.',
+  pickStaffFirst: '먼저 담당자를 선택해 주세요.',
 
   // ── 기록으로 가기(활동 이력)
   recordMissing: '그 기록을 찾지 못했습니다. 오래된 기록이면 활동 이력에 보이지 않을 수 있습니다.',
@@ -3499,49 +3509,50 @@ export const coachTexts = {
   checklist: (keywords: readonly string[]) => `확인사항: ${keywords.join(' · ')}`,
   memoLabel: '통화 메모',
   memoPlaceholder:
-    '예: 생산관리팀 김 과장 통화. 아연도금 외주 줌. 소개서 보내기로, 금요일 다시 전화',
-  send: '보내기',
+    '예: 생산관리팀 김 과장 통화. 아연도금 외주 처리. 회사소개서 발송 예정, 금요일 재연락',
+  send: 'AI 분석 요청',
   /** #847: 메모 칸 아래 안내를 한 줄로(전에는 두 문장 + 이름 안내 두 문장). AI로 나간다는 사실은 남긴다. */
-  sendHint: '사람은 직함으로(예: 김 과장) · 이름·전화는 지운 뒤 AI에 보냅니다.',
+  sendHint:
+    '연락처와 이름을 제거한 영업 기록을 외부 AI로 보냅니다. 분석 비용이 발생할 수 있습니다.',
   /** #847: 영업 코치 칸의 메모(접촉 아님) 안내 한 줄. 고칠 수 없다는 것과 이름이 AI로 안 간다는 것만. */
-  noteHint: '고치거나 지울 수 없어요 · 사람은 직함으로(예: 김 과장), 이름은 AI로 보내지 않습니다.',
-  direct: '직접 고르기',
+  noteHint: '메모는 수정하거나 삭제할 수 없습니다. 이름은 AI에 전송하지 않습니다.',
+  direct: '직접 입력',
   sending: 'AI가 메모를 정리하는 중입니다…',
   failed: '코치 답을 받지 못했습니다.',
-  title: 'AI가 정리한 것 · 확인 전',
+  title: 'AI 정리안 · 검토 필요',
   summary: (text: string) => `요약: ${text}`,
-  filledTitle: 'AI가 채운 답',
-  filledMark: 'AI가 채움',
-  noFilled: '메모에서 채운 답이 없습니다.',
-  suggestTitle: 'AI 제안 · 눌러야 들어갑니다',
+  filledTitle: 'AI 답변 초안',
+  filledMark: 'AI 초안',
+  noFilled: '메모에서 확인한 답변이 없습니다.',
+  suggestTitle: 'AI 제안 · 선택한 제안만 반영됩니다.',
   suggestMark: 'AI 제안',
-  suggestPick: '이대로 고르기',
-  suggestPicked: '고름 ✓',
-  suggestUndo: '빼기',
-  missingTitle: '빠진 필수 질문',
-  missingNone: '빠진 필수 질문이 없습니다.',
+  suggestPick: '제안 선택',
+  suggestPicked: '선택됨 ✓',
+  suggestUndo: '선택 해제',
+  missingTitle: '미응답 필수 질문',
+  missingNone: '미응답 필수 질문이 없습니다.',
   /** (#748) "단계: 연결 전 → 연결됨 (저장하면)" */
   stepMove: (before: string, after: string) => `단계: ${before} → ${after} (저장하면)`,
   stepSame: (step: string) => `단계: ${step} 그대로`,
   feedbackTitle: '코치 피드백',
   feedbackNone: '이번에는 짚을 것이 없습니다.',
-  nextCallTitle: '다음 통화에 물어볼 것',
+  nextCallTitle: '다음 통화 확인 사항',
   nextCallNone: '다음 통화에 따로 물어볼 것이 없습니다.',
   /** (#915) 비슷한 성사 회사의 기록을 근거로 한 제안. 보여 주기만 하고 저장하지 않는다. */
-  similarTitle: '비슷한 성사 사례에서',
+  similarTitle: '유사 성사 사례',
   similarNone: '이번에는 사례에서 따로 제안할 것이 없습니다.',
   /** "함께 본 성사 회사: B금속(아연도금), C산업(자동차 부품)" */
   similarBasis: (items: string[]) => `함께 본 성사 회사: ${items.join(', ')}`,
   similarOpen: (name: string) => `${name} 상세 새 창으로 열기`,
   /** (#916) "찾아본 것: A정밀 기준, 공정·산업이 겹치는 거절 회사 1곳 · 지난 영업 분석 2건(최근 것부터)" */
-  lookups: (labels: string[]) => `찾아본 것: ${labels.join(' · ')}`,
+  lookups: (labels: string[]) => `참고 자료 ${labels.join(' · ')}`,
   /** "(메모: '견적 요청함')" */
   quote: (text: string) => `(메모: '${text}')`,
   /** "다음 일정: 11/21 다시 연락" */
   schedule: (date: string, label: string) => `다음 일정: ${date} ${label}`,
   scheduleNoDate: (label: string) => `다음 할 일: ${label} (날짜는 메모에 없음)`,
   save: '이대로 저장',
-  edit: '고치기',
+  edit: '수정',
   /** #847: 피드백·물어볼 것이 어디에 남는지 저장 단추 위 한 줄로(전에는 칸마다 한 줄씩, [고치기] 안내까지 세 줄). */
   savedWhere: '저장하면 피드백은 회사 보고서에, 물어볼 것은 다음 확인사항에 남습니다.',
   /**
@@ -3592,13 +3603,13 @@ export const quickRecordTexts = {
     EMAIL: [
       '보냄 · 회사 소개서 첨부',
       '받음 · 견적 조건 회신',
-      '답 없음',
+      '미회신',
       '반응 좋음 · 샘플을 보내 달라고 함',
     ],
     VISIT: [
       '방문 · 샘플 전달, 두께 요구 확인',
       '내방 · 공장 견학 옴',
-      '못 만남',
+      '면담 불발',
       '다음 주 수요일 다시 방문',
     ],
     MEMO: ['연말까지 발주 계획 없음', '담당 부서가 바뀜'],
@@ -3608,22 +3619,22 @@ export const quickRecordTexts = {
   absentHint: '이 메모는 AI 없이 바로 저장합니다(비용 없음).',
   absentSavedTitle: '부재로 저장했습니다 · AI 비용 없음',
   /** 저장한 부재 접촉 한 줄의 결과 말. "통화 · 발신 · 연결 안 됨 · 11/29" */
-  absentResult: { CALL: '연결 안 됨', EMAIL: '답 없음', VISIT: '못 만남' } as const,
+  absentResult: { CALL: '미연결', EMAIL: '미회신', VISIT: '면담 불발' } as const,
   absentAskSchedule: {
-    CALL: '다시 전화할 날을 잡을까요?',
-    EMAIL: '다시 메일 보낼 날을 잡을까요?',
-    VISIT: '다시 방문할 날을 잡을까요?',
+    CALL: '후속 통화 일정을 등록하시겠습니까?',
+    EMAIL: '후속 이메일 발송 일정을 등록하시겠습니까?',
+    VISIT: '후속 방문 일정을 등록하시겠습니까?',
   } as const,
   absentClose: '안 잡고 닫기',
   /** 메모에 전화번호 · 이메일이 있으면 누르기 전에 먼저 알린다(AI 비용이 먼저 나가지 않게). */
-  contactAlertTitle: '전화번호 · 이메일은 빼고 적어 주세요.',
+  contactAlertTitle: '전화번호와 이메일을 제외하여 입력해 주세요.',
   contactAlertBody:
     '기록 메모에는 연락처를 저장하지 않습니다. 연락처는 "담당자 연락처" 칸의 상대 담당자 줄에 적어 주세요.',
   /** 종류 [메모]: 메모로만 저장은 되지만 영업 코치에게 보낼 수는 없을 때. */
   memoContactBlocked:
     '전화번호 · 이메일이 있는 메모는 영업 코치에게 보낼 수 없습니다. 메모로만 저장은 됩니다.',
   /** 영업 코치를 못 쓸 때 서버 안내 뒤에 붙이는 말. "오늘 영업 코치 한도를 넘었습니다. 직접 골라 저장할 수 있습니다." */
-  fallbackHint: '직접 골라 저장할 수 있습니다.',
+  fallbackHint: '직접 선택해 저장할 수 있습니다.',
   // ---- 확인 화면([보내기] 뒤) ----
   /** "AI가 정리한 것 · 확인 전 · 대면 기록으로 저장" */
   titleAs: (kind: string) => ` · ${kind} 기록으로 저장`,
@@ -3643,10 +3654,10 @@ export const quickRecordTexts = {
   skipped: '건너뜀',
   dateLabel: '접촉 날짜',
   dateFuture: '접촉 날짜는 오늘까지입니다.',
-  dateEmpty: '접촉 날짜를 넣어 주세요.',
-  nextNoDate: '날짜 없음',
-  nextSetDate: '날짜 잡기',
-  nextActionLabel: '다음 할 일',
+  dateEmpty: '접촉 날짜를 입력해 주세요.',
+  nextNoDate: '일정 미정',
+  nextSetDate: '날짜 지정',
+  nextActionLabel: '후속 조치',
   nextDateLabel: '다음 일정 날짜',
   // (#1004, PM 결정 2026-11-29) 다음 일정의 내용: 영업 코치가 메모에서 뽑은 짧은 문장을 제안하고 고쳐 쓸 수 있다.
   nextNoteLabel: '내용',
@@ -3665,7 +3676,7 @@ export const quickRecordTexts = {
   /** 일정 내용에 전화번호 · 이메일이 있을 때(제목은 contactAlertTitle을 같이 쓴다). */
   nextNoteContactBody:
     '일정 내용에는 연락처를 저장하지 않습니다. 연락처는 영업 단계 카드의 "상대 담당자 연락처"에 적어 주세요.',
-  missingTitle: '빠진 것 · 눌러서 채우거나 ×로 건너뛰기',
+  missingTitle: '미응답 항목 · 답변을 입력하거나 건너뛰세요.',
   skip: '이 질문 건너뛰기',
   skipMark: '×',
   undoSkip: '되돌리기',
@@ -3673,7 +3684,8 @@ export const quickRecordTexts = {
   /** "AI 제안: 기존 거래처 유지" — 미리 고르지 않는다. */
   suggestHint: (label: string) => `AI 제안: ${label}`,
   otherLabel: '기타: 어떤 부분인가요',
-  otherHint: '기타를 고르면 한 줄로 적습니다 · 이 접촉의 메모에 함께 저장',
+  otherHint:
+    '기타를 선택하면 세부 내용을 입력할 수 있습니다. 입력한 내용은 접촉 메모에 함께 저장됩니다.',
   /** 메모 끝에 덧붙이는 글. " / 좋게 본 부분: 시험 성적서를 바로 보내 준 점" */
   otherMemo: (keyword: string, text: string) => ` / ${keyword}: ${text}`,
   /** 기타 글까지 더한 메모가 상한을 넘을 때. 기타 글에 쓸 수 있는 글자 수와 넘친 글자 수를 함께 알린다. */
@@ -3684,7 +3696,7 @@ export const quickRecordTexts = {
   closeLabels: { WON: '성사', LOST: '거절', ON_HOLD: '보류' } as Record<string, string>,
   closeDecline: '아니요, 계속 진행',
   closeSkipNotice: '이유를 ×로 건너뛰면 거절로 넘기지 않고 통화 기록만 저장합니다.',
-  saveHint: '저장을 눌러야 들어갑니다. 건너뛴 질문은 다음 통화 "확인사항"에 다시 나옵니다.',
+  saveHint: '[저장]을 누르면 기록이 반영됩니다. 미응답 질문은 다음 통화의 확인 사항에 표시됩니다.',
   // ---- 종류 [메모] ----
   noteOnly: '메모로만 저장',
   noteToCoach: '영업 코치에게 보내기',
@@ -3694,10 +3706,10 @@ export const quickRecordTexts = {
   /** 접촉 메모 상한(메모 칸 상한보다 짧다)을 넘는 메모는 영업 코치에게 보낼 수 없다. */
   noteTooLong: (max: number, used: number) =>
     `영업 코치에게 보내는 메모는 ${max}자까지입니다(지금 ${used}자). 줄이거나 메모로만 저장해 주세요.`,
-  kindAsk: '어떻게 있었던 일인가요?',
-  kindAskHint: '한 번만 고르면 됩니다',
+  kindAsk: '접촉 유형을 선택해 주세요.',
+  kindAskHint: '유형은 한 가지를 선택할 수 있습니다.',
   noteSaved: '메모를 저장했습니다',
-  noteSchedule: '일정 잡기',
+  noteSchedule: '일정 등록',
   close: '닫기',
 } as const;
 
@@ -3707,20 +3719,20 @@ export const handoffTexts = {
   /** #998 프로그램이 남긴 전달 사항(공장주소가 같은 후보 쌍)의 보낸 쪽 이름. */
   programSender: '시스템',
   open: '전달 사항 남기기',
-  textLabel: '전할 말',
+  textLabel: '전달 내용',
   textPlaceholder: '예: 기술팀 확인 — 도금 두께 요구는 우리 설비로 가능',
   toLabel: '받는 사람',
   send: '전달하기',
   cancel: '닫기',
-  confirm: '확인했어요',
+  confirm: '확인 완료',
   confirmed: '확인함',
   /** "검수 담당 → 영업 담당 · 11/16" */
   line: (from: string, to: string, day: string) => `${from} → ${to} · ${day}`,
   waiting: (n: number) => `확인 전 ${n}건`,
   /** #794: 받는 사람이 아닌 사람에게 보이는 상태. "박 이사 확인 전" */
   waitingFor: (to: string) => `${to} 확인 전`,
-  saveFailed: '전달 사항을 남기지 못했습니다. 잠시 후 다시 시도해 주세요.',
-  needStaff: '담당자를 고르면 전달 사항을 남길 수 있습니다.',
+  saveFailed: '전달 사항을 등록하지 못했습니다. 잠시 후 다시 시도해 주세요.',
+  needStaff: '전달 사항을 등록하려면 담당자를 선택해 주세요.',
 } as const;
 
 /** #799 운영 관리 화면(운영 담당만). 보기 전용: 자료 갱신은 운영 명령으로 하고 여기서는 안내만. */
@@ -3731,7 +3743,8 @@ export const operationsTexts = {
   usageTotal: (used: string, limit: string, percent: number) =>
     `${used} / 한도 ${limit} (${percent}%)`,
   usageCalls: (calls: number, limit: number) => `호출 ${calls} / ${limit}회`,
-  usageAlertLine: (percent: number) => `${percent}%가 넘으면 영업 홈에 알림`,
+  usageAlertLine: (percent: number) =>
+    `사용량이 한도의 ${percent}% 이상이면 영업 홈에 알림이 표시됩니다.`,
   groupNames: {
     RESEARCH: '회사 조사·후보 판단',
     WEB_SEARCH: '웹 검색(홈페이지 찾기)',
@@ -3741,7 +3754,9 @@ export const operationsTexts = {
   groupLine: (calls: number) => `${calls}회`,
   dailyTitle: '날짜별',
   autoResearchToday: (used: string, limit: string | null) =>
-    limit ? `오늘 자동 조사 ${used} / 하루 ${limit}` : `오늘 자동 조사 ${used} · 자동 조사 꺼짐`,
+    limit
+      ? `오늘 자동 조사 ${used} / 하루 ${limit}`
+      : `오늘 자동 조사 ${used} · 자동 조사 비활성화`,
   sourcesTitle: '자료 현황',
   sourceNames: {
     FACTORY_FILE: '산단공 등록공장현황 파일',
@@ -3750,17 +3765,16 @@ export const operationsTexts = {
     WATER_LIST: '수질유해물질 업체 명단',
     AI_JUDGMENT: 'AI 후보 판단',
   },
-  sourceHead: ['자료', '기준일', '넣은 날', '행 수', '다음 갱신 권장'],
-  overdue: '지남',
+  sourceHead: ['자료', '기준일', '등록일', '행 수', '다음 갱신 권장'],
+  overdue: '갱신 권장일 경과',
   none: '—',
-  refreshHowTo:
-    '갱신은 지금 운영 명령으로 합니다(운영 안내서 "자료 갱신" 절). 이 화면에는 실행 단추가 없습니다.',
-  blockedTitle: '최근 막힌 전송 10건',
-  blockedEmpty: '막힌 전송이 없습니다.',
+  refreshHowTo: '자료를 갱신하려면 운영 안내서의 ‘자료 갱신’ 절을 확인해 주세요.',
+  blockedTitle: '최근 전송 차단 10건',
+  blockedEmpty: '전송 차단 기록이 없습니다.',
   /** #980(PM 결정 2026-11-28): 가린 상대 담당자 연락처·메모를 누가 언제 열었는지. 연 값은 보이지 않는다. */
   revealsTitle: '연락처 열람 기록 (최근 50건)',
-  revealsEmpty: '열어 본 기록이 없습니다.',
-  revealKinds: { CONTACT: '상대 담당자 연락처', NOTE: '메모 속 번호' },
+  revealsEmpty: '연락처 열람 기록이 없습니다.',
+  revealKinds: { CONTACT: '상대 담당자 연락처', NOTE: '메모에 포함된 연락처' },
 } as const;
 
 /** #972 운영 관리 새 톤에서 더한 글자. 값은 모두 운영 응답에 있는 것만 쓴다. */
@@ -3770,7 +3784,7 @@ export const operationsToneTexts = {
   /** 사용 비율이 알림 비율 이상일 때 막대 아래 주의 글. 예: "알림 기준 80% 이상입니다" */
   usageOver: (percent: number) => `알림 기준 ${percent}% 이상입니다`,
   /** 날짜별 제목 옆. 서버는 이번 달에 쓴 날만 준다. 예: "이번 달 쓴 날 8일" */
-  dailyNote: (days: number) => `이번 달 쓴 날 ${days}일`,
+  dailyNote: (days: number) => `이번 달 AI 사용일 ${days}일`,
   /** 막힌 전송 제목 옆. 예: "2건" */
   blockedCount: (count: number) => `${count}건`,
 } as const;
@@ -3798,11 +3812,11 @@ export const listSimple = {
   moreConditions: (active: number) => (active > 0 ? `조건 더 보기 (${active})` : '조건 더 보기'),
   /** 지역 선택란 묶음 제목. */
   regionPresetGroup: '권역',
-  regionCityGroup: '시·군 직접 고르기',
+  regionCityGroup: '시·군 직접 선택',
   /** 새 후보 찾기 지역 칸. */
   regionGroupLabel: '지역(권역)',
   regionGroupHint: '여러 권역을 함께 고를 수 있습니다',
-  regionDirect: '시·군 직접 고르기',
+  regionDirect: '시·군 직접 선택',
   /** #961 시·군 직접 고르기에서 권역에 안 든 시·도 통째 선택지 줄 제목. */
   regionWholeSection: '시·도 전체',
   /** "천안·아산 (천안시·아산시)" */
@@ -3818,38 +3832,39 @@ export const listSimple = {
   } as Record<string, string>,
   /** "산단공 공장현황 파일 2025-12-31" */
   dataBasisItem: (name: string, asOf: string) => `${name} ${asOf}`,
-  dataBasisNone: '아직 넣은 공공자료가 없습니다',
+  dataBasisNone: '등록된 공공자료가 없습니다.',
   /** 카드 의견 고르기 칸. */
   opinionSelectLabel: '의견',
-  opinionSelectPlaceholder: '고르기',
+  opinionSelectPlaceholder: '검토 의견 선택',
 } as const;
 
 /** #824 영업 분석 맨 위 "AI 분석 피드백" 카드. AI가 쓴 글이라 늘 "확인 필요"를 붙인다. */
 export const analysisFeedbackTexts = {
   title: 'AI 분석 피드백',
   aiTag: 'AI 생성 · 담당자 검토 필요',
-  intro:
-    '집계 결과와 비식별 처리한 영업 기록을 분석해 성과·정체 요인과 후속 영업 활동을 제안합니다.',
+  intro: '집계와 연락처 등을 가린 영업 기록을 바탕으로 성과와 정체 이유, 다음 조치를 정리합니다.',
   request: 'AI 분석 요청',
   /** (#974) 영업 분석 머리 오른쪽 바로가기. 누르면 아래 이 카드로 내려가기만 하고 분석은 시작하지 않는다. */
   jump: 'AI 분석 피드백으로 이동',
-  jumpHint: 'AI 분석 피드백으로 이동합니다. 분석은 카드의 요청 버튼을 선택할 때 실행됩니다.',
+  jumpHint: '피드백 카드로 이동합니다. 분석은 카드에서 요청할 수 있습니다.',
   refresh: '재분석 요청',
   stale: '분석 이후 기록 변경',
   loading: 'AI 분석을 진행 중입니다…',
-  switchOff: '영업 기록을 AI에 보내는 설정이 꺼져 있습니다.',
-  needStaff: '담당자를 고르면 분석을 받을 수 있습니다.',
+  switchOff: '영업 기록의 AI 전송 설정이 비활성화되어 있습니다.',
+  needStaff: '분석을 요청하려면 담당자를 선택해 주세요.',
   empty: '저장된 AI 분석 결과가 없습니다.',
   failureTitle: '거절 및 진행 정체 요인',
   successTitle: '영업 성과 요인',
   nextTitle: '후속 영업 제안',
+  supportTitle: '분석 근거 및 판단 보류',
+  evidenceTitle: '분석 근거',
   heldBackTitle: '판단 보류',
   /** #887 지난 분석 제안을 돌아본 묶음. */
   lookBackTitle: '이전 제안 검토',
-  lookBackFrom: (day: string) => `${day}에 받은 분석의 제안을 그 뒤 기록과 견줌`,
+  lookBackFrom: (day: string) => `${day} 분석의 제안을 이후 영업 기록과 비교했습니다.`,
   /** #887 다음 할 일을 일정으로. [넣기]를 눌러야 저장된다. */
   suggestionsTitle: '후속 일정 제안',
-  suggestionsNote: '[넣기]를 눌러야 그 회사 다음 일정으로 저장됩니다.',
+  suggestionsNote: '[일정 등록]을 누르면 해당 기업의 다음 일정으로 저장됩니다.',
   parts: {
     where: '발생 단계',
     why: '주요 원인',
@@ -3861,8 +3876,8 @@ export const analysisFeedbackTexts = {
     string,
     string
   >,
-  evidence: (items: readonly string[]) => `근거: ${items.join(' · ')}`,
-  compareTitle: (from: string, to: string) => `앞 기간(${from} ~ ${to}) 대비`,
+  evidence: (items: readonly string[]) => items.join(' · '),
+  compareTitle: (from: string, to: string) => `이전 기간 대비 (${from} ~ ${to})`,
   compareKeys: {
     CONTACTED: '접촉',
     WON: '성사',
@@ -3871,8 +3886,8 @@ export const analysisFeedbackTexts = {
     IN_PROGRESS: '진행 중',
   } as Record<string, string>,
   generated: (day: string, cost: string | null) =>
-    cost ? `받은 날 ${day} · 비용 ${cost}` : `받은 날 ${day}`,
-  failed: '분석을 받지 못했습니다.',
+    cost ? `분석일 ${day} · 분석 비용 ${cost}` : `분석일 ${day}`,
+  failed: 'AI 분석 요청에 실패했습니다. 잠시 후 다시 시도해 주세요.',
 } as const;
 
 /** #918 영업 분석 탭과 "지난 분석"(받을 때마다 저장된 AI 분석을 다시 보기, AI 호출 없음). */
@@ -3880,9 +3895,8 @@ export const pastAnalysisTexts = {
   tabNow: '분석',
   tabPast: '지난 분석',
   tabsLabel: '영업 분석 보기',
-  intro:
-    '[AI 분석 받기]로 받은 분석은 받을 때마다 저장됩니다. 줄을 누르면 그때 받은 내용이 그대로 열립니다. AI를 다시 부르지 않습니다.',
-  empty: '아직 받은 분석이 없습니다. [분석] 탭에서 [AI 분석 받기]를 누르면 여기에 쌓입니다.',
+  intro: 'AI 분석 결과는 요청할 때마다 저장됩니다. 저장된 결과는 추가 AI 호출 없이 열 수 있습니다.',
+  empty: '저장된 분석이 없습니다. [분석] 탭에서 AI 분석을 요청할 수 있습니다.',
   loadError: '지난 분석을 불러오지 못했습니다.',
   openError: '이 분석을 열지 못했습니다.',
   allPeriod: '전체 기간',
@@ -3966,35 +3980,35 @@ export const loginTexts = {
   companyName: '(주)거산케미칼',
   internalBadge: '내부용',
   footer: '© (주)거산케미칼 · 영업지원 에이전트',
-  staffKeyPlaceholder: '아이디를 입력하세요',
-  passwordPlaceholder: '비밀번호를 입력하세요',
+  staffKeyPlaceholder: '아이디를 입력해 주세요',
+  passwordPlaceholder: '비밀번호를 입력해 주세요',
 } as const;
 
 /** #942 상세 "지난 평가와 달라진 것"(되먹임 ① 같은 회사 반영). 점수 글자(E 등)는 쓰지 않는다(BR10.9). */
 export const scoreChangeLabels = {
-  title: '지난 평가와 달라진 것',
+  title: '이전 평가 대비 변경 사항',
   reevaluatedAt: (when: string) => `${when} 다시 평가`,
   score: (before: number, after: number) => `평가점수 ${before} → ${after}`,
   classification: (before: string, after: string) => `분류 ${before} → ${after}`,
   item: (label: string, before: string, after: string) => `${label} ${before} → ${after}점`,
   noValue: '--',
-  recordsTitle: '이 사이 남긴 기록',
+  recordsTitle: '평가 사이에 등록한 기록',
   ruleChanged: '지난 평가 뒤 규칙 설정도 바뀌었습니다. 차이의 일부는 규칙 때문일 수 있습니다.',
-  hint: '남긴 기록이 이 회사의 점수에 이렇게 반영됐습니다.',
+  hint: '등록한 기록이 이 기업의 평가 점수에 반영되었습니다.',
   /** 그 사이 남긴 기록이 없으면(자료·규칙이 바뀌어 프로그램이 다시 평가) 기록 덕분이라고 말하지 않는다. */
-  hintNoRecords: '이 사이 남긴 기록은 없고, 프로그램이 다시 평가하며 바뀌었습니다.',
+  hintNoRecords: '추가 기록은 없으며, 재평가 결과로 점수가 변경되었습니다.',
 } as const;
 
 /** #943 되먹임 ③: 담당자 선호를 "근거 있음" 묶음 안 순서로(영업 분석 맨 위 제안 칸 · 카드 줄). */
 export const preferenceLabels = {
   title: '담당자 선호 제안',
   intro: (days: number, picked: number) =>
-    `최근 ${days}일 동안 관심을 켜거나 연락한 회사 ${picked}곳에서 몰린 조합입니다. 승인하면 신규 거래처 찾기 "근거 있음" 안에서 한 단계 위로 갑니다. 점수는 바뀌지 않습니다.`,
+    `최근 ${days}일간 관심 기업에 등록하거나 접촉한 ${picked}곳에서 가장 자주 나온 조건입니다. 승인하면 근거가 확인된 후보의 표시 순위만 올라갑니다.`,
   safeguards: (days: number) =>
-    `안전장치: 성사율이 다른 곳보다 낮지 않을 때만 제안 · 승인은 ${days}일 뒤 저절로 꺼짐 · 위쪽 몇 자리 가운데 한 자리는 선호 밖 회사`,
+    `성사율이 다른 후보보다 낮지 않은 조건을 제안합니다. 승인은 ${days}일 후 자동 해제됩니다. 상위 한 자리에는 우선 조건에 맞지 않는 기업도 표시합니다.`,
   none: (picked: number, min: number, minClosed: number) =>
     picked < min
-      ? `아직 제안이 없습니다. 고른 회사 ${picked}곳 · ${min}곳 이상 쌓이면 봅니다.`
+      ? `아직 제안이 없습니다. 선택한 기업 ${picked}곳 · 대상 기업이 ${min}곳 이상이면 검토합니다.`
       : `아직 제안이 없습니다. 절반 넘게 몰린 조합이 없거나, 그 조합 안·밖의 성사·거절이 아직 각 ${minClosed}곳이 안 되거나, 성사율이 다른 곳보다 낮습니다.`,
   combo: (combo: {
     kind: 'PROCESS_INDUSTRY' | 'DISTANCE';
@@ -4006,18 +4020,18 @@ export const preferenceLabels = {
       ? `거산에서 ${combo.distanceKm ?? '--'}km 안`
       : `${combo.processName ?? '--'} × ${combo.industry ?? '--'}`,
   share: (picked: number, total: number, excluded: number) =>
-    `고른 ${total}곳 가운데 ${picked}곳${excluded > 0 ? ` (제외 ${excluded}곳은 빼서 셈)` : ''}`,
+    `대상 기업 ${total}곳 중 선택 ${picked}곳${excluded > 0 ? ` · 제외 대상 ${excluded}곳은 집계에서 제외` : ''}`,
   rate: (won: number, closed: number, otherWon: number, otherClosed: number) =>
     `성사 ${won}/${closed} · 다른 곳 ${otherWon}/${otherClosed}`,
   approve: '승인',
   approveHint: '승인은 관리자만 할 수 있습니다.',
-  activeTitle: '켜진 선호',
+  activeTitle: '적용 중인 우선 조건',
   active: (date: string, until: string) => `${date} 승인 · ${until}까지`,
-  revoke: '끄기',
-  failed: '처리하지 못했습니다. 다시 눌러 주세요.',
+  revoke: '적용 해제',
+  failed: '처리하지 못했습니다. 다시 시도해 주세요.',
   /** 카드 "순서 조정" 줄. 예: "담당자 선호(11/26 승인 · 아연도금 × 자동차 부품) → 위로" */
   cardLine: (combo: string, date: string) => `담당자 선호(${date} 승인 · ${combo}) → 위로`,
-  exploreLine: '선호 밖 회사 자리 — 다른 곳의 기회도 함께 봅니다',
+  exploreLine: '기타 후보 검토',
 } as const;
 
 /**
@@ -4033,7 +4047,7 @@ export const reactionAnalysisTexts = {
   loading: '상대 반응을 불러오는 중',
   loadError: '상대 반응을 불러오지 못했습니다. 다른 표는 그대로 볼 수 있습니다.',
   empty:
-    '아직 상대 반응을 남긴 접촉이 없습니다. 기록 남기기에서 통화 · 메일 · 대면을 저장할 때 상대 반응을 고르면 여기에 쌓입니다.',
+    '상대 반응이 등록된 접촉 기록이 없습니다. 접촉을 기록할 때 반응을 선택하면 집계에 반영됩니다.',
   /** 반응을 남긴 접촉이 표본 기준보다 적은 묶음: 비율 없이 건수만. */
   smallSample: (min: number) => `반응 기록이 ${min}건 이상일 때 비율을 표시합니다.`,
   pies: {
@@ -4046,11 +4060,11 @@ export const reactionAnalysisTexts = {
   /** 파이 제목 옆: "긍정적 14건 가운데" — 부분을 안 고른 접촉이 있으면 "긍정적 14건 가운데 부분을 고른 12건" */
   partSub: (reactionName: string, count: number, picked: number) =>
     picked < count
-      ? `${reactionName} ${count}건 가운데 부분을 고른 ${picked}건`
+      ? `${reactionName} ${count}건 가운데 세부 항목을 선택한 ${picked}건`
       : `${reactionName} ${count}건 가운데`,
   pieEmpty: '해당 기록이 없습니다.',
   /** 6가지를 넘는 부분을 묶은 조각. */
-  rest: '그 밖',
+  rest: '기타',
   count: (count: number) => `${count}건`,
   percent: (percent: number) => `${percent}%`,
   /** 조각에 손을 올렸을 때 · 파이를 읽어 줄 때: "가격 · 4건 · 36%" (표본이 적으면 "가격 · 4건") */
@@ -4059,8 +4073,7 @@ export const reactionAnalysisTexts = {
   /** 파이를 읽어 주는 말의 한 토막: "긍정적 14건" */
   sliceSpoken: (name: string, count: number) => `${name} ${count}건`,
   /** 범례 묶음 이름(화면 읽기 도구용): "걸린 부분 — 누르면 어느 회사 · 접촉에서 나왔는지 펼칩니다" */
-  legendLabel: (pieName: string) =>
-    `${pieName} — 누르면 어느 회사 · 접촉에서 나왔는지 아래에 펼칩니다`,
+  legendLabel: (pieName: string) => `${pieName} · 선택하면 관련 기업과 접촉 기록이 표시됩니다.`,
   /** "자동차 부품만 보는 중" */
   scopeChip: (name: string) => `${name}만 보는 중`,
   scopeClear: '전체로 돌아가기',
@@ -4078,9 +4091,9 @@ export const reactionAnalysisTexts = {
     columnProcess: '공정',
     columnContacts: '접촉',
     columnReaction: '반응',
-    columnTopGood: '가장 좋게 본 부분',
-    columnTopBad: '가장 걸린 부분',
-    columnAction: '고르기',
+    columnTopGood: '주요 긍정 평가 요인',
+    columnTopBad: '주요 부정 평가 요인',
+    columnAction: '선택',
     /** 얇은 세 칸 막대 옆 글: "긍정 5 · 보통 3 · 부정 7" */
     reactionCounts: (positive: number, neutral: number, negative: number) =>
       `긍정 ${positive} · 보통 ${neutral} · 부정 ${negative}`,
@@ -4151,7 +4164,7 @@ export const claimTexts = {
   tag: (day: string | null) => (day ? `클레임 · ${day}` : '클레임'),
   /** 꼬리표에 손을 올렸을 때 · 읽어 주는 말: "가장 최근 걸린 부분이 클레임(불량·납기)입니다(11/26 접촉). 누르면 기록으로 갑니다." */
   tagTitle: (answerLabel: string, day: string | null) =>
-    `가장 최근 걸린 부분이 ${answerLabel}입니다${day ? `(${day} 접촉)` : ''}. 누르면 기록으로 갑니다.`,
+    `가장 최근 부정 평가 요인은 ${answerLabel}입니다${day ? `(${day} 접촉)` : ''}. 선택하면 해당 접촉 기록이 표시됩니다.`,
 } as const;
 
 /**
@@ -4162,7 +4175,7 @@ export const claimTexts = {
 export const dealNumbersTexts = {
   title: '영업기회 · 예상 매출',
   /** 제목 옆 작은 글. */
-  hint: '기록과 담당자가 적은 금액만으로 계산 · AI 없음',
+  hint: '기록과 담당자가 입력한 금액만으로 계산 · AI 없음',
   loading: '영업기회 · 예상 매출을 불러오는 중입니다',
   loadError: '영업기회 · 예상 매출을 불러오지 못했습니다',
   retry: '다시 읽기',
@@ -4200,33 +4213,33 @@ export const dealNumbersTexts = {
   /** "진행 중 12곳 · 금액은 회사마다 가장 최근에 적은 값" */
   stepHint: (companies: number) => `진행 중 ${companies}곳 · 금액은 회사마다 가장 최근에 적은 값`,
   stepTableLabel: '단계별 예상 매출 · 기대 매출 표',
-  columnStep: '지금 단계',
+  columnStep: '영업 단계',
   columnCompanies: '회사',
-  columnFilled: '금액 적은 곳',
+  columnFilled: '금액 입력 기업 수',
   columnRevenue: '예상 매출',
   columnProfit: '예상 이익',
-  columnRatio: '이 단계의 성사율',
+  columnRatio: '단계별 성사율',
   columnExpectedRevenue: '기대 매출',
   columnExpectedProfit: '기대 이익',
   totalRow: '합계',
   /** 성사율 옆 작은 글: "10곳 중 5" */
   ratioBasis: (closed: number, won: number) => `${closed}곳 중 ${won}`,
   /** 표본이 적어 성사율을 내지 않을 때의 꼬리표: "판단 보류 · 표본 6곳" */
-  ratioHeld: (closed: number) => `판단 보류 · 표본 ${closed}곳`,
+  ratioHeld: (closed: number) => `성사율 산정 보류 · 표본 ${closed}곳`,
   /** 판단 보류 안내의 단계 조각: "방문·샘플 2곳" */
   heldPart: (stepName: string, count: number) => `${stepName} ${count}곳`,
-  /** "방문·샘플 2곳(예상 매출 1.7억)은 지난 기록이 10곳보다 적어 성사율을 믿기 어려워 기대 매출에 넣지 않았습니다." */
+  /** 표본이 최소 기준에 미달하여 성사율을 산정하지 않은 단계와 예상 매출. */
   heldNotice: (parts: string, revenue: string, minSample: number) =>
-    `${parts}(예상 매출 ${revenue})은 지난 기록이 ${minSample}곳보다 적어 성사율을 믿기 어려워 기대 매출에 넣지 않았습니다.`,
+    `${parts}(예상 매출 ${revenue})은 성사율 표본이 ${minSample}곳 미만이라 기대 매출에서 제외했습니다.`,
   /** "금액을 안 적은 진행 중 회사 3곳:" */
-  missingLead: (count: number) => `금액을 안 적은 진행 중 회사 ${count}곳:`,
+  missingLead: (count: number) => `예상 금액 미입력 기업 ${count}곳`,
   /** 이름을 다 보이지 못할 때: "외 4곳" */
   missingMore: (count: number) => `외 ${count}곳`,
   /** 회사 이름 링크를 읽어 주는 말: "G정공 기업 상세에서 예상 금액 적기" */
   missingLinkLabel: (name: string) => `${name} 기업 상세에서 예상 금액 적기`,
   /** "보류 2곳의 예상 매출 8,000만은 합계에 넣지 않았습니다" */
   onHoldNote: (count: number, revenue: string) =>
-    `보류 ${count}곳의 예상 매출 ${revenue}은 합계에 넣지 않았습니다`,
+    `보류 상태인 기업 ${count}곳의 예상 매출 ${revenue}을 합계에서 제외했습니다.`,
 
   // ── [영업 분석 › 영업기회 · 예상 매출 › 오른쪽: 달마다 새 영업기회 · 성사한 곳]
   monthlyTitle: '새 영업기회',
@@ -4239,25 +4252,25 @@ export const dealNumbersTexts = {
   wonLead: '성사 기업',
 
   // ── [영업 분석 › 영업기회 · 예상 매출 › 숫자를 내는 방법(접힘)]
-  methodTitle: '숫자를 내는 방법',
+  methodTitle: '지표 산정 기준',
   /** 성사율을 세는 범위: 365일이면 "최근 12개월", 아니면 "최근 90일" */
   methodWindow: (days: number) => (days === 365 ? '최근 12개월' : `최근 ${days}일`),
   methodNewTerm: '새 영업기회 1건',
   methodNew: (stepName: string) =>
-    `그 달에 "${stepName}" 단계에 처음 들어간 회사 1곳 (연락만 닿은 회사는 세지 않음)`,
+    `해당 월에 "${stepName}" 단계에 처음 진입한 기업 1곳입니다. 단순 접촉 기업은 제외합니다.`,
   methodAmountTerm: '예상 매출 · 예상 원가 · 단가',
   methodAmount:
-    '담당자가 기업 상세에 직접 적은 값. 고칠 때마다 날짜와 함께 한 줄씩 쌓여 지난 값이 남습니다',
+    '담당자가 기업 상세에 입력한 값입니다. 수정할 때마다 변경 날짜와 이전 값이 저장됩니다.',
   methodProfitTerm: '예상 이익',
-  methodProfit: '예상 매출 − 예상 원가 (원가를 안 적은 회사는 빼고 셈)',
+  methodProfit: '예상 매출 − 예상 원가. 예상 원가 미입력 기업은 집계에서 제외합니다.',
   methodRatioTerm: '성사율',
   methodRatio: (window: string, minSample: number) =>
-    `${window}에 그 단계까지 갔고 결과가 난(성사 · 거절) 회사 가운데 성사한 비율. 표본이 ${minSample}곳보다 적으면 "판단 보류"`,
+    `해당 단계까지 도달한 기업 중 ${window} 동안 성사 또는 거절이 확정된 기업의 성사 비율입니다. 표본이 ${minSample}곳 미만이면 성사율 산정을 보류합니다.`,
   methodExpectedTerm: '기대 매출 · 기대 이익',
-  methodExpected: '예상 매출 · 예상 이익 × 지금 단계의 성사율',
+  methodExpected: '예상 매출과 예상 이익에 단계별 성사율을 곱합니다.',
 
   // ── [영업 홈 › 진행 중인 회사 표 바로 위 숫자 네 칸]
-  homeLabel: '영업 실적 숫자',
+  homeLabel: '영업 현황',
   homeNew: '이번 달 새 영업기회',
   /** "지난달 2건 · 수요 확인까지 간 회사" */
   homeNewSub: (lastMonth: number, stepName: string) =>
@@ -4268,7 +4281,7 @@ export const dealNumbersTexts = {
   homeExpectedRevenue: '기대 매출',
   homeExpectedRevenueSub: '예상 매출 × 단계별 성사율',
   /** 성사율을 못 낸 단계의 회사가 있을 때: "판단 보류 2곳은 빼고" */
-  homeExpectedHeldSub: (count: number) => `판단 보류 ${count}곳은 빼고`,
+  homeExpectedHeldSub: (count: number) => `성사율 산정 보류 ${count}곳 제외`,
   homeExpectedProfit: '기대 이익',
   homeExpectedProfitSub: '(매출 − 원가) × 성사율',
   homeLink: '영업 분석에서 자세히 →',

@@ -111,7 +111,7 @@ def test_wrong_requests_are_refused_and_nothing_changes(confirm_env):
     assert [row["path"] for row in unknown.json()["error"]["fields"]] == ["material"]
     no_process = save(client, ai_only, "AL")
     assert no_process.status_code == 400
-    assert no_process.json()["error"]["message"] == "공정을 먼저 골라 주세요."
+    assert no_process.json()["error"]["message"] == "공정을 먼저 선택해 주세요."
     assert [row["path"] for row in no_process.json()["error"]["fields"]] == ["material"]
     assert save(client, "opp-없음", "AL").status_code == 404
     assert save(client, mixed, "AL", staff=None).status_code >= 400

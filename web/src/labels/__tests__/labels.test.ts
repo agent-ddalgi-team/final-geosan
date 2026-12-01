@@ -36,7 +36,7 @@ describe('labels', () => {
     // AI 점수 제안 #286·#498 2026-11-05 저녁 PM 결정으로 코드표 reviewItemKind에 더한 두 가지, 쉬운 말은 PM 이슈 본문 그대로).
     expect(Object.values(reviewItemKindLabels)).toEqual([
       'AI 확인 질문',
-      '자료 못 찾음',
+      '관련 자료를 찾지 못했습니다.',
       '자료 부족',
       '표면처리를 직접 하는 회사일 수 있음',
       'AI 제안 점수 입력',

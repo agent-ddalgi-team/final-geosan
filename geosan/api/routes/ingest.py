@@ -165,7 +165,7 @@ def create_ingest_router(run_batch: Callable[[str], None] | None) -> APIRouter:
             )
         except ValidationError:
             raise InputError(
-                "찾기 조건을 확인해 주세요.", "공정을 하나 이상 골라 주세요."
+                "찾기 조건을 확인해 주세요.", "공정을 하나 이상 선택해 주세요."
             ) from None
         codes = session.scalars(select(Process.code).where(Process.dataset_kind == dataset_kind))
         prepared = validate_ingest_conditions(

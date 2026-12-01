@@ -215,7 +215,7 @@ def test_industry_only_answer_does_not_reevaluate(confirm_env):
         (
             picks(industry=["없는 산업"]),
             0,
-            "질문 목록에 없는 질문이나 보기입니다. 화면을 새로 고쳐 주세요.",
+            "질문 목록에 없는 질문이나 보기입니다. 화면을 새로고침해 주세요.",
         ),
     ],
 )

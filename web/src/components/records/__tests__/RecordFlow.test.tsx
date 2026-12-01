@@ -242,7 +242,7 @@ describe('질문 파일에서 읽는 것 (#691)', () => {
     };
     render(<SalesStepSummary step={step} status="IN_PROGRESS" questions={QUESTIONS} />);
     expect(screen.getByTestId('sales-step-known')).toHaveTextContent(
-      /^알아낸 것: 지금 도금은 어떻게 하나요\? 직접 함$/,
+      /^지금까지 확인한 사항: 지금 도금은 어떻게 하나요\? 직접 함$/,
     );
     // "아직 모르는 것"에도 없다(모든 단계 질문은 넣지 않는다).
     expect(screen.getByTestId('sales-step-unknown')).not.toHaveTextContent('누가 먼저');
@@ -411,7 +411,7 @@ describe('다음 일정: 펼쳐진 달력에서 바로 고르고 [없음]으로 
       'true',
     );
     expect(screen.getByTestId('sales-next-quick-picked')).toHaveTextContent(
-      `고른 날짜: ${quickDateLabel(day)}`,
+      `선택한 날짜 ${quickDateLabel(day)}`,
     );
     expect(screen.getByTestId('records-next-date-preview')).toHaveTextContent(
       '견적(으)로 잡힙니다',
@@ -463,7 +463,7 @@ describe('다음 일정: 펼쳐진 달력에서 바로 고르고 [없음]으로 
       'aria-pressed',
       'false',
     );
-    expect(screen.getByTestId('sales-next-quick-picked')).not.toHaveTextContent('고른 날짜');
+    expect(screen.getByTestId('sales-next-quick-picked')).not.toHaveTextContent('선택한 날짜');
     expect(screen.queryByTestId('records-next-date-preview')).not.toBeInTheDocument();
     expect(screen.getByTestId('records-next-none-preview')).toHaveTextContent(
       /^다음 일정은 잡지 않습니다\.$/,
@@ -633,11 +633,11 @@ describe('접촉 결과가 "거절"이면 바로 마무리 (#691)', () => {
       within(decline)
         .getAllByRole('radio')
         .map((item) => item.textContent),
-    ).toEqual(['거절로 마무리', '보류 · 나중에 다시', '아직 끝 아님 · 다시 연락']);
+    ).toEqual(['거절 처리', '보류 · 나중에 다시', '후속 연락 계속']);
     // "다음 할 일"·"어떻게 끝났나요?"는 묻지 않는다.
     expect(screen.queryByTestId('sales-question-NEXT_ACTION')).not.toBeInTheDocument();
     expect(screen.queryByTestId('sales-question-CLOSE_RESULT')).not.toBeInTheDocument();
-    await user.click(within(decline).getByText('거절로 마무리'));
+    await user.click(within(decline).getByText('거절 처리'));
     expect(screen.queryByTestId('sales-question-CLOSE_RESULT')).not.toBeInTheDocument();
     // 이유를 고르기 전에는 저장할 수 없다(기존 규칙).
     expect(screen.getByTestId('records-contact-save-button')).toBeDisabled();
@@ -663,13 +663,11 @@ describe('접촉 결과가 "거절"이면 바로 마무리 (#691)', () => {
     renderArea();
     await screen.findByTestId('records-direction');
     await setResult(user, '거절');
-    await user.click(
-      within(screen.getByTestId('records-decline')).getByText('아직 끝 아님 · 다시 연락'),
-    );
+    await user.click(within(screen.getByTestId('records-decline')).getByText('후속 연락 계속'));
     const next = await screen.findByTestId('sales-question-NEXT_ACTION');
     expect(within(next).queryByText('끝')).not.toBeInTheDocument();
     expect(screen.getByTestId('sales-questions-step')).toHaveTextContent(
-      '거절이지만 끝이 아니라면 다음 할 일과 날짜를 골라 주세요.',
+      '후속 연락을 계속하려면 후속 조치와 일정 날짜를 선택해 주세요.',
     );
     await pick(user, 'NEXT_ACTION', '다시 연락');
     const day = addDays(todayKst(), 6);
@@ -694,7 +692,7 @@ describe('접촉 결과가 "거절"이면 바로 마무리 (#691)', () => {
     await screen.findByTestId('records-direction');
     await setResult(user, '거절');
     expect(screen.getByTestId('records-decline-unpicked')).toHaveTextContent(
-      '이대로 저장하면 접촉만 남고 영업 단계는 바뀌지 않습니다.',
+      '후속 조치를 선택하지 않았습니다. 저장해도 영업 단계는 바뀌지 않으며 접촉 기록만 등록됩니다.',
     );
     await user.click(within(screen.getByTestId('records-decline')).getByText('보류 · 나중에 다시'));
     expect(screen.queryByTestId('records-decline-unpicked')).not.toBeInTheDocument();

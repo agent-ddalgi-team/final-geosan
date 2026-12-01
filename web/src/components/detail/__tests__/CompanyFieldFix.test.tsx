@@ -41,9 +41,9 @@ function renderFix(
 beforeEach(() => vi.mocked(postCompanyInfo).mockReset());
 
 describe('상세 › 대표번호·대표명 [고치기] (#980)', () => {
-  it('Given 대표번호가 없는 회사 When 보면 Then [넣기]이고, 값이 있으면 [고치기]다', () => {
+  it('Given 대표번호가 없는 회사 When 보면 Then 등록 버튼이 표시된다', () => {
     renderFix('mainPhone', null);
-    expect(screen.getByTestId('company-phone-fix-button')).toHaveTextContent('넣기');
+    expect(screen.getByTestId('company-phone-fix-button')).toHaveTextContent('등록');
   });
 
   it('Given 보기 전용 When 보면 Then 단추가 잠겨 있다', () => {
@@ -61,7 +61,7 @@ describe('상세 › 대표번호·대표명 [고치기] (#980)', () => {
     await user.click(screen.getByTestId('company-phone-fix-button'));
     // #996: 칸 제목이 "담당자 연락처"로 바뀌고 대표번호와 같은 칸이 돼, 안내가 그 칸의 "상대 담당자" 줄을 가리킨다.
     expect(screen.getByTestId('company-phone-fix-edit')).toHaveTextContent(
-      '담당자 휴대폰은 아래 "상대 담당자" 줄에 적어 주세요',
+      '담당자 휴대전화 번호는 [상대 담당자]에 등록해 주세요.',
     );
     const input = screen.getByRole('textbox', { name: '대표번호' });
     await user.clear(input);

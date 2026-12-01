@@ -89,7 +89,7 @@ describe('ReviewArea · AI 제안 줄', () => {
     expect(within(score).getByTestId('review-tag')).toHaveTextContent('AI 제안 점수 입력');
     expect(within(score).getByTestId('review-text')).toHaveTextContent('소재와 보유 공정 일치');
     expect(within(score).getByTestId('review-proposal-confirm')).toHaveTextContent('확정');
-    expect(within(score).getByTestId('review-proposal-fix')).toHaveTextContent('고치기');
+    expect(within(score).getByTestId('review-proposal-fix')).toHaveTextContent('수정');
 
     // 공정 연결 제안은 1차에 [확정]만이다.
     const link = rows[1];

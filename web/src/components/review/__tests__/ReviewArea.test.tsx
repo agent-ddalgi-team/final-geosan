@@ -108,7 +108,12 @@ describe('ReviewArea', () => {
     renderArea();
     expect(screen.getByTestId('review-progress')).toHaveTextContent('확인 1 / 4');
     const tags = screen.getAllByTestId('review-tag').map((tag) => tag.textContent);
-    expect(tags).toEqual(['AI 질문·상대 회사', 'AI 질문·거산', '자료 못 찾음', '자료 부족']);
+    expect(tags).toEqual([
+      'AI 질문·상대 회사',
+      'AI 질문·거산',
+      '관련 자료를 찾지 못했습니다.',
+      '자료 부족',
+    ]);
     expect(screen.getAllByTestId('review-item')).toHaveLength(4);
   });
 

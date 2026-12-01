@@ -161,7 +161,9 @@ describe('왼쪽 메뉴 달력의 날짜 메모', () => {
     await userEvent.click(day('2026-12-09'));
     expect(screen.getByTestId('day-memo-text')).toHaveTextContent(/^오전 안전 교육$/);
     expect(screen.getByTestId('day-memo-input')).toBeDisabled();
-    expect(screen.getByTestId('day-memo-pick-staff')).toHaveTextContent(/^먼저 담당자를 고르세요$/);
+    expect(screen.getByTestId('day-memo-pick-staff')).toHaveTextContent(
+      /^먼저 담당자를 선택해 주세요\.$/,
+    );
     expect(screen.queryByTestId('day-memo-remove')).not.toBeInTheDocument();
   });
 

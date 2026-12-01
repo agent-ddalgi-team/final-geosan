@@ -130,7 +130,7 @@ describe('가. 처음 모습 — 고르는 것은 종류 하나 (#985)', () => {
     // 메모가 비어 있으면 [보내기]는 눌리지 않는다. 비용이 드는 단추라 "유료" 꼬리표가 붙는다.
     const send = screen.getByTestId('coach-send');
     expect(send).toBeDisabled();
-    expect(send).toHaveAccessibleName('보내기 유료');
+    expect(send).toHaveAccessibleName('AI 분석 요청 유료');
     expect(screen.getByTestId('records-contact-memo-hint')).toHaveTextContent('0 / 100자');
   });
 
@@ -165,7 +165,7 @@ describe('가. 처음 모습 — 고르는 것은 종류 하나 (#985)', () => {
     expect(examples()).toEqual([
       '보냄 · 회사 소개서 첨부',
       '받음 · 견적 조건 회신',
-      '답 없음',
+      '미회신',
       '반응 좋음 · 샘플을 보내 달라고 함',
     ]);
     expect(screen.getByTestId('records-contact-memo')).toHaveAttribute(
@@ -176,7 +176,7 @@ describe('가. 처음 모습 — 고르는 것은 종류 하나 (#985)', () => {
     expect(examples()).toEqual([
       '방문 · 샘플 전달, 두께 요구 확인',
       '내방 · 공장 견학 옴',
-      '못 만남',
+      '면담 불발',
       '다음 주 수요일 다시 방문',
     ]);
     await user.click(chipOf('records-kind', '메모'));
@@ -245,9 +245,9 @@ describe('나. "부재" 낱말뿐이면 AI 없이 저장 (#985)', () => {
     ]);
     expect(box).toHaveTextContent('부재로 저장했습니다 · AI 비용 없음');
     expect(within(box).getByTestId('quick-absent-line')).toHaveTextContent(
-      `통화 · 발신 · 연결 안 됨 · ${formatMonthDay(TODAY)}`,
+      `통화 · 발신 · 미연결 · ${formatMonthDay(TODAY)}`,
     );
-    expect(box).toHaveTextContent('다시 전화할 날을 잡을까요?');
+    expect(box).toHaveTextContent('후속 통화 일정을 등록하시겠습니까?');
     expect(within(box).getByTestId('schedule-quick-edit')).toBeInTheDocument();
     expect(within(box).getByTestId('quick-absent-close')).toHaveTextContent('안 잡고 닫기');
     expect(onContactRecorded).toHaveBeenCalledWith('CALL');
@@ -271,8 +271,14 @@ describe('나. "부재" 낱말뿐이면 AI 없이 저장 (#985)', () => {
   });
 
   it.each([
-    ['메일', 'EMAIL', '답 없음', '메일 · 발신 · 답 없음', '다시 메일 보낼 날을 잡을까요?'],
-    ['대면', 'VISIT', '못 만남', '대면 · 외근 · 못 만남', '다시 방문할 날을 잡을까요?'],
+    [
+      '메일',
+      'EMAIL',
+      '답 없음',
+      '메일 · 발신 · 미회신',
+      '후속 이메일 발송 일정을 등록하시겠습니까?',
+    ],
+    ['대면', 'VISIT', '못 만남', '대면 · 외근 · 면담 불발', '후속 방문 일정을 등록하시겠습니까?'],
   ])(
     'Given 종류 %s When "%3$s"을 저장 Then 방법 %2$s의 부재로 저장되고 한 줄이 그 종류 말로 보인다',
     async (kind, method, word, line, ask) => {
@@ -389,7 +395,7 @@ describe('마. 메모에 전화번호 · 이메일이 있으면 먼저 알린다
     await user.type(memo, '구매팀과 통화. 010-0000-0000으로 다시 전화 달라고 함');
     const alert = screen.getByTestId('quick-contact-alert');
     expect(alert).toHaveAttribute('role', 'alert');
-    expect(alert).toHaveTextContent('전화번호 · 이메일은 빼고 적어 주세요.');
+    expect(alert).toHaveTextContent('전화번호와 이메일을 제외하여 입력해 주세요.');
     expect(alert).toHaveTextContent(
       // #996: 상대 담당자 연락처가 영업 단계 카드에서 따로 "담당자 연락처" 칸으로 옮겨 가 안내 글의 자리 이름을 맞췄다.
       '기록 메모에는 연락처를 저장하지 않습니다. 연락처는 "담당자 연락처" 칸의 상대 담당자 줄에 적어 주세요.',
@@ -455,7 +461,7 @@ describe('바. 영업 코치를 못 쓸 때는 지금의 직접 고르는 양식
     await user.click(screen.getByTestId('coach-send'));
     const notice = await screen.findByTestId('coach-blocked');
     expect(notice).toHaveTextContent(
-      '오늘 영업 코치 한도를 넘었습니다. 직접 골라 저장할 수 있습니다.',
+      '오늘 영업 코치 한도를 넘었습니다. 직접 선택해 저장할 수 있습니다.',
     );
     // 지금 양식: 발신/수신 · 결과 · 날짜. 처음 모습의 [보내기]는 더 보이지 않는다(다시 눌러도 같으므로).
     expect(screen.getByTestId('records-direction')).toBeInTheDocument();
@@ -486,7 +492,7 @@ describe('바. 영업 코치를 못 쓸 때는 지금의 직접 고르는 양식
     await user.type(await memoBox(), '구매팀과 통화');
     await user.click(screen.getByTestId('coach-send'));
     expect(await screen.findByTestId('coach-blocked')).toHaveTextContent(
-      '영업 기록을 AI로 보내는 설정이 꺼져 있습니다. 직접 골라 저장할 수 있습니다.',
+      '영업 기록을 AI로 보내는 설정이 꺼져 있습니다. 직접 선택해 저장할 수 있습니다.',
     );
     expect(screen.getByTestId('records-contact-result')).toBeInTheDocument();
     expect(postOutcome).not.toHaveBeenCalled();
@@ -578,8 +584,8 @@ describe('사. 종류 [메모] — 메모로만 저장 / 영업 코치에게 보
     await user.type(input, MEMO);
     await user.click(screen.getByTestId('quick-note-coach'));
     const ask = screen.getByTestId('quick-memo-kind-ask');
-    expect(ask).toHaveTextContent('어떻게 있었던 일인가요?');
-    expect(ask).toHaveTextContent('한 번만 고르면 됩니다');
+    expect(ask).toHaveTextContent('접촉 유형을 선택해 주세요.');
+    expect(ask).toHaveTextContent('유형은 한 가지를 선택할 수 있습니다.');
     expect(
       within(screen.getByTestId('quick-memo-kind'))
         .getAllByRole('button')
@@ -598,7 +604,7 @@ describe('사. 종류 [메모] — 메모로만 저장 / 영업 코치에게 보
       'park-lee',
     ]);
     expect(within(review).getByTestId('coach-review-title')).toHaveTextContent(
-      'AI가 정리한 것 · 확인 전 · 대면 기록으로 저장',
+      'AI 정리안 · 검토 필요 · 대면 기록으로 저장',
     );
     // 대면의 방향은 지금 화면이 쓰는 말(외근 · 내방)이다.
     expect(within(review).getByTestId('coach-fact-direction')).toHaveTextContent('외근');
@@ -695,7 +701,7 @@ describe('보기 전용 · 담당자 미선택 (#985에서도 그대로)', () =>
     renderArea(quickFrame(true, { staffKey: null, canRecord: false }));
     const memo = await memoBox();
     expect(screen.getByTestId('records-pick-staff-text')).toHaveTextContent(
-      '먼저 담당자를 고르세요',
+      '먼저 담당자를 선택해 주세요.',
     );
     expect(memo).toBeDisabled();
     expect(screen.getByTestId('coach-send')).toBeDisabled();

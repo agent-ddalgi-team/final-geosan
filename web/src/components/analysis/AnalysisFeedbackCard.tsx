@@ -133,12 +133,14 @@ export function FeedbackBody({ feedback }: { feedback: AnalysisFeedback }) {
         style={{ paddingTop: 10, borderTop: '1px solid ' + colors.borderSecondary }}
       >
         <summary style={{ cursor: 'pointer', color: colors.textSecondary }}>
-          분석 근거 및 판단 보류
+          {t.supportTitle}
         </summary>
         <div style={{ display: 'grid', gap: 12, paddingTop: 10 }}>
           {evidence.length > 0 ? (
             <section style={{ display: 'grid', gap: 6 }}>
-              <h3 style={{ margin: 0, fontSize: typography.fontSizeSecondary }}>분석 근거</h3>
+              <h3 style={{ margin: 0, fontSize: typography.fontSizeSecondary }}>
+                {t.evidenceTitle}
+              </h3>
               <ul style={{ margin: 0, paddingLeft: 18, display: 'grid', gap: 8 }}>
                 {evidence.map((item, index) => (
                   <li key={index} data-testid="feedback-evidence" style={secondary}>

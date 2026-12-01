@@ -66,7 +66,7 @@ it('지역 선택란은 "권역"과 "시·군 직접 고르기" 묶음으로 나
   const groups = select.querySelectorAll('optgroup');
   expect([...groups].map((group) => group.getAttribute('label'))).toEqual([
     '권역',
-    '시·군 직접 고르기',
+    '시·군 직접 선택',
   ]);
   expect(
     within(groups[0] as HTMLElement)

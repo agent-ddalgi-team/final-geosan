@@ -81,7 +81,7 @@ class ForbiddenError(AppError):
     def __init__(
         self,
         message: str = "담당자를 확인해 주세요",
-        next_action: str = "상단에서 담당자를 고르세요",
+        next_action: str = "상단에서 담당자를 선택해 주세요.",
     ) -> None:
         super().__init__(message=message, next_action=next_action, status=403)
 
@@ -90,7 +90,7 @@ class NotFoundError(AppError):
     """없는 ID. HTTP 404."""
 
     def __init__(
-        self, message: str, next_action: str = "목록으로 돌아가 다시 골라 주세요."
+        self, message: str, next_action: str = "목록에서 항목을 다시 선택해 주세요."
     ) -> None:
         super().__init__(message=message, next_action=next_action, status=404)
 

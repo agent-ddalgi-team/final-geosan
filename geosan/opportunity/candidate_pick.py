@@ -28,6 +28,7 @@ from geosan.evidence.contacts import scrub_contacts
 from geosan.evidence.openai_search import OPENAI_HOST, RESPONSE_PATH, _HttpError, _Usage
 from geosan.evidence.reader import MAX_BYTES, interrupt_at
 from geosan.evidence.transfer import configuration_error, finish_search, reserve_candidate_judgment
+from geosan.evidence.writing_style import SALES_WRITING_STYLE
 from geosan.opportunity.candidate_judgments import (
     CandidateJudgment,
     _labels,
@@ -283,7 +284,7 @@ def _payload(context, rows, model):
     return {
         "model": model,
         "store": False,
-        "instructions": instructions,
+        "instructions": f"{instructions}\n\n{SALES_WRITING_STYLE}",
         "input": json.dumps(rows, ensure_ascii=False),
     }
 

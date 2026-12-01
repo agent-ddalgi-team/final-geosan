@@ -27,7 +27,10 @@ export default function EvidenceSection({ evidence }: { evidence: EvidenceView[]
           {evidence.map((item) => (
             <li key={item.evidenceId} data-testid="evidence-item">
               <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 8 }}>
-                <span data-testid="evidence-source">
+                <span
+                  data-testid="evidence-source"
+                  style={{ minWidth: 0, maxWidth: '100%', overflowWrap: 'anywhere' }}
+                >
                   {splitSourceRef(item.sourceRef).map((part, index) =>
                     part.href ? (
                       <a

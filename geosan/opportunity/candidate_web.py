@@ -29,6 +29,7 @@ from geosan.evidence.openai_search import (
     _Usage,
 )
 from geosan.evidence.transfer import configuration_error, finish_search, reserve_candidate_search
+from geosan.evidence.writing_style import SALES_WRITING_STYLE
 from geosan.opportunity.candidate_web_results import (
     WebSearchCandidate,
     parse_search_results,
@@ -177,7 +178,7 @@ def _request(context, model):
         "include": ["web_search_call.action.sources"],
         "max_tool_calls": context.searches_per_run,
         "tool_choice": "required",
-        "instructions": prompt,
+        "instructions": f"{prompt}\n\n{SALES_WRITING_STYLE}",
         "input": json.dumps(conditions, ensure_ascii=False),
     }
 

@@ -451,7 +451,7 @@ describe('RecordsArea', () => {
       .getAllByRole('option')
       .map((option) => option.textContent);
     expect(labels).toEqual([
-      '거절 이유 고르세요',
+      '거절 이유 선택해 주세요',
       '가격',
       '납기',
       '기존 거래처 유지',

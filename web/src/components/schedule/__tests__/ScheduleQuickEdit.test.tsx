@@ -173,7 +173,7 @@ afterEach(() => {
 describe('모양', () => {
   it('날짜 · 종류 · 내용 칸과 [저장] [취소], 아래 안내 줄이 보이고, 날짜는 오늘 이후만 고를 수 있다', async () => {
     renderEdit({ currentScheduleAt: '2026-11-18', currentScheduleNote: '방문' });
-    expect(screen.getByRole('group', { name: '다음 일정 잡기' })).toBeInTheDocument();
+    expect(screen.getByRole('group', { name: '다음 일정 등록' })).toBeInTheDocument();
     expect(screen.getByLabelText('날짜')).toBe(dateInput());
     expect(dateInput()).toHaveAttribute('type', 'date');
     expect(dateInput()).toHaveAttribute('min', TODAY);
@@ -183,7 +183,7 @@ describe('모양', () => {
     expect(screen.getByTestId('schedule-quick-cancel')).toHaveTextContent(/^취소$/);
     // 지난 일정(11/18, 오늘 11/28)은 "(지남)"이 붙고, 날짜 칸은 비워 둔다(지난 날짜는 저장할 수 없다).
     expect(screen.getByTestId('schedule-quick-current')).toHaveTextContent(
-      /^지금 일정: 11\/18 방문 \(지남\) → 저장하면 이 일정으로 바뀌고 달력에도 바로 보입니다 종류를 고르면 내용이 채워지고 고쳐 쓸 수 있습니다$/,
+      /^현재 일정 11\/18 방문 \(기한 경과\) · 저장하면 달력에 반영됩니다\. 유형을 선택하면 기본 내용이 채워집니다\. 수정할 수 있습니다\.$/,
     );
     expect(dateInput()).toHaveValue('');
     expect(noteInput()).toHaveValue('방문');
@@ -196,7 +196,7 @@ describe('모양', () => {
     renderEdit({ currentScheduleAt: '2026-12-02', currentScheduleNote: null });
     expect(dateInput()).toHaveValue('2026-12-02');
     expect(screen.getByTestId('schedule-quick-current')).toHaveTextContent(
-      '지금 일정: 12/2 → 저장하면 이 일정으로 바뀌고',
+      '현재 일정 12/2 · 저장하면 달력에 반영됩니다.',
     );
     expect(saveButton()).toBeEnabled();
     await kindsLoaded();
@@ -205,7 +205,7 @@ describe('모양', () => {
   it('일정이 없으면 안내 줄이 "지금 일정 없음"으로 시작한다', async () => {
     renderEdit();
     expect(screen.getByTestId('schedule-quick-current')).toHaveTextContent(
-      /^지금 일정 없음 → 저장하면 달력에도 바로 보입니다 /,
+      /^현재 일정 없음 · 저장하면 달력에 반영됩니다\. /,
     );
     await kindsLoaded();
   });
@@ -217,7 +217,7 @@ describe('모양', () => {
       within(kindSelect())
         .getAllByRole('option')
         .map((option) => option.textContent),
-    ).toEqual(['종류 고르기', '대면', '전화', '메일', '다시 전화', '견적 보내기']);
+    ).toEqual(['일정 유형 선택', '대면', '전화', '메일', '다시 전화', '견적 보내기']);
     expect(scheduleKindsOf(QUESTIONS)).toEqual([
       '대면',
       '전화',
@@ -240,7 +240,7 @@ describe('모양', () => {
       within(kindSelect())
         .getAllByRole('option')
         .map((option) => option.textContent),
-    ).toEqual(['종류 고르기', '대면', '전화', '메일']);
+    ).toEqual(['일정 유형 선택', '대면', '전화', '메일']);
     await userEvent.type(noteInput(), '샘플 들고 방문');
     expect(noteInput()).toHaveValue('샘플 들고 방문');
   });
@@ -378,7 +378,7 @@ describe('저장: 기업 상세의 [일정 잡기]와 같은 본문', () => {
     await kindsLoaded();
     pickDate('2026-11-27');
     expect(screen.getByTestId('schedule-quick-date-error')).toHaveTextContent(
-      '오늘이나 그 뒤 날짜를 골라 주세요',
+      '오늘 또는 이후 날짜를 선택해 주세요.',
     );
     expect(dateInput()).toHaveAttribute('aria-invalid', 'true');
     expect(saveButton()).toBeDisabled();
@@ -490,7 +490,7 @@ describe('보기 전용 · 담당자 미선택', () => {
     async (_name, frame) => {
       renderEdit({ ...frame, currentScheduleAt: '2026-12-02' });
       expect(screen.getByTestId('schedule-quick-pick-staff')).toHaveTextContent(
-        /^먼저 담당자를 고르세요$/,
+        /^먼저 담당자를 선택해 주세요\.$/,
       );
       expect(dateInput()).toBeDisabled();
       expect(kindSelect()).toBeDisabled();

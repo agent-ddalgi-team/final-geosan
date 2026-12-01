@@ -18,6 +18,7 @@ from geosan.evidence.openai_search import _HttpError, _Usage
 from geosan.evidence.public_items import approved_items
 from geosan.evidence.reader import interrupt_at, remaining
 from geosan.evidence.transfer import configuration_error, finish_search, reserve_extraction
+from geosan.evidence.writing_style import SALES_WRITING_STYLE
 from geosan.rules.codes import Certainty, EvidenceSubject, ItemCode, SourceGrade
 
 logger = logging.getLogger(__name__)
@@ -295,6 +296,8 @@ def extract_evidence(
                 "산업군을 제안하지 않는다. 질문 대상은 OPPORTUNITY다. "
                 + _proposal_instructions(item_catalog, process_codes)
                 + _fit_instructions(review_fit)
+                + "\n\n"
+                + SALES_WRITING_STYLE
             ),
             "input": source,
             "text": {

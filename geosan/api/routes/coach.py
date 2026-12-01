@@ -156,7 +156,7 @@ def coach(
     if sales_record_calls_today(record_kind=SALES_COACH_KIND) >= settings.coach_daily_limit:
         raise AppError(
             "오늘 영업 코치 한도를 넘었습니다.",
-            "오늘은 [고치기]로 직접 골라 저장해 주세요.",
+            "[수정]에서 직접 선택한 뒤 저장해 주세요.",
             status=503,
             kind="COACH_LIMIT",
         )

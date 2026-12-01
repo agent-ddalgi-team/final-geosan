@@ -143,14 +143,14 @@ describe('메모 읽기 › 알아낸 것 줄 그리기 (#997)', () => {
   it('Given 알아낸 것 1개뿐 When 읽으면 Then 글 + 근거 구절 + [고쳐 쓰기][올리기][안 올림]이 보이고, "undefined"나 [반영] 단추는 어디에도 없다', async () => {
     await openWith([EXPAND]);
     const group = screen.getByTestId('memo-read-facts');
-    expect(within(group).getByTestId('memo-read-facts-title')).toHaveTextContent(/^알아낸 것$/);
+    expect(within(group).getByTestId('memo-read-facts-title')).toHaveTextContent(/^추출 정보$/);
     const rows = within(group).getAllByTestId('memo-read-fact');
     expect(rows).toHaveLength(1);
     expect(within(rows[0]).getByTestId('memo-read-fact-text')).toHaveTextContent(
       "12월에 2호기 증설 예정 (메모: '12월에 2호기 들어온다고 함')",
     );
     expect(
-      within(rows[0]).getByRole('button', { name: '12월에 2호기 증설 예정 올리기' }),
+      within(rows[0]).getByRole('button', { name: '12월에 2호기 증설 예정 반영' }),
     ).toBeEnabled();
     expect(
       within(rows[0]).getByRole('button', { name: '12월에 2호기 증설 예정 안 올림' }),

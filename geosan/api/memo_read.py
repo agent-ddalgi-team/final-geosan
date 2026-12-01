@@ -109,7 +109,7 @@ def _target_text(session: Session, opp_id: str, record_kind: str, record_id: str
     model = Note if record_kind == "NOTE" else Outcome
     row = session.get(model, record_id)
     if row is None or row.opp_id != opp_id:
-        raise NotFoundError("읽을 메모를 찾을 수 없습니다.", "화면을 새로 고쳐 주세요.")
+        raise NotFoundError("분석할 메모를 찾을 수 없습니다.", "화면을 새로고침해 주세요.")
     if row.cancelled_at is not None:
         raise InputError("잘못 입력으로 표시한 기록은 읽지 않습니다.")
     if record_kind == "NOTE":
