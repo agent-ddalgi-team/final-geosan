@@ -213,11 +213,11 @@ describe('관심 기업 줄의 "의견 전 n" 꼬리표 (#987)', () => {
   }
   const loaded = () => screen.findByTestId('nav-dashboard-link-badge');
 
-  it('Given 의견 전인 관심 기업 3곳 When 펼친 메뉴 Then 관심 기업 줄에 주황 꼬리표 "의견 전 3"이 보이고, 링크 이름이 뜻까지 읽힌다', async () => {
+  it('Given 의견 전인 관심 기업 3곳 When 펼친 메뉴 Then 관심 기업 줄에 주황 꼬리표 "미입력 3"이 보이고, 링크 이름이 뜻까지 읽힌다', async () => {
     noOpinionIs(3);
     renderMenu();
     const tag = await screen.findByTestId(TAG);
-    expect(tag).toHaveTextContent(/^검토 의견 미입력 3$/);
+    expect(tag).toHaveTextContent(/^미입력 3$/);
     expect(tag).toHaveAttribute('title', '검토 의견 미입력 기업 3곳');
     // 꼬리표 글자는 낭독에서 빼고, 뜻은 링크 이름으로 읽힌다.
     expect(tag).toHaveAttribute('aria-hidden', 'true');
@@ -237,12 +237,12 @@ describe('관심 기업 줄의 "의견 전 n" 꼬리표 (#987)', () => {
     expect(screen.queryByTestId('nav-bookmarks-link-badge')).toBeNull();
   });
 
-  it('Given 새 소식 2곳과 의견 전 3곳이 같이 있음 When 펼친 메뉴 Then "의견 전 3" 옆에 새 소식 숫자가 그대로 있고 링크 이름은 둘 다 읽힌다', async () => {
+  it('Given 새 소식 2곳과 의견 전 3곳이 같이 있음 When 펼친 메뉴 Then "미입력 3" 옆에 새 소식 숫자가 그대로 있고 링크 이름은 둘 다 읽힌다', async () => {
     noOpinionIs(3, 2);
     renderMenu();
     const tag = await screen.findByTestId(TAG);
     const badge = screen.getByTestId('nav-bookmarks-link-badge');
-    expect(tag).toHaveTextContent(/^검토 의견 미입력 3$/);
+    expect(tag).toHaveTextContent(/^미입력 3$/);
     expect(badge).toHaveTextContent(/^2$/);
     expect(badge).toHaveAttribute('title', '새 소식 2곳');
     expect(tag.compareDocumentPosition(badge) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
@@ -308,14 +308,14 @@ describe('관심 기업 줄의 "의견 전 n" 꼬리표 (#987)', () => {
     expect(screen.queryByTestId('nav-bookmarks-link-badge')).toBeNull();
   });
 
-  it('Given 의견 전 120곳 When 펼친 메뉴 Then 글은 "의견 전 99+"로 줄이고 뜻에는 실제 곳 수를 적는다', async () => {
+  it('Given 의견 전 120곳 When 펼친 메뉴 Then 글은 "미입력 99+"로 줄이고 뜻에는 실제 곳 수를 적는다', async () => {
     noOpinionIs(120);
     renderMenu();
     const tag = await screen.findByTestId(TAG);
-    expect(tag).toHaveTextContent(/^검토 의견 미입력 99\+$/);
+    expect(tag).toHaveTextContent(/^미입력 99\+$/);
     expect(tag).toHaveAttribute('title', '검토 의견 미입력 기업 120곳');
-    expect(frame.menuNoOpinion(99)).toBe('검토 의견 미입력 99');
-    expect(frame.menuNoOpinion(100)).toBe('검토 의견 미입력 99+');
+    expect(frame.menuNoOpinion(99)).toBe('미입력 99');
+    expect(frame.menuNoOpinion(100)).toBe('미입력 99+');
   });
 
   it('Given 숫자를 못 읽음 When 메뉴 Then "의견 전" 꼬리표도 없다', async () => {
