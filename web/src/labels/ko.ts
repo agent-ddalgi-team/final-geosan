@@ -3327,6 +3327,9 @@ export const assistantTexts = {
   dailyMark: 'AI가 쓴 글 · 확인 필요',
   dailyLoading: 'AI가 영업 요약을 작성하는 중입니다…',
   dailyFailed: '영업 요약을 받지 못했습니다.',
+  // #1044 오늘 정리의 "먼저 할 일" 덧줄 머리.
+  dailyReasonLabel: '이유',
+  dailyOpenerLabel: '첫마디',
   /** 신규 거래처 찾기(#774)에서는 아직 연락 안 한 후보 표도 함께 보낸다. */
   askPlaceholderList: '예: 아산 아연도금 적합도 상·중 가운데 가까운 곳은?',
   /** 긴 답은 앞 몇 줄만 보이고 [더 보기]로 편다(#774). */

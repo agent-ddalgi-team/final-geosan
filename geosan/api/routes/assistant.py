@@ -32,7 +32,6 @@ from geosan.config.app_settings import AssistantSettings
 from geosan.config.errors import AppError, InputError, RunFailedError
 from geosan.config.sales_questions import KST
 from geosan.config.validators import find_contact
-from geosan.dashboard.queries import SCHEDULE_WINDOW_DAYS
 from geosan.evidence.assistant_llm import (
     AskReading,
     ask_sales_assistant,
@@ -80,12 +79,37 @@ CALL_PREP_INSTRUCTIONS = (
     "그 아래에 물어볼 것 2~3개를 '- '로 시작하는 줄로 적는다. 비슷한 회사의 결과는 참고로만 쓴다."
 )
 # #743 오늘 정리. 같이 들를 곳의 거리는 프로그램이 잰 값이다(AI는 문장만 쓴다).
+# #1044: 일정 목록은 화면에 이미 있으므로 다시 나열하지 않고 "먼저 할 일·이유·첫마디"를 쓴다.
+# 줄 머리('# ', '1. ', '   이유:', '   첫마디:', '- ')는 화면이 읽어 묶음·번호로 그리는 약속이다
+# (web AssistantDaily). 모양이 어긋나면 화면은 글을 그대로 보인다.
+DAILY_FOCUS_LIMIT = 3
+DAILY_SIDE_LIMIT = 2
 DAILY_INSTRUCTIONS = (
-    _COMMON_INSTRUCTIONS
-    + "담당자가 아침에 읽을 '오늘 정리'를 '- '로 시작하는 짧은 줄 몇 개로 쓴다. "
-    f"오늘 일정, 놓친 일정, 이번 주 일정과 같이 들를 곳, 지난 {SCHEDULE_WINDOW_DAYS}일 단계 이동, "
-    "막힌 회사 순서로 쓴다. 조회 결과가 '없음'인 항목은 쓰지 않는다. "
-    "같이 들를 곳은 조회 결과에 적힌 거리 그대로 적는다."
+    _COMMON_INSTRUCTIONS + "담당자가 아침에 읽을 '오늘 정리'를 아래 모양 그대로 쓴다. "
+    "머리말·끝맺음·다른 줄은 쓰지 않는다.\n"
+    "# 먼저 할 일\n"
+    "1. 회사 이름 — 오늘 할 일(짧은 이름꼴, 예: 견적 회신 확인 전화)\n"
+    "   이유: 근거를 ' · '로 이은 짧은 사실"
+    "(예: 견적서 보낸 지 25일 · 회신 대기 · 외주처 바꿀 생각 있음)\n"
+    "   첫마디: 담당자가 상대 회사에 건넬 부드러운 존댓말 질문 한 문장"
+    "(예: 지난번 보내 드린 견적서 검토해 보셨을까요?)\n"
+    "# 같이 들를 곳\n"
+    "- 날짜 중심 회사 + 근처 회사 거리\n"
+    "# 오래 멈춘 곳\n"
+    "- 회사 이름 — 마지막 접촉 ○일 전 · 다시 연락할지 짧게(예: 재연락 권함)\n"
+    f"'먼저 할 일'은 최대 {DAILY_FOCUS_LIMIT}곳이다. "
+    "오늘 일정·놓친 일정·회신을 기다리는 회사 가운데 이유가 가장 뚜렷한 순서로 고르고, "
+    "이유는 조회 5에 적힌 고른 답·날짜에서만 찾는다. "
+    "근거가 없으면 이유 줄에 '기록에 없음'이라고 쓰고 첫마디 줄은 뺀다. "
+    "'확인합니다'·'검토해 주세요' 같은 맺음말을 붙이지 않는다. "
+    "이유에는 날짜보다 '○일 전'·'○일째'를 쓴다. "
+    "놓친 일정이 3곳 이상이면 한 줄로 묶어도 된다"
+    "(예: '1. 놓친 일정 4곳 — 회사·회사 외 2곳 날짜 다시 잡기'). "
+    f"'같이 들를 곳'과 '오래 멈춘 곳'은 각각 최대 {DAILY_SIDE_LIMIT}줄이고 "
+    "조회 2·조회 4에 있는 것만 쓴다. 같이 들를 곳의 거리는 조회 결과에 적힌 그대로 적는다. "
+    "쓸 것이 없는 묶음은 제목까지 뺀다. 날짜는 '12/3(목)'처럼 월/일(요일)로 쓴다. "
+    "일정을 모두 나열하지 않는다(화면 목록에 이미 있다). "
+    "'조회 5' 같은 번호는 글에 쓰지 않는다."
 )
 
 

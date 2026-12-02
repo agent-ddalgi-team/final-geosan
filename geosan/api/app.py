@@ -71,6 +71,16 @@ def error_response(error: AppError, ref: str | None = None) -> JSONResponse:
     return JSONResponse(error.to_error_body(), status_code=error.status)
 
 
+# 읽기(GET) 요청의 중단 한도(상호작용 명세: 목록·상세·대시보드 10초). AI 답을 기다리는 읽기는
+# 따로 둔다(#1044): 오늘 정리는 AI 호출 한도 60초(C9) + 조회 시간이라 65초. 화면은 70초 기다린다.
+GET_TIMEOUT_SECONDS = 10.0
+LONG_GET_TIMEOUT_SECONDS = {"/api/v1/assistant/daily": 65.0}
+
+
+def get_timeout_seconds(path: str) -> float:
+    return LONG_GET_TIMEOUT_SECONDS.get(path, GET_TIMEOUT_SECONDS)
+
+
 class RequestBoundary:
     """본문 크기는 실제 수신 바이트로 제한한다. 요청 본문·원래 URL은 로그에 남기지 않는다."""
 
@@ -126,7 +136,7 @@ class RequestBoundary:
                 return await receive()
 
             if scope["method"] == "GET":
-                async with asyncio.timeout(10):
+                async with asyncio.timeout(get_timeout_seconds(scope["path"])):
                     await self.app(scope, replay, logged_send)
             else:
                 await self.app(scope, replay, logged_send)
