@@ -515,3 +515,20 @@ def test_ask_instructions_tell_not_to_append_unrelated_companies(assistant_env):
     # sources 계산은 바꾸지 않았다: 답 글에 이름이 나온 회사는 지금처럼 근거로 달린다.
     assert response.json()["data"]["sources"] == [{"oppId": opp_ids[1], "name": b_name}]
     assert a_name not in fake.answer
+
+
+def test_question_call_keeps_the_60_second_limit(assistant_env, monkeypatch):
+    """#1051: 영업 분석만 120초로 늘렸다. 질문에 답하기는 60초 그대로다."""
+    import time
+
+    client, opp_ids, ai = assistant_env
+    seed(client, opp_ids)
+    left = []
+
+    def spy(payload, key, deadline):
+        left.append(deadline - time.monotonic())
+        return ai(payload, key, deadline)
+
+    monkeypatch.setattr(assistant_llm, "_post", spy)
+    assert ask(client).status_code == 200
+    assert len(left) == 1 and 50 < left[0] <= 60

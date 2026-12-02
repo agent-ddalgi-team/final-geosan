@@ -658,7 +658,7 @@ def _focus_lines(
     moves: Sequence[tuple[date, str, str, str]],
     held: Sequence[_Company],
     skip_questions: frozenset[str] = frozenset(),
-) -> list[str]:
+) -> tuple[list[str], list[str]]:
     """조회 5(#1044): 먼저 볼 회사마다 단계·관심·다음 일정·마지막 접촉과 최근 고른 답.
 
     고른 값만 싣는다(C4 영업 비서 규칙): 자유 글(메모·일정 할 일 글·사유)은 _Company에 없다.
@@ -676,6 +676,9 @@ def _focus_lines(
         [i for i in schedule_ids if due(i) == today]
         + [i for i in schedule_ids if due(i) and due(i) < today]
         + [opp_id for _, opp_id, _, _ in moves]
+        # #1050: 진행 중인데 다음 일정이 없는 회사(마지막 접촉이 오래된 순). 기록이 적은 서버에서
+        # 일정·보류가 0건이어도 "다음 연락 일정 잡기"를 할 일로 챙긴다.
+        + [company.opp_id for company in _unscheduled(selection.companies)]
         + [i for i in schedule_ids if due(i) and today < due(i) <= week_end]
         + [company.opp_id for company in held]
     )
@@ -701,7 +704,9 @@ def _focus_lines(
                     STAGE_LABELS.get(company.status, company.status),
                     _step_label(company, selection.steps),
                     "관심" if company.bookmarked else "관심 아님",
-                    f"{_day_label(schedule)}({_ago(today, schedule)})" if schedule else _NONE,
+                    f"{_day_label(schedule)}({_ago(today, schedule)})"
+                    if schedule
+                    else "다음 일정 없음",
                     last,
                 ]
             )
@@ -717,7 +722,20 @@ def _focus_lines(
             lines.append(f"  - {_day_label(day)}({_ago(today, day)}) {question} → {answer}")
     if not picked:
         lines.append(_NONE)
-    return lines
+    return lines, picked
+
+
+_IN_PROGRESS = ("IN_PROGRESS", "SAMPLE_OR_REGISTRATION_APPROVED")
+
+
+def _unscheduled(companies: Sequence[_Company]) -> list[_Company]:
+    """진행 중(접촉·견적·샘플)인데 다음 일정이 없는 회사. 마지막 접촉이 오래된 순."""
+    waiting = [
+        company
+        for company in companies
+        if company.status in _IN_PROGRESS and company.contacts and company.next_schedule is None
+    ]
+    return sorted(waiting, key=lambda company: (max(company.contacts)[0], company.name))
 
 
 def build_daily_context(
@@ -777,7 +795,10 @@ def build_daily_context(
     about_contact = frozenset(
         question.text for question in sales_questions(session).questions if question.about_contact
     )
-    lines += ["", *_focus_lines(today, selection, schedule_ids, moves, held, about_contact)]
+    focus, focus_ids = _focus_lines(today, selection, schedule_ids, moves, held, about_contact)
+    lines += ["", *focus]
+    # #1050: 조회 5에만 나온 회사(다음 일정 없는 진행 중)도 근거 링크·전송 기록에 넣는다.
+    mentioned += focus_ids
 
     refs = tuple(CompanyRef(opp_id, by_id[opp_id].name) for opp_id in dict.fromkeys(mentioned))
     return AssistantContext(
