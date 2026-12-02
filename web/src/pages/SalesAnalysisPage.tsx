@@ -26,6 +26,7 @@ import type { Meta } from '../api/types';
 import AnalysisCharts, {
   LostReasonChart,
   ProcessIndustryGrid,
+  gridIndustries,
 } from '../components/analysis/AnalysisCharts';
 import AnalysisFeedbackCard, {
   ANALYSIS_FEEDBACK_ID,
@@ -42,7 +43,6 @@ import ProcessAnalysisTable from '../components/analysis/ProcessAnalysisTable';
 import PeriodPicker from '../components/analysis/PeriodPicker';
 import StepAnalysisTable from '../components/analysis/StepAnalysisTable';
 import { proposalHitText } from '../components/analysis/analysisText';
-import { observeSalesMatrixLayout } from '../components/analysis/salesMatrixLayout';
 import FiveStates from '../components/common/FiveStates';
 import { useFrame } from '../components/frame/FrameContext';
 import {
@@ -88,10 +88,6 @@ const DAY = /^\d{4}-\d{2}-\d{2}$/;
 
 export default function SalesAnalysisPage() {
   const [claimsSlot, setClaimsSlot] = useState<HTMLDivElement | null>(null);
-  const [comparisonLayout, setComparisonLayout] = useState<HTMLDivElement | null>(null);
-  useEffect(() => {
-    if (comparisonLayout) return observeSalesMatrixLayout(comparisonLayout);
-  }, [comparisonLayout]);
   const { setBannerMeta } = useFrame();
   const [reload, setReload] = useState(0);
   const [result, setResult] = useState<Result | null>(null);
@@ -226,7 +222,6 @@ export default function SalesAnalysisPage() {
             <DealNumbersCard period={period} reloadKey={reload} />
             <div className="sales-analysis-width">
               <div
-                ref={setComparisonLayout}
                 className="sales-analysis-comparison"
                 style={{ gap: spacing.cardGap }}
                 data-testid="analysis-comparison-layout"
@@ -245,7 +240,7 @@ export default function SalesAnalysisPage() {
                       <h3 id="analysis-contact-trend-title" style={titleStyle}>
                         {analysisCharts.activityTrendTitle}
                       </h3>
-                      <MonthlyTrendChart rows={data.monthly} height={138} showOutcomes />
+                      <MonthlyTrendChart rows={data.monthly} height={190} showOutcomes />
                     </section>
                   ) : null}
                   <div className="sales-analysis-outcomes" data-testid="analysis-outcome-charts">
@@ -257,16 +252,29 @@ export default function SalesAnalysisPage() {
                     </div>
                   </div>
                 </section>
-                <div className="sales-analysis-industry">
-                  <ProcessIndustryGrid
-                    rows={data.byProcess}
-                    minSample={data.basis.minSampleForRatio}
-                  />
-                </div>
+                {/* #1057: 성과 표는 접어 두고 제목 줄(공정 · 산업 수)만 보인다. 누르면 그 자리에서 펼친다. */}
+                <details className="sales-analysis-industry" data-testid="analysis-industry-fold">
+                  <summary data-testid="analysis-industry-toggle" style={toggleStyle}>
+                    {analysisCharts.gridFold(
+                      data.byProcess.length,
+                      gridIndustries(data.byProcess).length,
+                    )}
+                  </summary>
+                  <div style={{ marginTop: 12 }}>
+                    <ProcessIndustryGrid
+                      rows={data.byProcess}
+                      minSample={data.basis.minSampleForRatio}
+                    />
+                  </div>
+                </details>
                 <div className="sales-analysis-reaction" data-testid="analysis-reaction-row">
                   <ReactionAnalysis period={period} reloadKey={reload} claimsTarget={claimsSlot} />
                 </div>
-                <div className="sales-analysis-feedback" data-testid="analysis-feedback-column">
+                {/* #1057: 카드가 위(제목 · 할 일) · 아래(거절 · 성과 요인) 두 칸을 차지하게 감싼 줄은 자리를 차지하지 않는다. */}
+                <div
+                  className="sales-analysis-feedback-slot"
+                  data-testid="analysis-feedback-column"
+                >
                   <AnalysisFeedbackCard period={period} reloadKey={reload} />
                 </div>
               </div>

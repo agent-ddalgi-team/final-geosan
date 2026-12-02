@@ -152,3 +152,41 @@ it('보기 전용이면 단추가 잠긴다', async () => {
   await waitFor(() => expect(getSalesFeedback).toHaveBeenCalled());
   expect(screen.getByTestId('feedback-request')).toBeDisabled();
 });
+
+it('Given 받은 분석 Then 위 카드에는 제목 · 요청 단추 · 후속 영업 제안, 아래 카드에는 거절 · 성과 요인이 모두 펼쳐져 있다 (#1057)', async () => {
+  vi.mocked(getSalesFeedback).mockResolvedValueOnce(stateOf({ feedback: FEEDBACK, current: true }));
+  renderCard();
+  const reading = await screen.findByTestId('analysis-feedback-reading');
+  const head = screen.getByTestId('analysis-feedback');
+  expect(head).toHaveAttribute('data-feedback-state', 'ready');
+  expect(within(head).getByTestId('feedback-request')).toBeInTheDocument();
+  expect(within(head).getByTestId('feedback-next')).toHaveTextContent('방문을 앞당긴다.');
+  expect(within(head).queryByTestId('feedback-failure')).toBeNull();
+  // 아래 카드: 묶음 이름과 글이 접히지 않고 그대로 보인다.
+  const columns = within(reading).getByTestId('feedback-columns');
+  for (const text of [
+    '거절 및 진행 정체 요인',
+    '발생 단계',
+    '견적 단계에서 3곳이 빠졌다.',
+    '주요 원인',
+    '가격이 가장 많았다.',
+    '후속 조치',
+    '견적 전에 물량을 확인한다.',
+    '영업 성과 요인',
+    '핵심 요인',
+    '방문이 빨랐다.',
+  ]) {
+    expect(within(columns).getByText(text)).toBeVisible();
+  }
+  expect(within(reading).getByTestId('feedback-support-toggle')).not.toHaveAttribute('open');
+  // 위 카드가 아래 카드보다 앞에 있다.
+  expect(head.compareDocumentPosition(reading) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+});
+
+it('Given 저장된 분석이 없을 때 Then 요청 단추가 있는 위 카드만 있고 아래 카드는 없다 (#1057)', async () => {
+  vi.mocked(getSalesFeedback).mockResolvedValueOnce(stateOf({ feedback: null }));
+  renderCard();
+  expect(await screen.findByText('저장된 AI 분석 결과가 없습니다.')).toBeInTheDocument();
+  expect(screen.getByTestId('analysis-feedback')).toHaveAttribute('data-feedback-state', 'empty');
+  expect(screen.queryByTestId('analysis-feedback-reading')).toBeNull();
+});

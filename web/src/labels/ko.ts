@@ -2763,6 +2763,9 @@ export const analysisCharts = {
   funnelNote:
     '회사마다 기록으로 이른 가장 먼 단계로 셉니다. 거절·보류로 끝난 회사는 그때 머문 단계에서 멈춘 것으로 봅니다.',
   gridTitle: '공정·산업별 영업 성과',
+  /** #1057 접어 둔 성과 표의 제목 줄. */
+  gridFold: (processes: number, industries: number) =>
+    `공정·산업별 영업 성과 보기 · 공정 ${processes}개 · 산업 ${industries}개`,
   /** 칸 글 두 줄: "3곳" / "성사 1" */
   gridContacted: (contacted: number) => `${contacted}곳`,
   gridWon: (won: number) => `성사 ${won}`,
@@ -3894,6 +3897,8 @@ export const analysisFeedbackTexts = {
   generated: (day: string, cost: string | null) =>
     cost ? `분석일 ${day} · 분석 비용 ${cost}` : `분석일 ${day}`,
   failed: 'AI 분석 요청에 실패했습니다. 잠시 후 다시 시도해 주세요.',
+  /** #1057 아래 카드(거절 · 성과 요인)의 읽기 프로그램용 이름. */
+  readingLabel: 'AI 분석 피드백 — 거절 및 성과 요인',
 } as const;
 
 /** #918 영업 분석 탭과 "지난 분석"(받을 때마다 저장된 AI 분석을 다시 보기, AI 호출 없음). */

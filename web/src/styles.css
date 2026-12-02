@@ -1581,7 +1581,8 @@ button.report-score-head {
   }
 }
 
-/* 결과가 있으면 예상 매출 바로 아래에서 분석표와 피드백을 나란히 배치한다. */
+/* #1057 영업 분석 배치: 위에서 아래로 AI 할 일 → 그림 세 장 → AI 읽을거리(두 칸) → 성과 표 → 고객 반응.
+   AI 글이 길어도 그림 옆이 비지 않게 나란히 두지 않는다. */
 .sales-analysis-width {
   container: sales-analysis-width / inline-size;
   min-width: 0;
@@ -1589,23 +1590,14 @@ button.report-score-head {
 
 .sales-analysis-comparison {
   display: grid;
-  grid-template-areas: 'feedback' 'data' 'industry' 'reaction';
+  grid-template-areas: 'feedback' 'data' 'reading' 'industry' 'reaction';
   grid-template-columns: minmax(0, 1fr);
   align-items: start;
 }
 
-.sales-analysis-comparison:has([data-feedback-state='ready']) {
-  grid-template-areas: 'data' 'feedback' 'industry' 'reaction';
-}
-
-.sales-analysis-data {
-  grid-area: data;
-  container: sales-analysis-data / inline-size;
-}
-
-.sales-analysis-reaction {
-  grid-area: reaction;
-  min-width: 0;
+/* 피드백 카드는 위(제목 · 할 일) · 아래(거절 · 성과 요인) 두 자리를 차지한다. 감싼 줄은 자리를 갖지 않는다. */
+.sales-analysis-feedback-slot {
+  display: contents;
 }
 
 .sales-analysis-feedback {
@@ -1613,8 +1605,18 @@ button.report-score-head {
   min-width: 0;
 }
 
-.sales-analysis-feedback[hidden] {
-  display: none;
+.sales-analysis-reading {
+  grid-area: reading;
+  min-width: 0;
+}
+
+.sales-analysis-data {
+  grid-area: data;
+}
+
+.sales-analysis-reaction {
+  grid-area: reaction;
+  min-width: 0;
 }
 
 .sales-analysis-data,
@@ -1640,39 +1642,49 @@ button.report-score-head {
   min-width: 0;
 }
 
-.sales-analysis-industry[data-measure] {
-  --sales-matrix-min-width: 0px;
-  --sales-matrix-bubble-max: 12px;
-  --sales-matrix-cell-gap: 4px;
-}
-
 .sales-analysis-outcomes > div {
   display: grid;
   min-width: 0;
 }
 
-@container sales-analysis-width (min-width: 780px) {
-  .sales-analysis-comparison:has([data-feedback-state='ready']) {
-    grid-template-columns: minmax(0, 55fr) minmax(0, 45fr);
-    grid-template-areas: 'data feedback' 'industry industry' 'reaction reaction';
-    grid-template-rows: min-content auto;
-  }
-
-  .sales-analysis-comparison[data-matrix-placement='side']:has([data-feedback-state='ready']) {
-    grid-template-areas: 'data feedback' 'industry feedback' 'reaction reaction';
-    grid-template-rows: var(--sales-analysis-data-height) auto auto;
-  }
-
-  .sales-analysis-comparison[data-matrix-placement='side'] .sales-analysis-industry {
-    --sales-matrix-min-width: 0px;
-    --sales-matrix-bubble-max: 12px;
-    --sales-matrix-cell-gap: 4px;
-  }
-}
-
-@container sales-analysis-data (min-width: 690px) {
-  .sales-analysis-comparison:not(:has([data-feedback-state='ready'])) .sales-analysis-outcomes {
+/* 조금 넓으면 단계 · 거절 사유 그림을 나란히, 더 넓으면 추세까지 세 장을 한 줄로. */
+@container sales-analysis-width (min-width: 690px) {
+  .sales-analysis-outcomes {
     grid-template-columns: repeat(2, minmax(0, 1fr));
     grid-template-areas: 'stage lost';
   }
+}
+
+/* 추세 그림은 열두 달 눈금이 가로 스크롤 없이 들어가게 조금 더 넓게 준다. */
+@container sales-analysis-width (min-width: 1060px) {
+  .sales-analysis-data:has(> section) {
+    grid-template-columns: minmax(0, 1.4fr) minmax(0, 2fr);
+  }
+}
+
+/* 후속 영업 제안 · 일정 제안: 폭이 되는 만큼 가로로 나란히(최대 3장). */
+.analysis-feedback-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr));
+  gap: 12px;
+}
+
+/* 거절 · 성과 요인: 넓으면 두 칸으로 흘려 글 길이가 달라도 두 칸 높이가 맞는다. 묶음은 칸 사이에서 자르지 않는다. */
+.analysis-feedback-columns {
+  columns: 420px 2;
+  column-gap: 40px;
+  column-rule: 1px solid #ebebf3;
+}
+
+.analysis-feedback-part + .analysis-feedback-part {
+  margin-top: 16px;
+}
+
+.analysis-feedback-group {
+  break-inside: avoid;
+  margin-bottom: 12px;
+}
+
+.analysis-feedback-group:last-child {
+  margin-bottom: 0;
 }

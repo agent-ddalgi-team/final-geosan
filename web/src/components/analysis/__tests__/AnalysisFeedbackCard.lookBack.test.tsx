@@ -1,6 +1,6 @@
 // #887(PM 결정 2026-11-22) AI 분석 피드백: 지난 제안 돌아보기 묶음과 다음 할 일 [넣기].
 // [넣기]는 영업 코치와 같은 줄을 쓰고, 영업 분석에서 눌렀다는 표시(source ANALYSIS)를 함께 보낸다. 값은 가상이다.
-import { render, screen } from '@testing-library/react';
+import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router-dom';
 import AnalysisFeedbackCard from '../AnalysisFeedbackCard';
@@ -115,8 +115,15 @@ describe('AI 분석 피드백 · 지난 제안 돌아보기 (#887)', () => {
         },
       ],
     });
-    const section = await screen.findByTestId('feedback-suggestions');
-    expect(section).toHaveTextContent('가상정밀');
+    // #1057: 제안 글("가상정밀에 이번 주 방문한다.")에 회사 이름이 있으면 일정 제안은 그 카드 안에 붙는다.
+    const cards = within(await screen.findByTestId('feedback-next')).getAllByRole('listitem');
+    const schedule = within(cards[0]).getByTestId('feedback-next-schedule');
+    expect(cards[0]).toHaveTextContent('가상정밀에 이번 주 방문한다.');
+    expect(schedule).toHaveTextContent('가상정밀');
+    expect(screen.queryByTestId('feedback-suggestions')).toBeNull();
+    expect(screen.getByTestId('feedback-actions')).toHaveTextContent(
+      '[일정 등록]을 누르면 해당 기업의 다음 일정으로 저장됩니다.',
+    );
     await userEvent.click(screen.getByTestId('assistant-suggestion-put'));
     expect(postSchedule).toHaveBeenCalledWith(
       'opp-1',
@@ -124,5 +131,30 @@ describe('AI 분석 피드백 · 지난 제안 돌아보기 (#887)', () => {
       'park-lee',
     );
     expect(await screen.findByTestId('assistant-suggestion-done')).toBeInTheDocument();
+  });
+  it('Given 제안 글에 이름이 없는 회사의 일정 제안 Then 카드에 붙이지 않고 "후속 일정 제안" 줄에 따로 보인다 (#1057)', async () => {
+    const suggestion = {
+      actionId: 'VISIT',
+      actionLabel: '방문',
+      date: '2026-11-25',
+      currentScheduleAt: null,
+      currentScheduleNote: null,
+      outcomeVersion: 1,
+    };
+    renderWith({
+      ...BASE,
+      suggestions: [
+        { ...suggestion, oppId: 'opp-1', name: '가상정밀' },
+        { ...suggestion, oppId: 'opp-2', name: '다른금속(가상)' },
+        // 같은 회사가 한 번 더 와도 한 카드에 두 번 붙이지 않는다.
+        { ...suggestion, oppId: 'opp-3', name: '가상정밀' },
+      ],
+    });
+    const card = within(await screen.findByTestId('feedback-next')).getAllByRole('listitem')[0];
+    expect(within(card).getAllByTestId('assistant-suggestion')).toHaveLength(1);
+    const rest = screen.getByTestId('feedback-suggestions');
+    expect(rest).toHaveTextContent('후속 일정 제안');
+    expect(within(rest).getAllByTestId('assistant-suggestion')).toHaveLength(2);
+    expect(rest).toHaveTextContent('다른금속(가상)');
   });
 });
