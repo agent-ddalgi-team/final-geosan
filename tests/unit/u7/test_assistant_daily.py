@@ -377,3 +377,95 @@ def test_daily_brief_leaves_out_moves_from_cancelled_records(daily_env):
     sent = fake.payloads[0]["input"]
     assert "| 가상 near | 미접촉 → 접촉" in sent
     assert "견적·샘플" not in sent and "→ 미접촉" not in sent
+
+
+# ---------------------------------------------------------------------------
+# #1044 오늘 정리: 먼저 볼 회사의 최근 기록(조회 5) · 줄 모양 지시문 · 읽기 중단 한도
+# ---------------------------------------------------------------------------
+
+
+def seed_with_answers(client, ids):
+    """anchor: 오늘 방문해 고른 답 둘을 남기고 내일 다시 방문 / hold: 보류."""
+    record(
+        client,
+        ids["anchor"],
+        {
+            "status": "IN_PROGRESS",
+            "method": "VISIT",
+            "result": "REACHED",
+            "attemptedAt": today().isoformat(),
+            "memo": CONTACT_MEMO,
+            "nextScheduleAt": (today() + timedelta(days=1)).isoformat(),
+            "nextScheduleNote": SCHEDULE_NOTE,
+            "answers": [
+                {"questionId": "INTEREST", "answerId": "HIGH"},
+                {"questionId": "PLATING_NOW", "answerId": "OUTSOURCED"},
+            ],
+        },
+    )
+    record(client, ids["hold"], {"status": "ON_HOLD"})
+
+
+def test_daily_brief_sends_focus_companies_with_picked_answers_and_days_ago(daily_env):
+    """Given 오늘 방문에서 관심 '높음'을 고른 회사 / When 오늘 정리 / Then 조회 5에 단계·다음 일정·
+    마지막 접촉(며칠 전)과 고른 답이 실리고, 메모·일정 글·주소·전화는 여전히 나가지 않는다."""
+    client, ids, fake = daily_env
+    seed_with_answers(client, ids)
+    assert daily(client).status_code == 200
+    sent = fake.payloads[0]["input"]
+    assert "[조회 5. 먼저 볼 회사의 최근 기록]" in sent
+    focus = sent.split("[조회 5.", 1)[1]
+    anchor_line = next(line for line in focus.splitlines() if line.startswith("■ 가상 anchor"))
+    assert "| 접촉 |" in anchor_line and "| 관심 |" in anchor_line
+    assert "(1일 뒤)" in anchor_line and "(오늘) 방문 연결됨 · 접촉 1회" in anchor_line
+    assert "(오늘) 관심 정도는? → " in focus
+    assert "(오늘) 지금 도금은 어떻게 하나요? → " in focus
+    assert "■ 가상 hold | 보류" in focus
+    # 단계가 움직인 anchor가 보류 회사보다 먼저 온다.
+    assert focus.index("■ 가상 anchor") < focus.index("■ 가상 hold")
+    for planted in FORBIDDEN:
+        assert planted not in fake.sent, planted
+
+
+def test_daily_focus_is_capped(daily_env, monkeypatch):
+    from geosan.api import assistant_context
+
+    client, ids, fake = daily_env
+    seed_with_answers(client, ids)
+    monkeypatch.setattr(assistant_context, "DAILY_FOCUS_MAX", 1)
+    assert daily(client).status_code == 200
+    focus = fake.payloads[0]["input"].split("[조회 5.", 1)[1]
+    assert sum(line.startswith("■ ") for line in focus.splitlines()) == 1
+
+
+def test_daily_instructions_ask_for_sections_reasons_and_short_dates(daily_env):
+    client, ids, fake = daily_env
+    seed_with_answers(client, ids)
+    assert daily(client).status_code == 200
+    instructions = fake.payloads[0]["instructions"]
+    for expected in ("# 먼저 할 일", "   이유:", "   첫마디:", "# 같이 들를 곳", "# 오래 멈춘 곳"):
+        assert expected in instructions, expected
+    assert "최대 3곳" in instructions and "12/3(목)" in instructions
+
+
+def test_daily_brief_waits_past_the_usual_read_limit(daily_env, monkeypatch):
+    """Given 읽기 한도보다 늦은 AI 답 / When 오늘 정리 / Then 끊지 않고 200(전엔 첫 요약 500)."""
+    import time
+
+    from geosan.api import app as app_module
+
+    client, ids, fake = daily_env
+    seed_with_answers(client, ids)
+    monkeypatch.setattr(app_module, "GET_TIMEOUT_SECONDS", 0.05)
+    monkeypatch.setattr(app_module, "LONG_GET_TIMEOUT_SECONDS", {DAILY_URL: 5.0})
+    slow = fake.__call__
+
+    def late(payload, key, deadline):
+        time.sleep(0.3)
+        return slow(payload, key, deadline)
+
+    monkeypatch.setattr(assistant_llm, "_post", late)
+    response = daily(client)
+    assert response.status_code == 200, response.text
+    # 다른 읽기는 그대로 짧은 한도다.
+    assert app_module.get_timeout_seconds("/api/v1/dashboard") == 0.05
