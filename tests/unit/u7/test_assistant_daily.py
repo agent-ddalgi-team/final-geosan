@@ -488,3 +488,34 @@ def test_held_company_line_carries_days_since_last_contact(daily_env):
     assert daily(client).status_code == 200
     held = fake.payloads[0]["input"].split("[조회 4.", 1)[1].split("[조회 5.", 1)[0]
     assert f"가상 hold | {three_days_ago.isoformat()}(" in held and "(3일 전)" in held
+
+
+def test_in_progress_company_without_next_schedule_is_a_focus_company(daily_env):
+    """#1050 Given 일정·보류·고른 답 없이 7일 전 방문만 남은 진행 중 회사(배포 서버 모습)
+    When 오늘 정리
+    Then 조회 5에 '다음 일정 없음'·'(7일 전)'과 함께 실리고 근거 링크 후보가 되며,
+    지시문은 그것도 이유로 쓰게 하고 '기록에 없음' 이유 줄을 쓰지 않게 한다."""
+    client, ids, fake = daily_env
+    week_ago = today() - timedelta(days=7)
+    record(
+        client,
+        ids["near"],
+        {
+            "status": "IN_PROGRESS",
+            "method": "VISIT",
+            "result": "REACHED",
+            "attemptedAt": week_ago.isoformat(),
+        },
+    )
+    fake.answer = (
+        "# 먼저 할 일\n1. 가상 near — 다음 연락 일정 잡기\n   이유: 7일 전 방문 · 다음 일정 없음"
+    )
+    response = daily(client)
+    assert response.status_code == 200, response.text
+    focus = fake.payloads[0]["input"].split("[조회 5.", 1)[1]
+    near_line = next(line for line in focus.splitlines() if line.startswith("■ 가상 near"))
+    assert "| 다음 일정 없음 |" in near_line and "(7일 전) 방문 연결됨" in near_line
+    assert [item["name"] for item in response.json()["data"]["sources"]] == ["가상 near"]
+    instructions = fake.payloads[0]["instructions"]
+    assert "'7일 전 방문 · 다음 일정 없음'도 이유다" in instructions
+    assert "이유 줄에 '기록에 없음'을 쓰지 않는다" in instructions
