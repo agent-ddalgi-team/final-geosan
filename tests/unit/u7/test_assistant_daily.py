@@ -469,3 +469,22 @@ def test_daily_brief_waits_past_the_usual_read_limit(daily_env, monkeypatch):
     assert response.status_code == 200, response.text
     # 다른 읽기는 그대로 짧은 한도다.
     assert app_module.get_timeout_seconds("/api/v1/dashboard") == 0.05
+
+
+def test_held_company_line_carries_days_since_last_contact(daily_env):
+    """Given 3일 전 통화 뒤 보류 / When 오늘 정리 / Then 조회 4 줄에 '(3일 전)'이 붙는다."""
+    client, ids, fake = daily_env
+    three_days_ago = today() - timedelta(days=3)
+    record(
+        client,
+        ids["hold"],
+        {
+            "status": "ON_HOLD",
+            "method": "CALL",
+            "result": "REACHED",
+            "attemptedAt": three_days_ago.isoformat(),
+        },
+    )
+    assert daily(client).status_code == 200
+    held = fake.payloads[0]["input"].split("[조회 4.", 1)[1].split("[조회 5.", 1)[0]
+    assert f"가상 hold | {three_days_ago.isoformat()}(" in held and "(3일 전)" in held

@@ -765,7 +765,9 @@ def build_daily_context(
     held = [company for company in selection.companies if company.status == _ON_HOLD]
     for company in held:
         last = max((day for day, _, _ in company.contacts), default=None)
-        lines.append(f"{company.name} | {last.isoformat() if last else _NONE}")
+        # #1044: 날짜 옆에 프로그램이 센 "○일 전"을 붙인다(AI가 날짜 셈을 하지 않게).
+        when = f"{_day_label(last)}({_ago(today, last)})" if last else _NONE
+        lines.append(f"{company.name} | {when}")
         mentioned.append(company.opp_id)
     if not held:
         lines.append(_NONE)
