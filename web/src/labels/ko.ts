@@ -3852,7 +3852,7 @@ export const analysisFeedbackTexts = {
   jumpHint: '피드백 카드로 이동합니다. 분석은 카드에서 요청할 수 있습니다.',
   refresh: '재분석 요청',
   stale: '분석 이후 기록 변경',
-  loading: 'AI 분석을 진행 중입니다…',
+  loading: 'AI 분석을 진행 중입니다… 기록이 많으면 2분까지 걸릴 수 있습니다.',
   switchOff: '영업 기록의 AI 전송 설정이 비활성화되어 있습니다.',
   needStaff: '분석을 요청하려면 담당자를 선택해 주세요.',
   empty: '저장된 AI 분석 결과가 없습니다.',

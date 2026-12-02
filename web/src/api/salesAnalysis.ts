@@ -394,6 +394,9 @@ export function getPastFeedback(
   );
 }
 
+/** [영업 분석 › AI 분석 요청]을 기다리는 시간. 서버의 AI 호출 한도 120초 + 여유(#1051). */
+export const SALES_FEEDBACK_TIMEOUT_MS = 130_000;
+
 export function requestSalesFeedback(
   period: AnalysisPeriod | null,
   refresh: boolean,
@@ -403,8 +406,8 @@ export function requestSalesFeedback(
     method: 'POST',
     body: { from: period?.from ?? null, to: period?.to ?? null, refresh },
     staffKey,
-    // AI가 답하는 동안 기다린다(서버 한도 60초).
-    timeoutMs: 70_000,
+    // AI가 답하는 동안 기다린다(서버 한도 120초, #1051 — 다른 AI 요청은 60초 그대로).
+    timeoutMs: SALES_FEEDBACK_TIMEOUT_MS,
   });
 }
 

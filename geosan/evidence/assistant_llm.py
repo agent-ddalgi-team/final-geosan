@@ -33,6 +33,9 @@ from geosan.evidence.transfer import SearchTicket, configuration_error, finish_s
 from geosan.evidence.writing_style import SALES_WRITING_STYLE
 
 TIMEOUT_SECONDS = 60  # C9 LLMAdapter 전체 호출 한도
+# #1051(PM 결정 2026-12-02): 영업 분석 피드백만 120초. 회사 수십 곳의 기록을 읽고 긴 답을 써서
+# 60초에 끊기면 결과가 하나도 나오지 않았다. 다른 호출(코치·질문·오늘 정리)은 60초 그대로다.
+ANALYSIS_TIMEOUT_SECONDS = 120
 
 
 def _failed(message: str) -> AppError:
@@ -280,25 +283,37 @@ def analyze_sales(
     맥락 글을 함께 보내므로 그 회사들(also_opp_ids)에도 보낸 표시 행을 단다. 모양 검증·저장은
     호출자(창구)가 한다.
     """
-    return _request_with_ticket(
-        opp_id,
-        texts,
-        {
-            "instructions": instructions,
-            "max_output_tokens": max_output_tokens,
-            "text": {
-                "format": {
-                    "type": "json_schema",
-                    "name": schema_name,
-                    "strict": True,
-                    "schema": schema,
-                }
+    try:
+        return _request_with_ticket(
+            opp_id,
+            texts,
+            {
+                "instructions": instructions,
+                "max_output_tokens": max_output_tokens,
+                "text": {
+                    "format": {
+                        "type": "json_schema",
+                        "name": schema_name,
+                        "strict": True,
+                        "schema": schema,
+                    }
+                },
             },
-        },
-        requested_by,
-        [opp for opp in also_opp_ids if opp != opp_id],
-        record_kind=SALES_ANALYSIS_KIND,
-    )
+            requested_by,
+            [opp for opp in also_opp_ids if opp != opp_id],
+            record_kind=SALES_ANALYSIS_KIND,
+            timeout_seconds=ANALYSIS_TIMEOUT_SECONDS,
+        )
+    except AppError as error:
+        if error.kind != "TIMEOUT":
+            raise
+        # 한도 문구가 "조사 시간이 60초…"(홈페이지 조사용)라 분석에 맞는 말로 바꿔 알린다(#1051).
+        raise AppError(
+            f"AI 분석이 {ANALYSIS_TIMEOUT_SECONDS}초 안에 끝나지 않았습니다.",
+            "잠시 뒤 다시 요청해 주세요.",
+            status=503,
+            kind="TIMEOUT",
+        ) from None
 
 
 def _request(
@@ -324,6 +339,7 @@ def _request_with_ticket(
     also_opp_ids: Sequence[str],
     *,
     record_kind: str = SALES_RECORD_KIND,
+    timeout_seconds: float = TIMEOUT_SECONDS,
 ) -> tuple[str, SearchTicket]:
     """_request와 같고, 전송 기록 표(모델·비용을 읽을 행)도 함께 돌려준다(#824)."""
     response, ticket = _send(
@@ -334,6 +350,7 @@ def _request_with_ticket(
         requested_by,
         also_opp_ids,
         record_kind=record_kind,
+        timeout_seconds=timeout_seconds,
     )
     return _answer_text(response), ticket
 
@@ -347,12 +364,14 @@ def _send(
     also_opp_ids: Sequence[str],
     *,
     record_kind: str,
+    timeout_seconds: float = TIMEOUT_SECONDS,
 ) -> tuple[dict, SearchTicket]:
     """문(스위치·texts 다시 검사·전송 기록·월 한도)을 거쳐 한 번 부르고 응답 전체를 돌려준다.
 
     input_value는 texts로 만든 글(또는 #916 찾아보는 코치의 대화 목록)이다. 재시도는 없다.
+    한도는 60초이고 영업 분석 피드백만 따로 준다(#1051).
     """
-    deadline = time.monotonic() + TIMEOUT_SECONDS
+    deadline = time.monotonic() + timeout_seconds
     key = os.environ.get("OPENAI_API_KEY", "").strip()
     ticket = reserve_sales_records(opp_id, texts, bool(key), None, requested_by, record_kind)
     mark_sales_record_companies(also_opp_ids, ticket, requested_by, None)
