@@ -30,6 +30,11 @@ MEMO_CHARS = 300
 CLOSED = ("WON", "LOST", "ON_HOLD")
 ALIAS_PREFIX = "회사 A"
 _ALIAS = re.compile(r"회사 A(\d+)")
+# #1051: AI가 여러 회사를 나열할 때 "회사 A2·A4, A6"처럼 뒤 번호에서 "회사"를 빼고 적는다.
+# 앞의 "회사 A2"에 가운뎃점·쉼표·빗금으로 이어진 번호만 본다.
+# "A6061"·"A2-70" 같은 소재·규격 글은 그대로 둔다.
+_ALIAS_RUN = re.compile(r"(회사 A\d+)((?:\s*[·,/]\s*A\d+(?![0-9A-Za-z-]))+)")
+_BARE_ALIAS = re.compile(r"A(\d+)")
 
 
 @dataclass(frozen=True)
@@ -41,8 +46,20 @@ class CompanyContext:
     names: dict[str, str]
 
     def restore(self, text: str) -> str:
-        """답 글의 "회사 A3"을 원래 회사 이름으로 바꾼다. 모르는 번호는 그대로 둔다."""
-        return _ALIAS.sub(lambda m: self.names.get(m.group(0), m.group(0)), text)
+        """답 글의 "회사 A3"을 원래 회사 이름으로 바꾼다. 모르는 번호는 그대로 둔다.
+
+        "회사 A2·A4"처럼 줄여 적은 뒤 번호도 기록에 실린 회사면 이름으로 바꾼다(#1051).
+        """
+
+        def spell_out(match: re.Match) -> str:
+            def full(bare: re.Match) -> str:
+                alias = f"{ALIAS_PREFIX}{bare.group(1)}"
+                return alias if alias in self.names else bare.group(0)
+
+            return match.group(1) + _BARE_ALIAS.sub(full, match.group(2))
+
+        spelled = _ALIAS_RUN.sub(spell_out, text)
+        return _ALIAS.sub(lambda m: self.names.get(m.group(0), m.group(0)), spelled)
 
 
 def _order(rows: Sequence) -> list:

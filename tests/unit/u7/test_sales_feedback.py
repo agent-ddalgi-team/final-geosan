@@ -11,6 +11,7 @@ import pytest
 from sqlalchemy import func, select
 
 from geosan.api import analysis_feedback as feedback
+from geosan.api.analysis_context import CompanyContext
 from geosan.api.operations import SALES_KINDS
 from geosan.evidence import assistant_llm
 from geosan.evidence.reader import remaining
@@ -498,7 +499,7 @@ def test_past_suggestions_are_not_shown(env):
 
 
 # ---------------------------------------------------------------------------
-# #1051: 분석만 120초까지 기다린다
+# #1051: 분석만 120초까지 기다린다 · 줄여 적은 회사 번호도 이름으로 되돌린다
 # ---------------------------------------------------------------------------
 
 
@@ -543,3 +544,35 @@ def test_other_failures_keep_their_own_message(env, monkeypatch):
     monkeypatch.setattr(assistant_llm, "_post", broken)
     response = client.post(URL, json={}, headers=STAFF)
     assert response.status_code == 503 and response.json()["error"]["kind"] == "LLM_FAILED"
+
+
+def test_restore_spells_out_shortened_numbers_in_a_list():
+    """AI가 "회사 A1·A2, A10"처럼 뒤 번호에서 "회사"를 빼고 적어도 이름으로 되돌린다."""
+    context = CompanyContext(
+        items=[],
+        opp_ids=[],
+        names={"회사 A1": "가상정밀", "회사 A2": "가상금속", "회사 A10": "가상테크"},
+    )
+    listed = context.restore("회사 A1·A2, A10 / A2의 3곳")
+    assert listed == "가상정밀·가상금속, 가상테크 / 가상금속의 3곳"
+    # 기록에 없는 번호는 그대로 둔다.
+    assert context.restore("회사 A1·A3") == "가상정밀·A3"
+    # 소재·규격 글은 회사 번호가 아니다.
+    material = context.restore("회사 A1·A2-70 볼트, A6061 소재")
+    assert material == "가상정밀·A2-70 볼트, A6061 소재"
+    assert context.restore("A2 등급과 A10 규격") == "A2 등급과 A10 규격"
+    # 지금까지 되던 것은 그대로다.
+    assert context.restore("회사 A10은 회사 A1보다 늦다") == "가상테크은 가상정밀보다 늦다"
+
+
+def test_shortened_names_in_the_answer_are_restored_on_screen(env):
+    """Given AI 답이 "회사 A1·A2"로 나열 / When 분석을 받으면
+    / Then 화면에는 두 회사 이름이 보인다."""
+    client, (a, b, *_), ai = env
+    reply = json.loads(json.dumps(GOOD, ensure_ascii=False))
+    reply["next"] = [{"text": "회사 A1·A2는 샘플부터 제안한다.", "evidence": ["회사 A1·A2 · 2곳"]}]
+    ai.raw = json.dumps(reply, ensure_ascii=False)
+    data = client.post(URL, json={}, headers=STAFF).json()["data"]["feedback"]
+    names = f"{_company_name(a)}·{_company_name(b)}"
+    assert data["next"][0]["text"] == f"{names}는 샘플부터 제안한다."
+    assert data["next"][0]["evidence"] == [f"{names} · 2곳"]
