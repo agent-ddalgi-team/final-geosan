@@ -233,8 +233,11 @@ export const frame = {
     /** (#987) 관심 기업 옆 주황 꼬리표의 뜻(손을 올리면 보임, 화면 낭독). */
     bookmarksNoOpinion: (n: number) => `검토 의견 미입력 기업 ${n}곳`,
   },
-  /** (#987) 왼쪽 메뉴 "관심 기업" 옆 주황 꼬리표의 글. 예: "의견 전 3" */
-  menuNoOpinion: (n: number) => `검토 의견 미입력 ${n > 99 ? '99+' : n}`,
+  /**
+   * (#987) 왼쪽 메뉴 "관심 기업" 옆 주황 꼬리표의 글. 예: "미입력 3"
+   * (#1056) 메뉴 칸이 좁아 "검토 의견 미입력 3"은 옆으로 넘친다. 긴 뜻은 손을 올리면 보이는 menuBadge.bookmarksNoOpinion이 말한다.
+   */
+  menuNoOpinion: (n: number) => `미입력 ${n > 99 ? '99+' : n}`,
   /** 계정 방식(#754): 위쪽에 로그인한 사람. 예: "영업 김 님". */
   currentStaff: (name: string) => `${name} 님`,
   logout: '로그아웃',
