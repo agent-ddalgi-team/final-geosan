@@ -272,6 +272,15 @@ describe('영업 분석 › 영업기회 · 예상 매출 카드 (#1025)', () =>
     ]);
     expect(links[0]).toHaveAccessibleName('G정공(가상) 기업 상세에서 예상 금액 적기');
     expect(screen.queryByTestId('deal-missing-more')).not.toBeInTheDocument();
+    // #1057: 목록은 접혀 있고 "미입력 기업 N곳" 줄만 보인다. 누르면 그 자리에서 펼친다.
+    const toggle = within(line).getByTestId('deal-missing-toggle');
+    expect(line).not.toHaveAttribute('open');
+    expect(toggle).toHaveTextContent(/^예상 금액 미입력 기업 3곳$/);
+    expect(toggle).toBeVisible();
+    expect(links[0]).not.toBeVisible();
+    await userEvent.click(toggle);
+    expect(line).toHaveAttribute('open');
+    expect(links[0]).toBeVisible();
   });
 
   it(`Given 금액을 안 적은 회사가 ${MISSING_SHOWN}곳을 넘을 때 Then 앞 ${MISSING_SHOWN}곳만 이름을 보이고 나머지는 "외 n곳"으로 줄인다`, async () => {

@@ -282,11 +282,14 @@ function Notes({ data }: { data: DealNumbers }) {
         </p>
       ) : null}
       {pipeline.missing.length > 0 ? (
-        <p
+        // #1057: 목록은 접어 두고 "미입력 기업 N곳" 줄만 보인다. 누르면 그 자리에서 펼친다.
+        <details
           data-testid="deal-missing"
           style={{ margin: 0, ...chartSecondary, lineHeight: 1.7, overflowWrap: 'anywhere' }}
         >
-          {t.missingLead(pipeline.missing.length)}{' '}
+          <summary data-testid="deal-missing-toggle" style={{ cursor: 'pointer' }}>
+            {t.missingLead(pipeline.missing.length)}
+          </summary>{' '}
           {shown.map((company, index) => (
             <span key={company.oppId}>
               {index > 0 ? ' · ' : null}
@@ -303,7 +306,7 @@ function Notes({ data }: { data: DealNumbers }) {
           {hidden > 0 ? (
             <span data-testid="deal-missing-more"> {t.missingMore(hidden)}</span>
           ) : null}
-        </p>
+        </details>
       ) : null}
       {onHold.filledCount > 0 ? (
         <p data-testid="deal-on-hold" style={{ margin: 0, ...small }}>
