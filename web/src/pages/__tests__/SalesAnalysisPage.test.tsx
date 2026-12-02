@@ -287,6 +287,19 @@ describe('영업 분석 화면 (#608)', () => {
     expect(dataColumn).toContainElement(screen.getByTestId('chart-lost'));
     expect(comparison).toContainElement(screen.getByTestId('chart-grid'));
     expect(feedbackColumn).toContainElement(screen.getByTestId('analysis-feedback'));
+    // #1057: 그림 옆에 AI 글을 나란히 두지 않는다. 성과 표는 접혀 있고 제목 줄에 공정 · 산업 수가 보인다.
+    const fold = within(comparison).getByTestId('analysis-industry-fold');
+    expect(fold).not.toHaveAttribute('open');
+    expect(fold).toContainElement(screen.getByTestId('chart-grid'));
+    expect(screen.getByTestId('chart-grid')).not.toBeVisible();
+    expect(within(fold).getByTestId('analysis-industry-toggle')).toHaveTextContent(
+      /^공정·산업별 영업 성과 보기 · 공정 \d+개 · 산업 \d+개$/,
+    );
+    await userEvent.click(within(fold).getByTestId('analysis-industry-toggle'));
+    expect(fold).toHaveAttribute('open');
+    expect(screen.getByTestId('chart-grid')).toBeVisible();
+    // 고객 반응 분석은 접지 않는다.
+    expect(screen.getByTestId('analysis-reaction-row').closest('details')).toBeNull();
     const trend = within(dataColumn).getByTestId('analysis-contact-trend');
     expect(within(trend).getByTestId('monthly-trend-won-path')).toBeInTheDocument();
     expect(within(trend).getByTestId('monthly-trend-lost-path')).toBeInTheDocument();
