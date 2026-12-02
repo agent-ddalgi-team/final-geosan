@@ -4,6 +4,7 @@
 """
 
 import json
+import time
 from datetime import date, timedelta
 
 import pytest
@@ -12,6 +13,7 @@ from sqlalchemy import func, select
 from geosan.api import analysis_feedback as feedback
 from geosan.api.operations import SALES_KINDS
 from geosan.evidence import assistant_llm
+from geosan.evidence.reader import remaining
 from geosan.evidence.transfer import KST
 from geosan.records.models import AnalysisFeedback
 from geosan.storage.base import utcnow
@@ -493,3 +495,51 @@ def test_past_suggestions_are_not_shown(env):
     )
     state = client.get(URL, headers=support.VIEWER).json()["data"]
     assert state["feedback"]["suggestions"] == []
+
+
+# ---------------------------------------------------------------------------
+# #1051: 분석만 120초까지 기다린다
+# ---------------------------------------------------------------------------
+
+
+def test_analysis_call_waits_up_to_120_seconds(env, monkeypatch):
+    """Given 회사별 기록이 많아 답이 오래 걸리는 분석 / When 분석을 요청하면
+    / Then AI 호출 한도는 60초가 아니라 120초다."""
+    client, _, ai = env
+    left = []
+
+    def spy(payload, key, deadline):
+        left.append(deadline - time.monotonic())
+        return ai(payload, key, deadline)
+
+    monkeypatch.setattr(assistant_llm, "_post", spy)
+    assert client.post(URL, json={}, headers=STAFF).status_code == 200
+    assert len(left) == 1 and 110 < left[0] <= 120
+
+
+def test_analysis_over_the_limit_says_so_in_its_own_words(env, monkeypatch):
+    """한도를 넘기면 "조사 시간 60초"가 아니라 분석에 맞는 말로 알리고 저장본을 만들지 않는다."""
+    client, _, _ai = env
+
+    def too_slow(payload, key, deadline):
+        remaining(time.monotonic() - 1)  # 한도를 넘긴 것과 같은 오류(TIMEOUT)를 낸다
+
+    monkeypatch.setattr(assistant_llm, "_post", too_slow)
+    response = client.post(URL, json={}, headers=STAFF)
+    body = response.json()
+    assert response.status_code == 503 and body["error"]["kind"] == "TIMEOUT"
+    assert "AI 분석이 120초 안에 끝나지 않았습니다" in json.dumps(body, ensure_ascii=False)
+    assert "조사 시간" not in json.dumps(body, ensure_ascii=False)
+    assert saved_rows() == 0
+
+
+def test_other_failures_keep_their_own_message(env, monkeypatch):
+    """한도가 아닌 실패(연결 끊김)는 지금처럼 LLM_FAILED로 알린다."""
+    client, _, _ai = env
+
+    def broken(payload, key, deadline):
+        raise OSError("연결 끊김")
+
+    monkeypatch.setattr(assistant_llm, "_post", broken)
+    response = client.post(URL, json={}, headers=STAFF)
+    assert response.status_code == 503 and response.json()["error"]["kind"] == "LLM_FAILED"
