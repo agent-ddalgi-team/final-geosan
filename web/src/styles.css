@@ -1580,3 +1580,99 @@ button.report-score-head {
     break-after: avoid;
   }
 }
+
+/* 결과가 있으면 예상 매출 바로 아래에서 분석표와 피드백을 나란히 배치한다. */
+.sales-analysis-width {
+  container: sales-analysis-width / inline-size;
+  min-width: 0;
+}
+
+.sales-analysis-comparison {
+  display: grid;
+  grid-template-areas: 'feedback' 'data' 'industry' 'reaction';
+  grid-template-columns: minmax(0, 1fr);
+  align-items: start;
+}
+
+.sales-analysis-comparison:has([data-feedback-state='ready']) {
+  grid-template-areas: 'data' 'feedback' 'industry' 'reaction';
+}
+
+.sales-analysis-data {
+  grid-area: data;
+  container: sales-analysis-data / inline-size;
+}
+
+.sales-analysis-reaction {
+  grid-area: reaction;
+  min-width: 0;
+}
+
+.sales-analysis-feedback {
+  grid-area: feedback;
+  min-width: 0;
+}
+
+.sales-analysis-feedback[hidden] {
+  display: none;
+}
+
+.sales-analysis-data,
+.sales-analysis-outcomes {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+  min-width: 0;
+}
+
+.sales-analysis-outcomes {
+  grid-template-areas: 'stage' 'lost';
+}
+
+.sales-analysis-stage {
+  grid-area: stage;
+}
+.sales-analysis-lost {
+  grid-area: lost;
+}
+.sales-analysis-industry {
+  grid-area: industry;
+  min-width: 0;
+}
+
+.sales-analysis-industry[data-measure] {
+  --sales-matrix-min-width: 0px;
+  --sales-matrix-bubble-max: 12px;
+  --sales-matrix-cell-gap: 4px;
+}
+
+.sales-analysis-outcomes > div {
+  display: grid;
+  min-width: 0;
+}
+
+@container sales-analysis-width (min-width: 780px) {
+  .sales-analysis-comparison:has([data-feedback-state='ready']) {
+    grid-template-columns: minmax(0, 55fr) minmax(0, 45fr);
+    grid-template-areas: 'data feedback' 'industry industry' 'reaction reaction';
+    grid-template-rows: min-content auto;
+  }
+
+  .sales-analysis-comparison[data-matrix-placement='side']:has([data-feedback-state='ready']) {
+    grid-template-areas: 'data feedback' 'industry feedback' 'reaction reaction';
+    grid-template-rows: var(--sales-analysis-data-height) auto auto;
+  }
+
+  .sales-analysis-comparison[data-matrix-placement='side'] .sales-analysis-industry {
+    --sales-matrix-min-width: 0px;
+    --sales-matrix-bubble-max: 12px;
+    --sales-matrix-cell-gap: 4px;
+  }
+}
+
+@container sales-analysis-data (min-width: 690px) {
+  .sales-analysis-comparison:not(:has([data-feedback-state='ready'])) .sales-analysis-outcomes {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-areas: 'stage lost';
+  }
+}

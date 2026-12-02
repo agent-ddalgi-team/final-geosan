@@ -60,7 +60,7 @@ describe('DetailGlance 닫힌 홈페이지 (#793)', () => {
   it('닫힌 이유가 없으면 지금처럼 "홈페이지 못 찾음"', () => {
     renderWith({ ...base, homepageUrl: null, homepageStatus: 'NOT_FOUND' });
     expect(screen.getByTestId('glance-evidence-text')).toHaveTextContent(
-      '근거 없음 · 홈페이지 못 찾음',
+      '근거 없음 · 공식 홈페이지 미확인',
     );
   });
 });

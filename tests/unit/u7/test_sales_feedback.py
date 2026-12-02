@@ -95,14 +95,13 @@ def test_clean_reading_drops_claims_without_numbers_and_scrubs_contacts():
     why = cleaned["failure"]["why"]
     assert len(why) == 1 and "010-1234-5678" not in why[0]["text"]
     assert why[0]["evidence"] == ["PRICE: 2건"]
-    assert cleaned["heldBack"] == ["근거 숫자가 없어 뺀 주장 2개"]
+    assert cleaned["heldBack"] == ["수치 근거가 없는 주장 2건은 분석 결과에서 제외했습니다."]
     assert set(cleaned["failure"]) == {"where", "why", "signals", "vsSuccess", "next"}
 
 
 def test_prompt_file_has_a_version_line_and_the_rules():
     text, version = feedback.load_prompt()
-    # #887(PM 결정 11/22): 지난 제안 돌아보기·일정 제안이 더해져 v3.
-    assert version.startswith("[지시문 버전] analysis-v3")
+    assert version.startswith("[지시문 버전] analysis-v7")
     for rule in (
         "표본 부족(결론 금지)",
         "근거",
@@ -113,6 +112,10 @@ def test_prompt_file_has_a_version_line_and_the_rules():
         "지난 분석 제안",
         "lookBack",
         "suggestions",
+        "분석은 ‘~합니다’ 또는 ‘~했습니다’",
+        "행동 제안은 ‘~해 주세요’",
+        "판단을 보류한 항목과 이유를 ‘~합니다’체",
+        "기업과 공장의 수는 '곳'으로 표시합니다.",
     ):
         assert rule in text, rule
 

@@ -108,7 +108,7 @@ def no_free_text_sent(context):
 @then("보낸 글에 회사 이름과 접촉 날짜와 고른 답은 있다")
 def picked_values_sent(context):
     sent = context["fake"].sent
-    for expected in (context["names"][0], "2026-10-06 전화 연결됨", "→ 외주 줌"):
+    for expected in (context["names"][0], "2026-10-06 전화 연결됨", "→ 외주 처리"):
         assert expected in sent, expected
 
 

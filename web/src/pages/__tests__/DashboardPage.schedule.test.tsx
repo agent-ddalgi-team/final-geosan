@@ -198,11 +198,12 @@ describe('진행 중인 회사 표에서 바로 일정 잡기 (#983)', () => {
     expect(within(rowOf('가상볼트')).getByTestId('dashboard-progress-next-text')).toHaveTextContent(
       /^일정 없음$/,
     );
-    expect(scheduleButton('가상볼트')).toHaveTextContent(/^일정 잡기$/);
-    expect(scheduleButton('가상시플')).toHaveTextContent(/^바꾸기$/);
+    expect(scheduleButton('가상볼트')).toHaveTextContent(/^일정 등록$/);
+    expect(scheduleButton('가상시플')).toHaveTextContent(/^수정$/);
 
     await userEvent.click(scheduleButton('가상볼트'));
-    const editor = within(rowOf('가상볼트')).getByTestId('schedule-quick-edit');
+    const editor = within(rowOf('가상볼트')).getByRole('group', { name: '다음 일정 등록' });
+    expect(within(editor).getByTestId('schedule-quick-kind')).toHaveDisplayValue('일정 유형 선택');
     fireEvent.change(within(editor).getByTestId('schedule-quick-date'), {
       target: { value: '2026-12-02' },
     });
@@ -216,7 +217,7 @@ describe('진행 중인 회사 표에서 바로 일정 잡기 (#983)', () => {
         within(rowOf('가상볼트')).getByTestId('dashboard-progress-next-text'),
       ).toHaveTextContent(/^12\/2 전화 · 샘플 결과$/),
     );
-    expect(scheduleButton('가상볼트')).toHaveTextContent(/^바꾸기$/);
+    expect(scheduleButton('가상볼트')).toHaveTextContent(/^수정$/);
     expect(screen.queryByTestId('schedule-quick-edit')).not.toBeInTheDocument();
     // 상세 읽기 한 번, 저장 한 번(기업 상세의 [일정 잡기]와 같은 본문).
     expect(mockedDetail).toHaveBeenCalledTimes(1);
@@ -246,7 +247,7 @@ describe('진행 중인 회사 표에서 바로 일정 잡기 (#983)', () => {
     await userEvent.click(scheduleButton('가상시플'));
     const editor = within(rowOf('가상시플')).getByTestId('schedule-quick-edit');
     expect(within(editor).getByTestId('schedule-quick-current')).toHaveTextContent(
-      '지금 일정: 11/18 방문 (지남) → 저장하면 이 일정으로 바뀌고 달력에도 바로 보입니다',
+      '현재 일정 11/18 방문 (기한 경과) · 저장하면 달력에 반영됩니다.',
     );
     fireEvent.change(within(editor).getByTestId('schedule-quick-date'), {
       target: { value: '2026-12-05' },
@@ -341,7 +342,7 @@ describe('진행 중인 회사 표에서 바로 일정 잡기 (#983)', () => {
       renderPage(frame);
       await screen.findByTestId('dashboard-progress-table');
       expect(screen.getByTestId('dashboard-progress-pick-staff')).toHaveTextContent(
-        /^먼저 담당자를 고르세요$/,
+        /^먼저 담당자를 선택해 주세요\.$/,
       );
       for (const name of ['가상볼트', '가상시플']) {
         expect(scheduleButton(name)).toBeDisabled();
@@ -429,7 +430,7 @@ describe('영업 홈 + 공통 틀: 왼쪽 메뉴 달력이 영업 홈이 읽은 
     const before = mockedGet.mock.calls.length;
     // 공통 틀 + 영업 홈 전체를 그린 큰 화면이라, 누르기·고르기는 가벼운 fireEvent로 한다
     // (userEvent는 큰 화면에서 한 번에 몇 초씩 걸려 PC가 바쁠 때 시간 제한을 넘겼다). 확인하는 내용은 같다.
-    fireEvent.click(await screen.findByRole('button', { name: '가상볼트 일정 잡기' }));
+    fireEvent.click(await screen.findByRole('button', { name: '가상볼트 일정 등록' }));
     const editor = screen.getByTestId('schedule-quick-edit');
     fireEvent.change(within(editor).getByTestId('schedule-quick-date'), {
       target: { value: '2026-11-30' },

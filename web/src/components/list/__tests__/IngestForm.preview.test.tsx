@@ -93,16 +93,18 @@ describe('IngestForm 맞는 공장 수 줄 (#549)', () => {
     renderForm();
     await userEvent.click(screen.getByTestId('ingest-region-대전'));
     await userEvent.click(screen.getByTestId('ingest-process-ZINC_PLATING'));
-    expect(screen.getByTestId('ingest-preview')).toHaveTextContent('맞는 공장을 세는 중');
+    expect(screen.getByTestId('ingest-preview')).toHaveTextContent(
+      '조건에 맞는 공장 수를 집계하는 중입니다.',
+    );
 
     await waitFor(() =>
       expect(screen.getByTestId('ingest-preview-counts')).toHaveTextContent(
-        '맞는 공장 1,518곳 (상 134 · 중 1,382 · 하 2) · 영업 후보로 들어온 곳 102곳 · 아직 안 들어온 상 32곳',
+        '조건에 맞는 공장 1,518곳 (상 134 · 중 1,382 · 하 2) · 이미 후보로 등록된 공장 102곳 · 미등록 공장 32곳(적합도 상)',
       ),
     );
     expect(screen.getByTestId('ingest-preview-counts')).not.toHaveTextContent('AI 판단 전');
     expect(screen.getByTestId('ingest-preview-add')).toHaveTextContent(
-      '누르면 최대 50곳을 영업 후보로 더합니다 · 예상 약 $2.00 · 이번 달 AI 사용 $3.20 / $20.00 · 조건을 바꿔 보는 것은 비용이 들지 않습니다',
+      '발굴을 시작하면 최대 50곳이 영업 후보로 등록됩니다. · 예상 약 $2.00 · 이번 달 AI 사용 $3.20 / $20.00 · 검색 조건을 변경해도 비용이 발생하지 않습니다.',
     );
     expect(mockedPreview).toHaveBeenLastCalledWith(
       { processCodes: ['ZINC_PLATING'], regions: ['대전'] },
@@ -188,7 +190,9 @@ describe('IngestForm 맞는 공장 수 줄 (#549)', () => {
     renderForm();
     await userEvent.click(screen.getByTestId('ingest-process-ZINC_PLATING'));
     await waitFor(() =>
-      expect(screen.getByTestId('ingest-preview-add')).toHaveTextContent('더할 공장이 없습니다'),
+      expect(screen.getByTestId('ingest-preview-add')).toHaveTextContent(
+        '추가 등록할 공장이 없습니다.',
+      ),
     );
   });
 
@@ -225,12 +229,16 @@ describe('IngestForm 맞는 공장 수 줄 (#549)', () => {
     const { rerunning } = renderForm('park-lee', true);
     await userEvent.click(screen.getByTestId('ingest-process-ZINC_PLATING'));
     await waitFor(() =>
-      expect(screen.getByTestId('ingest-preview-counts')).toHaveTextContent('들어온 곳 102곳'),
+      expect(screen.getByTestId('ingest-preview-counts')).toHaveTextContent(
+        '이미 후보로 등록된 공장 102곳',
+      ),
     );
     mockedPreview.mockResolvedValueOnce(envelope({ registeredCount: 152 }));
     act(() => rerunning(false));
     await waitFor(() =>
-      expect(screen.getByTestId('ingest-preview-counts')).toHaveTextContent('들어온 곳 152곳'),
+      expect(screen.getByTestId('ingest-preview-counts')).toHaveTextContent(
+        '이미 후보로 등록된 공장 152곳',
+      ),
     );
     expect(mockedPreview).toHaveBeenCalledTimes(2);
   });

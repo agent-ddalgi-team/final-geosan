@@ -72,7 +72,9 @@ describe('HomepageControls', () => {
       renderControls(withAi(false));
       const button = screen.getByTestId('homepage-rerun-button');
       expect(button).toBeDisabled();
-      expect(screen.getByTestId('homepage-ai-off')).toHaveTextContent('AI 조사가 꺼져 있습니다');
+      expect(screen.getByTestId('homepage-ai-off')).toHaveTextContent(
+        'AI 조사 기능이 비활성화되어 있습니다.',
+      );
       await user.click(button);
       expect(mockedPost).not.toHaveBeenCalled();
     });

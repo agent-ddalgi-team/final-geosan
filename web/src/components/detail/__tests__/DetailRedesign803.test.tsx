@@ -6,7 +6,7 @@ import { MemoryRouter } from 'react-router-dom';
 import type { ConfigUi, DetailHeader, ScoreItemView, SalesStepView } from '../../../api/types';
 import detailFixture from '../../../test/fixtures/opportunity-detail-apjeong.json';
 import configFixture from '../../../test/fixtures/config-ui.json';
-import { coachSteps, detailHeader, glanceVisual } from '../../../labels/ko';
+import { detailHeader, glanceVisual } from '../../../labels/ko';
 import { FrameContext } from '../../frame/FrameContext';
 import HandoffBox from '../../records/HandoffBox';
 import { SalesStepSummary } from '../../records/SalesQuestions';
@@ -113,11 +113,13 @@ describe('영업 코치 판 안의 빈 칸 없애기', () => {
     openQuestions: ['NEED_PROCESS'],
   };
 
-  it('Given 코치 판 안(compact) When 요약 Then 지금 세부 단계·아직 모르는 것은 없고 "지금까지 들은 답 1개"로 접힌다', () => {
+  it('Given 코치 판 안(compact) When 요약 Then 지금 세부 단계·아직 모르는 것은 없고 "지금까지 확인한 사항 1건"로 접힌다', () => {
     render(<SalesStepSummary step={step} status={null} questions={null} compact />);
     expect(screen.queryByTestId('sales-step-current')).not.toBeInTheDocument();
     expect(screen.queryByTestId('sales-step-unknown')).not.toBeInTheDocument();
-    expect(screen.getByTestId('sales-step-known-fold')).toHaveTextContent(coachSteps.knownFold(1));
+    expect(screen.getByTestId('sales-step-known-fold')).toHaveTextContent(
+      '지금까지 확인한 사항 1건',
+    );
     expect(screen.getByTestId('sales-step-known')).toHaveTextContent('외주 줌');
   });
 

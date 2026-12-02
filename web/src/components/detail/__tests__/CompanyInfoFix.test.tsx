@@ -51,8 +51,8 @@ beforeEach(() => {
 describe('상세 › 한눈에 › 어떤 회사 주소·회사 이름 [고치기] (#958)', () => {
   it('Given 직접 넣은 회사 When 열면 Then [주소 고치기]·[회사 이름 고치기]가 보이고, 공장 자료 회사는 이름 단추가 없다', () => {
     renderFix();
-    expect(screen.getByTestId('company-address-edit-button')).toHaveTextContent('주소 고치기');
-    expect(screen.getByTestId('company-name-edit-button')).toHaveTextContent('회사 이름 고치기');
+    expect(screen.getByTestId('company-address-edit-button')).toHaveTextContent('주소 수정');
+    expect(screen.getByTestId('company-name-edit-button')).toHaveTextContent('기업명 수정');
   });
 
   it('Given 공장 자료에서 온 회사 When 열면 Then 회사 이름 단추가 없다', () => {
@@ -62,7 +62,7 @@ describe('상세 › 한눈에 › 어떤 회사 주소·회사 이름 [고치�
 
   it('Given 주소가 없는 회사 When 열면 Then [주소 넣기]로 보인다', () => {
     renderFix({ address: null });
-    expect(screen.getByTestId('company-address-edit-button')).toHaveTextContent('주소 넣기');
+    expect(screen.getByTestId('company-address-edit-button')).toHaveTextContent('주소 등록');
   });
 
   it('Given 새 주소 When [저장] Then 주소만 보내고 상세를 다시 읽게 알린다. 같은 값이면 [저장]이 잠긴다', async () => {

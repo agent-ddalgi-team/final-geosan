@@ -237,7 +237,7 @@ describe('요약 줄 — 홈페이지 (#511 · #793)', () => {
       'https://blog.example.invalid/company',
     );
     expect(screen.getByTestId('glance-homepage-unofficial')).toHaveTextContent(
-      /^확인 필요 · 공식 홈페이지는 못 찾았고 회사 블로그 페이지 · 확신도 0\.3$/,
+      /^확인 필요 · 공식 홈페이지 미확인 · 기업 블로그 · 확신도 0\.3$/,
     );
   });
 
@@ -251,7 +251,7 @@ describe('요약 줄 — 홈페이지 (#511 · #793)', () => {
       },
     });
     expect(screen.getByTestId('glance-homepage-unofficial')).toHaveTextContent(
-      /^확인 필요 · 공식 홈페이지는 못 찾았고 공공·지자체의 회사 소개 페이지$/,
+      /^확인 필요 · 공식 홈페이지 미확인 · 공공기관 기업 소개$/,
     );
   });
 
@@ -333,12 +333,12 @@ describe('요약 줄 — [정보 고치기] (#996)', () => {
       within(within(panel).getByTestId('detail-summary-fix-process')).getByTestId(
         'process-edit-button',
       ),
-    ).toHaveTextContent('고치기');
+    ).toHaveTextContent('수정');
     expect(
       within(within(panel).getByTestId('detail-summary-fix-material')).getByTestId(
         'material-edit-button',
       ),
-    ).toHaveTextContent('고치기');
+    ).toHaveTextContent('수정');
     expect(
       within(within(panel).getByTestId('detail-summary-fix-industry')).getByTestId(
         'industry-editor-slot',
@@ -432,7 +432,7 @@ describe('요약 줄 — [정보 고치기] (#996)', () => {
     await user.click(screen.getByTestId('detail-summary-fix-toggle'));
     await user.click(screen.getByTestId('material-edit-button'));
     expect(screen.getByTestId('material-need-process')).toHaveTextContent(
-      '공정을 먼저 골라 주세요',
+      '공정을 먼저 선택해 주세요.',
     );
   });
 });

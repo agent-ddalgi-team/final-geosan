@@ -3,6 +3,7 @@
 관심(찜) 켜고 끄기와 자동 관심도 여기에 둔다(#356).
 """
 
+import re
 from dataclasses import dataclass
 from datetime import date
 from typing import Annotated, Literal
@@ -144,7 +145,7 @@ _CONTACT_OPINION_MEMOS = (CONTACT_SETS_TARGET_MEMO, CONTACT_RESTORES_TARGET_MEMO
 # 자료 조사 메모를 붙일 수 있는 검토사항 줄(자료 못 찾음·자료 부족)과 활동 이력에 붙이는 꼬리표.
 GAP_KINDS = {ReviewItemKind.DATA_NOT_FOUND, ReviewItemKind.DATA_INSUFFICIENT}
 GAP_LABELS = {
-    ReviewItemKind.DATA_NOT_FOUND: "자료 못 찾음",
+    ReviewItemKind.DATA_NOT_FOUND: "관련 자료를 찾지 못했습니다.",
     ReviewItemKind.DATA_INSUFFICIENT: "자료 부족",
 }
 
@@ -163,7 +164,7 @@ def validate_viewed_evaluation(session: Session, opp_id: str, eval_id: str | Non
         or batch.status != "CONFIRMED"
     ):
         raise InputError(
-            "이 기회에서 본 평가 ID를 넣어 주세요.",
+            "이 영업 기회의 평가 ID를 입력해 주세요.",
             fields=[FieldError(path="evalId", message="기회와 평가 연결을 확인해 주세요.")],
         )
 
@@ -434,7 +435,7 @@ def save_review_check(
         or batch.status != "CONFIRMED"
     ):
         raise InputError(
-            "이 기회에서 본 평가 ID를 넣어 주세요.",
+            "이 영업 기회의 평가 ID를 입력해 주세요.",
             fields=[FieldError(path="evalId", message="기회와 평가 연결을 확인해 주세요.")],
         )
     connection = session.connection()
@@ -450,12 +451,12 @@ def save_review_check(
         ReviewItemKind.PROCESS_LINK_PROPOSAL,
     }
     if not is_proposal and body.step_label is not None:
-        raise InputError("단계 고치기는 AI 점수 입력 제안에서만 할 수 있습니다.")
+        raise InputError("단계 수정은 AI 점수 입력 제안에서만 가능합니다.")
     if is_proposal:
         if not body.checked:
             # #677 [확정 값 유지]: 확정한 공정이 있는 회사의 다른 AI 공정 제안만 물리칠 수 있다.
             if body.step_label is not None:
-                raise InputError("AI 제안은 확정 또는 고치기만 할 수 있습니다.")
+                raise InputError("AI 제안은 확정하거나 수정할 수 있습니다.")
             summary = dismiss_proposal(session, opportunity, item_id, now=now)
         else:
             summary = confirm_proposal(
@@ -770,7 +771,7 @@ def _choice_error(
     """#652 여러 값을 고르는 질문의 답 하나를 검사한다. 괜찮으면 None."""
     pair = (question.id, answer_id)
     if answer_id not in catalog.get(question.choices, {}):
-        return "질문 목록에 없는 질문이나 보기입니다. 화면을 새로 고쳐 주세요."
+        return "질문 목록에 없는 질문이나 보기입니다. 화면을 새로고침해 주세요."
     if pair in seen:
         return "같은 보기를 두 번 골랐습니다."
     if body.result == "DECLINED" and question.step != ALL_STEPS:
@@ -821,7 +822,7 @@ def _answer_errors(
             continue
         option = question.option(answer.answer_id) if question else None
         if question is None or option is None:
-            message = "질문 목록에 없는 질문이나 보기입니다. 화면을 새로 고쳐 주세요."
+            message = "질문 목록에 없는 질문이나 보기입니다. 화면을 새로고침해 주세요."
         elif answer.question_id in seen:
             message = "같은 질문에 두 번 답했습니다."
         elif body.result == "DECLINED" and question.step != ALL_STEPS:
@@ -834,7 +835,7 @@ def _answer_errors(
             ).items()
         ):
             # #643: 단계를 끝내는 답은 앞 질문의 답("끝", "거절")이 같은 요청에 있을 때만 받는다.
-            message = "앞 질문의 답과 맞지 않는 답입니다. 화면을 새로 고쳐 주세요."
+            message = "앞 질문의 답과 맞지 않는 답입니다. 화면을 새로고침해 주세요."
         else:
             seen.add(answer.question_id)
             continue
@@ -934,10 +935,10 @@ def record_outcome(session: Session, opp_id: str, body: OutcomeRequest, staff: s
     lost_reason_code = closing[1] if closing else body.lost_reason_code
     if status == "LOST":
         if lost_reason_code is None:
-            fields.append(FieldError(path="lostReasonCode", message="거절 이유를 골라 주세요."))
+            fields.append(FieldError(path="lostReasonCode", message="거절 사유를 선택해 주세요."))
     elif closing is None and "lost_reason_code" in body.model_fields_set:
         fields.append(
-            FieldError(path="lostReasonCode", message="거절 단계에서만 이유 코드를 넣어 주세요.")
+            FieldError(path="lostReasonCode", message="거절 단계에서만 사유 코드를 입력해 주세요.")
         )
     if body.judgment_check is not None and body.method is None:
         fields.append(FieldError(path="judgmentCheck", message="접촉 기록에서만 고를 수 있습니다."))
@@ -985,7 +986,9 @@ def record_outcome(session: Session, opp_id: str, body: OutcomeRequest, staff: s
     fields = scan_contacts({"reason": values["reason"]})
     if status == "LOST" and lost_reason_code == "OTHER":
         if not (values["reason"] and values["reason"].strip()):
-            fields.append(FieldError(path="reason", message="기타를 고르면 이유를 적어 주세요."))
+            fields.append(
+                FieldError(path="reason", message="기타를 선택한 경우 사유를 입력해 주세요.")
+            )
     if fields:
         raise InputError("영업 기록의 항목을 확인해 주세요.", fields=fields)
     # 단계만 바꾸는 요청은 이미 잡아 둔 다음 일정을 지우지 않는다.
@@ -1101,7 +1104,11 @@ class ScheduleResolveRequest(_RequestModel):
 
 
 _WEEKDAYS = "월화수목금토일"
-_RESOLVE_WORDS = {"DONE": "완료로 정리", "DROPPED": "필요 없어 지움"}
+_RESOLVE_WORDS = {"DONE": "완료로 정리", "DROPPED": "일정 취소"}
+_LEGACY_SCHEDULE_CANCELLATION = re.compile(
+    r"\A(\d{1,2}/\d{1,2}\([월화수목금토일]\) 일정(?:\(.*\))? — )필요 없어 지움\Z",
+    re.DOTALL,
+)
 
 
 def _day_label(day: date) -> str:
@@ -1127,12 +1134,12 @@ def resolve_schedule(
     previous = latest_outcome(session, opp_id)
     if previous is None or previous.next_schedule_at is None:
         raise InputError(
-            "정리할 다음 일정이 없습니다.", "화면을 새로 고쳐 지금 일정을 확인해 주세요."
+            "정리할 다음 일정이 없습니다.", "화면을 새로고침한 뒤 현재 일정을 확인해 주세요."
         )
     if previous.version != body.expected_version:
         raise AppError(
             message="그 사이 이 회사에 다른 기록이 저장됐습니다",
-            next_action="화면을 새로 고쳐 지금 일정을 확인해 주세요",
+            next_action="화면을 새로고침한 뒤 현재 일정을 확인해 주세요",
             status=409,
         )
     if body.action == "MOVED":
@@ -1140,13 +1147,19 @@ def resolve_schedule(
             raise InputError(
                 "옮길 날짜를 확인해 주세요.",
                 fields=[
-                    FieldError(path="nextScheduleAt", message="오늘이나 그 뒤 날짜를 골라 주세요.")
+                    FieldError(
+                        path="nextScheduleAt", message="오늘 또는 이후 날짜를 선택해 주세요."
+                    )
                 ],
             )
     elif body.next_schedule_at is not None:
         raise InputError(
             "완료·지우기에는 날짜를 넣지 않습니다.",
-            fields=[FieldError(path="nextScheduleAt", message="날짜는 옮길 때만 넣어 주세요.")],
+            fields=[
+                FieldError(
+                    path="nextScheduleAt", message="일정을 변경할 때만 날짜를 입력해 주세요."
+                )
+            ],
         )
     moved = body.action == "MOVED"
     # 거절 회사는 거절 코드·이유를 그대로 잇는다. 그 밖의 단계는 그 칸을 아예 보내지 않는다
@@ -1224,7 +1237,7 @@ def set_schedule(
         connection.exec_driver_sql("BEGIN IMMEDIATE")
     opportunity = session.get(Opportunity, opp_id)
     if opportunity is None:
-        raise NotFoundError("일정을 넣을 기회가 없습니다.")
+        raise NotFoundError("일정을 등록할 영업 기회가 없습니다.")
     previous = latest_outcome(session, opp_id)
     if (previous.version if previous else 0) != body.expected_version:
         raise AppError(
@@ -1236,12 +1249,12 @@ def set_schedule(
     fields = []
     if body.next_schedule_at < today_in_seoul():
         fields.append(
-            FieldError(path="nextScheduleAt", message="오늘이나 그 뒤 날짜를 골라 주세요.")
+            FieldError(path="nextScheduleAt", message="오늘 또는 이후 날짜를 선택해 주세요.")
         )
     if body.action_id not in actions:
         fields.append(FieldError(path="actionId", message="다음 할 일 보기에 없는 값입니다."))
     if fields:
-        raise InputError("넣을 일정을 확인해 주세요.", fields=fields)
+        raise InputError("등록할 일정을 확인해 주세요.", fields=fields)
     label = actions[body.action_id]
     status = previous.status if previous else "NOT_EXECUTED"
     lost = (
@@ -1496,6 +1509,10 @@ def activity(
         if row.kind == NoteKind.CHANGE:
             # #731: 프로그램이 남긴 변경 기록. 잘못 입력으로 표시할 수 없으니
             # 저장 행 번호를 주지 않는다.
+            # 이전 일정 취소는 저장 원문을 보존하고 화면에만 새 문구로 표시한다.
+            summary = _LEGACY_SCHEDULE_CANCELLATION.sub(
+                rf"\g<1>{_RESOLVE_WORDS['DROPPED']}", summary
+            )
             items.append(
                 ActivityItem(
                     at=row.created_at,
@@ -1587,8 +1604,8 @@ def activity(
             result = {"REACHED": "연결됨", "ABSENT": "부재", "DECLINED": "거절"}.get(row.result, "")
             summary += f" · {row.attempted_at or ''} {method} {result}"
             if row.outcome_id in first_mover:
-                tail = "옴" if row.method == "VISIT" else "먼저"
-                summary += f" · {first_mover[row.outcome_id]} {tail}"
+                initiator = "방문 주체" if row.method == "VISIT" else "먼저 연락한 기업"
+                summary += f" · {initiator}: {first_mover[row.outcome_id]}"
         if row.next_schedule_at:
             summary += f" · 다음 일정 {row.next_schedule_at} {row.next_schedule_note or ''}"
         if row.reason:
@@ -1685,7 +1702,7 @@ def save_note(
         if body.kind != "RESEARCH":
             raise InputError(
                 "검토사항 줄에는 자료 조사 메모만 붙일 수 있습니다.",
-                fields=[FieldError(path="kind", message="자료 조사로 골라 주세요.")],
+                fields=[FieldError(path="kind", message="‘자료 조사’를 선택해 주세요.")],
             )
     if len(body.text) > limit:
         raise InputError(
@@ -1711,7 +1728,7 @@ def save_note(
                     fields=[
                         FieldError(
                             path="toTeam",
-                            message="받을 사람이 있는 역할 하나만 골라 주세요.",
+                            message="수신 대상이 있는 역할을 하나 선택해 주세요.",
                         )
                     ],
                 )
@@ -1724,7 +1741,8 @@ def save_note(
                 "받는 사람을 확인해 주세요.",
                 fields=[
                     FieldError(
-                        path="toStaffKey", message="나 말고 기록 담당자 한 명을 골라 주세요."
+                        path="toStaffKey",
+                        message="본인을 제외한 기록 담당자 한 명을 선택해 주세요.",
                     )
                 ],
             )
@@ -1734,7 +1752,7 @@ def save_note(
             fields=[
                 FieldError(
                     path="toStaffKey" if body.to_staff_key is not None else "toTeam",
-                    message="전달 사항일 때만 골라 주세요.",
+                    message="전달 사항을 등록할 때만 선택해 주세요.",
                 )
             ],
         )
@@ -1763,11 +1781,11 @@ def save_note(
         current = opportunity_detail(opp_id, session).data.review_items
         target = next((item for item in current if item.item_id == body.item_id), None)
         if target is None:
-            raise NotFoundError("현재 검토사항에 없는 줄입니다.", "화면을 새로 고쳐 주세요.")
+            raise NotFoundError("현재 검토사항에 없는 줄입니다.", "화면을 새로고침해 주세요.")
         if target.kind not in GAP_KINDS:
             raise InputError(
-                "자료 못 찾음·자료 부족 줄에만 메모를 붙일 수 있습니다.",
-                fields=[FieldError(path="itemId", message="자료 줄을 골라 주세요.")],
+                "자료를 찾지 못했거나 자료가 부족한 항목에만 메모를 추가할 수 있습니다.",
+                fields=[FieldError(path="itemId", message="자료 항목을 선택해 주세요.")],
             )
     previous = session.scalar(
         select(Note).where(Note.opp_id == opp_id).order_by(Note.version.desc())
@@ -1812,7 +1830,7 @@ def confirm_handoff(
         connection.exec_driver_sql("BEGIN IMMEDIATE")
     row = session.get(Note, note_id)
     if row is None or row.kind != NoteKind.HANDOFF or row.cancelled_at is not None:
-        raise NotFoundError("확인할 전달 사항이 없습니다.", "화면을 새로 고쳐 주세요.")
+        raise NotFoundError("확인할 전달 사항이 없습니다.", "화면을 새로고침해 주세요.")
     # #853: 역할 묶음으로 받은 것은 묶음 안 누구나(보낸 사람 빼고) 확인할 수 있다.
     # 한 명이 누르면 끝.
     settings = runtime_for(session).app_settings
@@ -1881,7 +1899,7 @@ def cancel_record(
     if row.cancelled_at is not None:
         raise AppError(
             message="이미 잘못 입력으로 표시된 기록입니다",
-            next_action="화면을 새로 고쳐 주세요",
+            next_action="화면을 새로고침해 주세요",
             status=409,
         )
     owner = row.staff_key if kind == "NOTE" else row.created_by
@@ -2019,7 +2037,7 @@ def save_opinion(
 ):
     fields = scan_contacts({"reason": body.reason, "memo": body.memo})
     if body.opinion == "NOT_TARGET" and (body.reason is None or not body.reason.strip()):
-        fields.append(FieldError(path="reason", message="제외를 고르면 사유가 필요합니다."))
+        fields.append(FieldError(path="reason", message="제외를 선택하면 사유를 입력해 주세요."))
     if body.expected_version is not None and body.expected_version < 0:
         fields.append(
             FieldError(path="expectedVersion", message="버전은 0 이상의 정수여야 합니다.")

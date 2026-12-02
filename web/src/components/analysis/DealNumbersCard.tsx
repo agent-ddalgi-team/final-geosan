@@ -399,24 +399,6 @@ function WonBox({ won }: { won: DealNumbers['won'] }) {
       }}
     >
       <b>{t.wonLead}</b> {t.places(won.companyCount)}
-      {won.filledCount > 0 ? (
-        <span data-testid="deal-won-amounts">
-          {' · '}
-          {t.wonRevenue}{' '}
-          <b style={{ fontVariantNumeric: 'tabular-nums' }}>{formatManwon(won.revenueManwon)}</b>
-          {/* 예상 이익은 원가를 적은 회사만 더한 값이다. 0이면(원가를 적은 곳이 없으면) 줄이지 않고 뺀다. */}
-          {won.profitManwon !== 0 ? (
-            <>
-              {' · '}
-              {t.wonProfit}{' '}
-              <b style={{ fontVariantNumeric: 'tabular-nums' }}>{formatManwon(won.profitManwon)}</b>
-            </>
-          ) : null}
-          <span data-testid="deal-won-note" style={{ display: 'block', ...small }}>
-            {t.wonNote}
-          </span>
-        </span>
-      ) : null}
     </div>
   );
 }
@@ -609,10 +591,7 @@ export default function DealNumbersCard({ period, reloadKey = 0 }: DealNumbersCa
         >
           {monthly.length > 0 ? (
             <div style={{ flex: '1 1 220px', minWidth: 0, display: 'grid', gap: 8 }}>
-              <h3 style={subTitle}>
-                {t.monthlyTitle}{' '}
-                <span style={{ ...small, fontWeight: 400 }}>{t.monthlyHint(monthly.length)}</span>
-              </h3>
+              <h3 style={subTitle}>{t.monthlyTitle}</h3>
               <MonthlyBars monthly={monthly} />
             </div>
           ) : null}

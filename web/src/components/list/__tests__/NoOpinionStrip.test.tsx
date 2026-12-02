@@ -23,7 +23,7 @@ it('Given 의견 전인 관심 기업 3곳 When 관심 기업 화면 Then 띠에
   const onShowOnly = vi.fn();
   render(<NoOpinionStrip filters={{}} reloadKey="a" onShowOnly={onShowOnly} />);
   expect(await screen.findByTestId('no-opinion-strip-text')).toHaveTextContent(
-    '의견을 아직 안 고른 관심 기업 3곳',
+    '검토 의견 미입력 관심 기업 3곳',
   );
   // 한 줄만 읽는다: 관심 기업 + "의견 전" 조건(영업 홈 칸과 같은 filter=NO_OPINION). 의견 거르기는 비워 보낸다.
   expect(list).toHaveBeenCalledTimes(1);
@@ -35,7 +35,7 @@ it('Given 의견 전인 관심 기업 3곳 When 관심 기업 화면 Then 띠에
     filter: 'NO_OPINION',
   });
   expect(NO_OPINION_FILTER).toBe('NO_OPINION');
-  fireEvent.click(screen.getByRole('button', { name: '의견 전만 보기' }));
+  fireEvent.click(screen.getByRole('button', { name: '검토 의견 미입력 기업만 보기' }));
   expect(onShowOnly).toHaveBeenCalledTimes(1);
 });
 

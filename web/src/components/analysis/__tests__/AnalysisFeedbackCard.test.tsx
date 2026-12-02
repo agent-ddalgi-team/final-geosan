@@ -1,5 +1,5 @@
 // #824 "AI 분석 피드백" 카드: 저장본을 먼저 읽고(AI 호출 없음), 실패를 먼저 근거 숫자와 함께 보이며,
-// 스위치가 꺼져 있거나 보기 전용이면 단추가 잠기고, [AI 분석 받기 유료]를 눌러야 받는다(#981: 💰 대신 "유료" 꼬리표). 숫자는 가상이다.
+// 스위치가 꺼져 있거나 보기 전용이면 단추가 잠기고, [AI 분석 요청 유료]를 눌러야 받는다(#981: 💰 대신 "유료" 꼬리표). 숫자는 가상이다.
 import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import AnalysisFeedbackCard from '../AnalysisFeedbackCard';
@@ -82,38 +82,45 @@ beforeEach(() => {
   vi.mocked(requestSalesFeedback).mockReset();
 });
 
-it('저장본이 있으면 실패를 먼저 근거 숫자와 함께 보이고 AI를 부르지 않는다', async () => {
+it('저장본의 결과는 먼저 보이고 근거와 판단 보류는 기본으로 접히며 AI를 호출하지 않는다', async () => {
   vi.mocked(getSalesFeedback).mockResolvedValueOnce(stateOf({ feedback: FEEDBACK, current: true }));
   renderCard();
   const failure = await screen.findByTestId('feedback-failure');
   expect(within(failure).getByText('가격이 가장 많았다.')).toBeInTheDocument();
-  expect(within(failure).getAllByTestId('feedback-evidence')[0]).toHaveTextContent(
-    '근거: 자료·견적: 3곳',
+  const support = screen.getByTestId('feedback-support-toggle');
+  expect(support).not.toHaveAttribute('open');
+  expect(within(support).getAllByTestId('feedback-evidence')[0]).not.toBeVisible();
+  expect(within(support).getByTestId('feedback-held-back')).not.toBeVisible();
+  await userEvent.click(within(support).getByText('분석 근거 및 판단 보류'));
+  expect(support).toHaveAttribute('open');
+  expect(within(support).getAllByTestId('feedback-evidence')[0]).toHaveTextContent(
+    '자료·견적: 3곳',
   );
+  expect(within(support).getAllByTestId('feedback-evidence')[0]).toBeVisible();
   // 실패 구역이 성공 구역보다 앞에 있다.
   const success = screen.getByTestId('feedback-success');
   expect(failure.compareDocumentPosition(success) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-  expect(screen.getByTestId('feedback-ai-tag')).toHaveTextContent('AI가 쓴 글 · 확인 필요');
+  expect(screen.getByTestId('feedback-ai-tag')).toHaveTextContent('AI 생성 · 담당자 검토 필요');
   expect(screen.getByTestId('feedback-held-back')).toHaveTextContent('표본 부족이라 판단 보류');
   expect(screen.getByTestId('feedback-compared')).toHaveTextContent('접촉 12 (↑3)');
   expect(screen.getByTestId('feedback-compared')).toHaveTextContent('성사 3 (—)');
   // 다시 받는 것도 돈이 들어 "유료" 꼬리표가 붙는다(#981, 💰 대신).
   const refresh = screen.getByTestId('feedback-request');
-  expect(refresh).toHaveAccessibleName('다시 받기 유료');
+  expect(refresh).toHaveAccessibleName('재분석 요청 유료');
   expect(within(refresh).getByTestId('paid-tag')).toHaveTextContent(/^유료$/);
   expect(refresh).not.toHaveTextContent('💰');
   expect(requestSalesFeedback).not.toHaveBeenCalled();
 });
 
-it('기록이 바뀌었으면 "기록이 바뀌었습니다"를 보인다', async () => {
+it('기록이 바뀌었으면 "분석 이후 기록 변경"를 보인다', async () => {
   vi.mocked(getSalesFeedback).mockResolvedValueOnce(
     stateOf({ feedback: FEEDBACK, current: false }),
   );
   renderCard();
-  expect(await screen.findByTestId('feedback-stale')).toHaveTextContent('기록이 바뀌었습니다');
+  expect(await screen.findByTestId('feedback-stale')).toHaveTextContent('분석 이후 기록 변경');
 });
 
-it('[AI 분석 받기 유료]를 누르면 받아서 보인다', async () => {
+it('[AI 분석 요청 유료]를 누르면 받아서 보인다', async () => {
   vi.mocked(getSalesFeedback).mockResolvedValueOnce(stateOf({}));
   vi.mocked(requestSalesFeedback).mockResolvedValueOnce({
     data: { feedback: FEEDBACK, reused: false },
@@ -122,7 +129,7 @@ it('[AI 분석 받기 유료]를 누르면 받아서 보인다', async () => {
   renderCard();
   const button = await screen.findByTestId('feedback-request');
   await waitFor(() => expect(button).toBeEnabled());
-  expect(button).toHaveAccessibleName('AI 분석 받기 유료');
+  expect(button).toHaveAccessibleName('AI 분석 요청 유료');
   expect(within(button).getByTestId('paid-tag')).toHaveTextContent(/^유료$/);
   expect(button).not.toHaveTextContent('💰');
   await userEvent.click(button);
@@ -133,7 +140,9 @@ it('[AI 분석 받기 유료]를 누르면 받아서 보인다', async () => {
 it('스위치가 꺼져 있으면 단추가 잠기고 안내가 보인다', async () => {
   vi.mocked(getSalesFeedback).mockResolvedValueOnce(stateOf({ switchOn: false }));
   renderCard();
-  expect(await screen.findByTestId('feedback-switch-off')).toHaveTextContent('설정이 꺼져');
+  expect(await screen.findByTestId('feedback-switch-off')).toHaveTextContent(
+    '영업 기록의 AI 전송 설정이 비활성화되어 있습니다.',
+  );
   expect(screen.getByTestId('feedback-request')).toBeDisabled();
 });
 

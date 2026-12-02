@@ -50,13 +50,14 @@ def test_contact_line_carries_its_values_and_keeps_the_summary(records_env):
     assert (line["method"], line["result"]) == ("CALL", "REACHED")
     assert line["attemptedAt"] == "2026-11-10"
     assert (line["nextScheduleAt"], line["nextScheduleNote"]) == ("2099-01-05", "샘플 확인")
-    assert line["firstMover"] == "상대가"
+    assert line["firstMover"] == "상대 기업"
     assert line["memo"] == "샘플 다음 주 회신(가상)"
     assert line["lostReasonCode"] is None
     assert (line["noteKind"], line["text"]) == (None, None)
-    # 기존 글은 바꾸지 않는다(다른 화면·시험이 쓴다).
+    # 이력 요약에 통화, 연락 주체, 다음 일정, 메모가 순서대로 남는다.
     assert (
-        "2026-11-10 전화 연결됨 · 상대가 먼저 · 다음 일정 2099-01-05 샘플 확인" in line["summary"]
+        "2026-11-10 전화 연결됨 · 먼저 연락한 기업: 상대 기업 · 다음 일정 2099-01-05 샘플 확인"
+        in line["summary"]
     )
     assert line["summary"].endswith("메모: 샘플 다음 주 회신(가상)")
 

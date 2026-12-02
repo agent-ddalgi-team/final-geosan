@@ -4,6 +4,7 @@
 // 견줄 때: 앞뒤 빈칸과 끝의 마침표를 떼고, 띄어쓰기는 무시한다. 낱말과 "같을" 때만이다 —
 // "부재. 내일 다시 전화"처럼 다른 말이 섞이면 해당하지 않고 [보내기 유료]로 남는다.
 import type { ContactMethod } from '../../api/types';
+import { quickRecordTexts } from '../../labels/ko';
 
 export const ABSENT_WORDS: Record<ContactMethod, readonly string[]> = {
   CALL: ['부재', '연락 안 됨', '안 받음', '통화 안 됨', '전화 안 받음'],
@@ -22,5 +23,8 @@ function squash(text: string): string {
 export function isAbsentMemo(method: ContactMethod, memo: string): boolean {
   const text = squash(memo);
   if (text === '') return false;
-  return ABSENT_WORDS[method].some((word) => squash(word) === text);
+  return (
+    squash(quickRecordTexts.absentResult[method]) === text ||
+    ABSENT_WORDS[method].some((word) => squash(word) === text)
+  );
 }

@@ -1,4 +1,4 @@
-// #985 영업 분석 "상대 반응 — 거산의 강점 · 약점" 카드. 요청 함수만 가짜로 바꾼 확인이며 실제 서버 연결 확인이 아니다.
+// #985 영업 분석 "고객 반응 분석" 카드. 요청 함수만 가짜로 바꾼 확인이며 실제 서버 연결 확인이 아니다.
 // 파이 세 개의 숫자 · 범례 순서, [이것만 보기], [공정별], 조각 · 범례 줄 누르기, 표본이 적을 때, 빈 상태,
 // 읽기 실패와 [다시 시도], 보기 글을 질문 묶음에서 가져오는지를 본다. 회사 이름·숫자는 모두 가상이다.
 import { render, screen, within } from '@testing-library/react';
@@ -71,9 +71,7 @@ describe('영업 분석 › 상대 반응 카드 (#985)', () => {
     // 기간 고르기와 같은 기간으로 묻는다.
     expect(await screen.findByTestId('reaction-pies')).toBeInTheDocument();
     expect(vi.mocked(getSalesReactions).mock.calls[0][1]).toEqual(PERIOD);
-    expect(screen.getByRole('heading', { level: 2 })).toHaveTextContent(
-      '상대 반응 — 거산의 강점 · 약점',
-    );
+    expect(screen.getByRole('heading', { level: 2 })).toHaveTextContent('고객 반응 분석');
     expect(screen.getByTestId('reaction-basis')).toHaveTextContent(
       '통화 · 메일 · 대면 41건 가운데 반응을 남긴 34건',
     );
@@ -132,7 +130,7 @@ describe('영업 분석 › 상대 반응 카드 (#985)', () => {
       within(table)
         .getAllByRole('columnheader')
         .map((cell) => cell.textContent),
-    ).toEqual(['산업', '접촉', '반응', '가장 좋게 본 부분', '가장 걸린 부분', '고르기']);
+    ).toEqual(['산업', '접촉', '반응', '주요 긍정 평가 요인', '주요 부정 평가 요인', '선택']);
     expect(screen.getAllByTestId('reaction-split-row')).toHaveLength(4);
     const car = splitRow('자동차 부품');
     expect(car).toHaveTextContent('15건');
@@ -233,7 +231,7 @@ describe('영업 분석 › 상대 반응 카드 (#985)', () => {
     expect(legendRow('reaction-pie-bad', 'PRICE')).toHaveAttribute('aria-pressed', 'true');
     const detail = screen.getByTestId('reaction-detail');
     expect(within(detail).getByTestId('reaction-detail-title')).toHaveTextContent(
-      '걸린 부분 › 가격 · 자동차 부품 3건',
+      '부정 평가 요인 › 가격 · 자동차 부품 3건',
     );
     expect(detail).toHaveTextContent('공정별');
     expect(within(detail).getByTestId('reaction-detail-parts')).toHaveTextContent(
@@ -265,7 +263,7 @@ describe('영업 분석 › 상대 반응 카드 (#985)', () => {
     await userEvent.click(slice);
     const detail = screen.getByTestId('reaction-detail');
     expect(within(detail).getByTestId('reaction-detail-title')).toHaveTextContent(
-      /^걸린 부분 › 가격 4건$/,
+      /^부정 평가 요인 › 가격 4건$/,
     );
     expect(detail).toHaveTextContent('산업별');
     expect(within(detail).getByTestId('reaction-detail-parts')).toHaveTextContent(
@@ -287,7 +285,7 @@ describe('영업 분석 › 상대 반응 카드 (#985)', () => {
     await userEvent.click(legendRow('reaction-pie-bad', 'PRICE'));
     const detail = screen.getByTestId('reaction-detail');
     expect(within(detail).getByTestId('reaction-detail-title')).toHaveTextContent(
-      '걸린 부분 › 가격 · 아연도금(전기아연도금) 2건',
+      '부정 평가 요인 › 가격 · 아연도금(전기아연도금) 2건',
     );
     expect(detail).toHaveTextContent('산업별');
     expect(within(detail).getByTestId('reaction-detail-parts')).toHaveTextContent(
@@ -307,14 +305,14 @@ describe('영업 분석 › 상대 반응 카드 (#985)', () => {
     await userEvent.click(legendRow('reaction-pie-reaction', 'NEUTRAL'));
     const detail = screen.getByTestId('reaction-detail');
     expect(within(detail).getByTestId('reaction-detail-title')).toHaveTextContent(
-      '반응 › 보통 9건',
+      '반응 유형 › 보통 9건',
     );
     expect(within(detail).getByTestId('reaction-detail-contact')).toHaveTextContent(
       'K산업(가상) 11/12 통화',
     );
     await userEvent.click(legendRow('reaction-pie-good', 'QUALITY_CERT'));
     expect(screen.getByTestId('reaction-detail-title')).toHaveTextContent(
-      '좋게 본 부분 › 품질·인증 6건',
+      '긍정 평가 요인 › 품질·인증 6건',
     );
     // 산업이 둘인 회사의 접촉은 두 산업에 모두 센다(건수가 같으면 표의 줄 순서).
     expect(screen.getByTestId('reaction-detail-parts')).toHaveTextContent(
@@ -333,7 +331,7 @@ describe('영업 분석 › 상대 반응 카드 (#985)', () => {
     expect(screen.queryByTestId('reaction-detail')).not.toBeInTheDocument();
   });
 
-  it('Given 반응을 남긴 접촉이 표본 기준(10건)보다 적은 줄 When 그 줄만 보면 Then 비율 없이 건수만 보이고 "기록이 더 쌓이면 비율을 보입니다"가 뜬다', async () => {
+  it('Given 반응을 남긴 접촉이 표본 기준(10건)보다 적은 줄 When 그 줄만 보면 Then 비율 없이 건수만 보이고 "반응 기록이 10건 이상일 때 비율을 표시합니다"가 뜬다', async () => {
     given();
     renderCard();
     await screen.findByText('긍정적');
@@ -342,7 +340,7 @@ describe('영업 분석 › 상대 반응 카드 (#985)', () => {
     expect(legendTexts('reaction-pie-good')).toEqual(['납기2건']);
     expect(screen.queryByTestId('reaction-pie-reaction-legend-percent')).not.toBeInTheDocument();
     expect(screen.getByTestId('reaction-small-sample')).toHaveTextContent(
-      '기록이 더 쌓이면 비율을 보입니다',
+      '반응 기록이 10건 이상일 때 비율을 표시합니다',
     );
     expect(
       screen.getAllByTestId('reaction-pie-reaction-slice')[0].querySelector('title'),
@@ -361,7 +359,7 @@ describe('영업 분석 › 상대 반응 카드 (#985)', () => {
     expect(legendRow('reaction-pie-reaction', 'POSITIVE')).toBeDisabled();
     expect(screen.getAllByTestId('reaction-pie-reaction-slice')).toHaveLength(2);
     // 좋게 본 부분이 하나도 없으면 파이 대신 안내.
-    expect(screen.getByTestId('reaction-pie-good-empty')).toHaveTextContent('아직 없습니다');
+    expect(screen.getByTestId('reaction-pie-good-empty')).toHaveTextContent('해당 기록이 없습니다');
     // 공정이 없는 회사의 접촉은 산업도 없어 "산업 확인 전"으로 센다.
     await userEvent.click(legendRow('reaction-pie-bad', 'PRICE'));
     expect(screen.getByTestId('reaction-detail-parts')).toHaveTextContent('산업 확인 전 1건');
@@ -399,10 +397,12 @@ describe('영업 분석 › 상대 반응 카드 (#985)', () => {
     expect(rows).toHaveLength(6);
     expect(rows[4]).toBe('거리·물류4건11%');
     // 그 밖 = 3 + 2 + 1
-    expect(rows[5]).toBe('그 밖6건17%');
+    expect(rows[5]).toBe('기타6건17%');
     expect(screen.getAllByTestId('reaction-pie-bad-slice')).toHaveLength(6);
-    await userEvent.click(screen.getByRole('button', { name: /그 밖/ }));
-    expect(screen.getByTestId('reaction-detail-title')).toHaveTextContent('걸린 부분 › 그 밖 6건');
+    await userEvent.click(screen.getByRole('button', { name: /기타/ }));
+    expect(screen.getByTestId('reaction-detail-title')).toHaveTextContent(
+      '부정 평가 요인 › 기타 6건',
+    );
     expect(screen.getAllByTestId('reaction-detail-link').map((link) => link.textContent)).toEqual([
       '가상일(가상)',
       '가상이(가상)',
@@ -440,7 +440,7 @@ describe('영업 분석 › 상대 반응 카드 (#985)', () => {
     renderCard();
     await screen.findByText('긍정적');
     expect(screen.getByTestId('reaction-pie-good-sub')).toHaveTextContent(
-      '긍정적 14건 가운데 부분을 고른 10건',
+      '긍정적 14건 가운데 세부 항목을 선택한 10건',
     );
     // 비율은 파이에 그린 조각들(10건) 안에서의 몫이다.
     expect(legendTexts('reaction-pie-good')).toEqual(['품질·인증6건60%', '공정·기술4건40%']);
@@ -457,7 +457,7 @@ describe('영업 분석 › 상대 반응 카드 (#985)', () => {
     });
     renderCard();
     expect(await screen.findByTestId('reaction-empty')).toHaveTextContent(
-      '아직 상대 반응을 남긴 접촉이 없습니다. 기록 남기기에서 통화 · 메일 · 대면을 저장할 때 상대 반응을 고르면 여기에 쌓입니다.',
+      '상대 반응이 등록된 접촉 기록이 없습니다. 접촉을 기록할 때 반응을 선택하면 집계에 반영됩니다.',
     );
     expect(screen.getByTestId('reaction-basis')).toHaveTextContent(
       '통화 · 메일 · 대면 7건 가운데 반응을 남긴 0건',
@@ -474,7 +474,7 @@ describe('영업 분석 › 상대 반응 카드 (#985)', () => {
     renderCard();
     const error = await screen.findByRole('alert');
     expect(error).toHaveTextContent('상대 반응을 불러오지 못했습니다');
-    expect(screen.getByRole('heading', { level: 2 })).toHaveTextContent('상대 반응');
+    expect(screen.getByRole('heading', { level: 2 })).toHaveTextContent('고객 반응 분석');
     expect(screen.queryByTestId('reaction-pies')).not.toBeInTheDocument();
     await userEvent.click(within(error).getByRole('button', { name: '다시 시도' }));
     expect(await screen.findByTestId('reaction-pies')).toBeInTheDocument();

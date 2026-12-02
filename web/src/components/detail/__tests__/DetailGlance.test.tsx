@@ -146,7 +146,7 @@ describe('DetailGlance — 근거가 많은 회사 (#996)', () => {
   it('Given 근거 줄이 많은 회사 When 한눈에 Then 갈래마다 값이 있는 만큼 줄이 보이고 이름표는 갈래에 한 번씩만 있다', () => {
     renderRich();
     const box = screen.getByTestId('detail-glance');
-    expect(within(box).getByRole('heading', { level: 2 })).toHaveTextContent(/^한눈에$/);
+    expect(within(box).getByRole('heading', { level: 2 })).toHaveTextContent(/^기업 개요$/);
     expect(within(box).getByTestId('block-heading-bar')).toBeInTheDocument();
     // 이름표(갈래)는 넷, 줄은 그보다 많다. 줄 수는 고정이 아니다.
     const labels = within(within(box).getByTestId('glance-keys')).getAllByRole('term');
@@ -471,7 +471,7 @@ describe('DetailGlance — 위치 (#996)', () => {
     );
     expect(
       within(screen.getByTestId('glance-location')).getByTestId('company-address-edit-button'),
-    ).toHaveTextContent('주소 고치기');
+    ).toHaveTextContent('주소 수정');
     unmount();
     render(
       <FrameContext.Provider value={frame}>
@@ -486,7 +486,7 @@ describe('DetailGlance — 위치 (#996)', () => {
     );
     const location = screen.getByTestId('glance-location');
     expect(within(location).getByTestId('company-address-edit-button')).toHaveTextContent(
-      '주소 넣기',
+      '주소 등록',
     );
     expect(within(location).queryByTestId('detail-map-links')).not.toBeInTheDocument();
   });
@@ -512,7 +512,7 @@ describe('DetailGlance — 근거 상태 작은 줄 (#674 → #996에서 맨 아
       />,
     );
     expect(screen.getByTestId('glance-evidence-text')).toHaveTextContent(
-      '근거 없음 · 홈페이지 못 찾음',
+      '근거 없음 · 공식 홈페이지 미확인',
     );
   });
 

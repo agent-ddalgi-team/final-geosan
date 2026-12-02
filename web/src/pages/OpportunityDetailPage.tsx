@@ -612,6 +612,7 @@ export default function OpportunityDetailPage() {
                   data-testid="detail-glance-why"
                   style={{
                     display: 'grid',
+                    gridTemplateColumns: 'minmax(0, 1fr)',
                     alignContent: 'start',
                     padding: detailLayout.cardPadding,
                     background: colors.bgContainer,

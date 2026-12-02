@@ -236,7 +236,7 @@ def test_ask_sends_picked_values_and_returns_answer_with_sources(assistant_env):
         name_b,
         name_c,
         "2026-10-06 전화 연결됨",
-        "고른 답: 지금 도금은 어떻게 하나요? → 외주 줌",
+        "고른 답: 지금 도금은 어떻게 하나요? → 외주 처리",
         "2026-10-12 메일 연결됨",
         "가격",
         tomorrow(),
@@ -410,7 +410,8 @@ def test_cancelled_contact_and_its_answers_are_left_out(assistant_env):
     )
     assert response.status_code == 200, response.text
     assert ask(client).status_code == 200
-    assert "2026-10-06 전화" not in fake.sent and "외주 줌" not in fake.sent
+    (payload,) = fake.payloads
+    assert "2026-10-06 전화" not in payload["input"] and "외주 처리" not in payload["input"]
 
 
 def test_failed_ai_reply_is_an_error_not_an_empty_answer(assistant_env):
@@ -486,7 +487,7 @@ def test_call_prep_shows_own_contacts_step_and_changes_nothing(assistant_env):
     before = row_counts()
     assert call_prep(client, opp_ids[0]).status_code == 200
     assert row_counts() == before
-    for expected in ("2026-10-06 전화 연결됨", "외주 줌", "| 거절 | 해당 없음 |", "가격"):
+    for expected in ("2026-10-06 전화 연결됨", "외주 처리", "| 거절 | 해당 없음 |", "가격"):
         assert expected in fake.payloads[0]["input"], expected
 
 
@@ -509,6 +510,7 @@ def test_ask_instructions_tell_not_to_append_unrelated_companies(assistant_env):
     assert response.status_code == 200, response.text
     instructions = fake.payloads[0]["instructions"]
     assert "질문과 관계없는 회사를 덧붙이지 않는다." in instructions
+    assert "기업과 공장의 수는 '곳'으로 표시합니다." in instructions
     assert "기록에 없으면 없다고만 답하고 다른 회사를 예로 들지 않는다." in instructions
     # sources 계산은 바꾸지 않았다: 답 글에 이름이 나온 회사는 지금처럼 근거로 달린다.
     assert response.json()["data"]["sources"] == [{"oppId": opp_ids[1], "name": b_name}]

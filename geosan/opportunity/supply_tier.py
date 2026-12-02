@@ -31,6 +31,7 @@ from geosan.config.schemas import FileModel
 from geosan.evidence.contacts import scrub_contacts
 from geosan.evidence.openai_search import _HttpError, _Usage
 from geosan.evidence.transfer import configuration_error, finish_search, reserve_supply_tier
+from geosan.evidence.writing_style import SALES_WRITING_STYLE
 from geosan.opportunity.candidate_pick import REPO_ROOT, TIMEOUT_SECONDS, _answer, _post
 from geosan.opportunity.models import Customer, Opportunity
 from geosan.storage.session import session_scope
@@ -165,7 +166,7 @@ def _call(prompt, rows, model, key, *, requested_by, batch_id, opp_id, db_path):
     payload = {
         "model": model,
         "store": False,
-        "instructions": prompt,
+        "instructions": f"{prompt}\n\n{SALES_WRITING_STYLE}",
         "input": json.dumps(rows, ensure_ascii=False),
     }
     for attempt in range(2):

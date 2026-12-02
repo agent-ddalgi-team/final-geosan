@@ -100,7 +100,7 @@ describe('영업 코치 칸이 지금 화면을 보낸다', () => {
     expect(screen.queryByTestId('assistant-ask-hint')).not.toBeInTheDocument();
     expect(screen.getByTestId('assistant-intro').textContent).toBe(texts.intro.LIST);
     expect(texts.intro.LIST).toBe(
-      '화면에 보이는 후보와 영업 기록을 바탕으로 답합니다. 궁금한 것을 물어보세요.',
+      '화면에 보이는 후보와 영업 기록을 바탕으로 답합니다. 질문을 입력해 주세요.',
     );
     await user.type(input, '아산 적합도 상 가까운 곳?');
     await user.click(screen.getByTestId('assistant-ask-button'));

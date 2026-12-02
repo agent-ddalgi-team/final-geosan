@@ -176,7 +176,7 @@ describe('꼬리 질문에서 다음 일정까지 잡는다 (#683)', () => {
 
     await pick(user, 'NEXT_ACTION', '견적');
     const question = screen.getByTestId('sales-question-NEXT_ACTION');
-    expect(within(question).getByTestId('sales-next-date-field')).toHaveTextContent('언제 할까요?');
+    expect(within(question).getByTestId('sales-next-date-field')).toHaveTextContent('일정 날짜');
     // 눌러 여는 칸이 아니라 이번 달 달력이 처음부터 펼쳐져 있다(#740).
     expect(within(question).getByTestId('sales-next-quick')).toHaveAttribute(
       'data-month',
@@ -343,7 +343,7 @@ describe('따로 있는 "다음 일정" 칸은 접어 둔다 (#683)', () => {
   it('일정이 없으면 "다음 일정 없음"과 [일정 잡기]가 보인다', () => {
     renderArea();
     expect(screen.getByTestId('records-schedule-current')).toHaveTextContent('다음 일정 없음');
-    expect(screen.getByTestId('records-schedule-toggle')).toHaveTextContent('일정 잡기');
+    expect(screen.getByTestId('records-schedule-toggle')).toHaveTextContent('일정 등록');
   });
 
   it('[일정만 바꾸기]를 누르면 지금 일정이 든 칸이 그 자리에서 펼쳐지고, 고쳐 저장하면 한 줄이 새 값으로 바뀐다', async () => {
@@ -355,7 +355,7 @@ describe('따로 있는 "다음 일정" 칸은 접어 둔다 (#683)', () => {
     expect(screen.getByTestId('records-schedule-toggle')).toHaveTextContent('접기');
     expect(screen.getByTestId('records-schedule-quick')).toHaveAttribute('data-month', '2099-11');
     expect(screen.getByTestId('records-schedule-quick-picked')).toHaveTextContent(
-      `고른 날짜: ${quickDateLabel(FUTURE)}`,
+      `선택한 날짜 ${quickDateLabel(FUTURE)}`,
     );
     expect(screen.getByTestId('records-schedule-note')).toHaveValue('견적');
 
@@ -400,7 +400,7 @@ describe('따로 있는 "다음 일정" 칸은 접어 둔다 (#683)', () => {
     await user.click(screen.getByTestId('records-schedule-toggle'));
     expect(screen.getByTestId('records-schedule-quick')).toHaveAttribute('data-month', '2099-11');
     expect(screen.getByTestId('records-schedule-quick-picked')).toHaveTextContent(
-      `고른 날짜: ${quickDateLabel(FUTURE)}`,
+      `선택한 날짜 ${quickDateLabel(FUTURE)}`,
     );
     expect(screen.getByTestId('records-schedule-note')).toHaveValue('다시 연락');
   });

@@ -217,17 +217,15 @@ describe('관심 기업 줄의 "의견 전 n" 꼬리표 (#987)', () => {
     noOpinionIs(3);
     renderMenu();
     const tag = await screen.findByTestId(TAG);
-    expect(tag).toHaveTextContent(/^의견 전 3$/);
-    expect(tag).toHaveAttribute('title', '의견을 안 고른 관심 기업 3곳');
+    expect(tag).toHaveTextContent(/^검토 의견 미입력 3$/);
+    expect(tag).toHaveAttribute('title', '검토 의견 미입력 기업 3곳');
     // 꼬리표 글자는 낭독에서 빼고, 뜻은 링크 이름으로 읽힌다.
     expect(tag).toHaveAttribute('aria-hidden', 'true');
     expect(tag).toHaveStyle({ background: opinionNudge.bg, color: opinionNudge.fg });
     const link = screen.getByTestId('nav-bookmarks-link');
     expect(link).toContainElement(tag);
-    expect(link).toHaveAttribute('aria-label', '관심 기업, 의견을 안 고른 관심 기업 3곳');
-    expect(screen.getByRole('link', { name: '관심 기업, 의견을 안 고른 관심 기업 3곳' })).toBe(
-      link,
-    );
+    expect(link).toHaveAttribute('aria-label', '관심 기업, 검토 의견 미입력 기업 3곳');
+    expect(screen.getByRole('link', { name: '관심 기업, 검토 의견 미입력 기업 3곳' })).toBe(link);
     // 이름 뒤에 놓이고, 그림 틀 안에는 없다.
     expect(
       within(link).getByText('관심 기업').compareDocumentPosition(tag) &
@@ -244,13 +242,13 @@ describe('관심 기업 줄의 "의견 전 n" 꼬리표 (#987)', () => {
     renderMenu();
     const tag = await screen.findByTestId(TAG);
     const badge = screen.getByTestId('nav-bookmarks-link-badge');
-    expect(tag).toHaveTextContent(/^의견 전 3$/);
+    expect(tag).toHaveTextContent(/^검토 의견 미입력 3$/);
     expect(badge).toHaveTextContent(/^2$/);
     expect(badge).toHaveAttribute('title', '새 소식 2곳');
     expect(tag.compareDocumentPosition(badge) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(screen.getByTestId('nav-bookmarks-link')).toHaveAttribute(
       'aria-label',
-      '관심 기업, 새 소식 2곳, 의견을 안 고른 관심 기업 3곳',
+      '관심 기업, 새 소식 2곳, 검토 의견 미입력 기업 3곳',
     );
   });
 
@@ -290,13 +288,9 @@ describe('관심 기업 줄의 "의견 전 n" 꼬리표 (#987)', () => {
     expect(await within(icon).findByTestId('nav-bookmarks-link-badge')).toHaveTextContent(/^2$/);
     expect(screen.queryByTestId(TAG)).toBeNull();
     const link = screen.getByTestId('nav-bookmarks-link');
-    expect(link).not.toHaveTextContent('의견 전');
-    expect(link).toHaveAttribute(
-      'aria-label',
-      '관심 기업, 새 소식 2곳, 의견을 안 고른 관심 기업 3곳',
-    );
+    expect(link).toHaveAttribute('aria-label', '관심 기업, 새 소식 2곳, 검토 의견 미입력 기업 3곳');
     expect(link.querySelector('.side-nav-tip')).toHaveTextContent(
-      '관심 기업, 새 소식 2곳, 의견을 안 고른 관심 기업 3곳',
+      '관심 기업, 새 소식 2곳, 검토 의견 미입력 기업 3곳',
     );
   });
 
@@ -307,7 +301,7 @@ describe('관심 기업 줄의 "의견 전 n" 꼬리표 (#987)', () => {
     await waitFor(() =>
       expect(screen.getByTestId('nav-bookmarks-link')).toHaveAttribute(
         'aria-label',
-        '관심 기업, 의견을 안 고른 관심 기업 3곳',
+        '관심 기업, 검토 의견 미입력 기업 3곳',
       ),
     );
     expect(screen.queryByTestId(TAG)).toBeNull();
@@ -318,10 +312,10 @@ describe('관심 기업 줄의 "의견 전 n" 꼬리표 (#987)', () => {
     noOpinionIs(120);
     renderMenu();
     const tag = await screen.findByTestId(TAG);
-    expect(tag).toHaveTextContent(/^의견 전 99\+$/);
-    expect(tag).toHaveAttribute('title', '의견을 안 고른 관심 기업 120곳');
-    expect(frame.menuNoOpinion(99)).toBe('의견 전 99');
-    expect(frame.menuNoOpinion(100)).toBe('의견 전 99+');
+    expect(tag).toHaveTextContent(/^검토 의견 미입력 99\+$/);
+    expect(tag).toHaveAttribute('title', '검토 의견 미입력 기업 120곳');
+    expect(frame.menuNoOpinion(99)).toBe('검토 의견 미입력 99');
+    expect(frame.menuNoOpinion(100)).toBe('검토 의견 미입력 99+');
   });
 
   it('Given 숫자를 못 읽음 When 메뉴 Then "의견 전" 꼬리표도 없다', async () => {

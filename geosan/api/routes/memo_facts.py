@@ -146,7 +146,7 @@ def _source_error(session: Session, opp_id: str, item: MemoFactInput) -> str | N
     """새로 올리거나 다시 올릴 글의 근거 기록이 틀린 이유. 맞으면 None."""
     source = _source_row(session, opp_id, item.source_record_kind, item.source_record_id)
     if source is None:
-        return "이 회사의 메모 글이 있는 기록이 아닙니다. 화면을 새로 고쳐 주세요."
+        return "해당 기업의 메모 기록이 아닙니다. 화면을 새로고침해 주세요."
     if source.cancelled_at is not None:
         return "잘못 입력으로 표시한 기록의 글은 올릴 수 없습니다."
     return None
@@ -176,7 +176,7 @@ def _item_error(
     else:
         rows = groups.get(item.fact_key)
         if rows is None:
-            return "factKey", "이 회사에 올린 적 없는 글입니다. 화면을 새로 고쳐 주세요."
+            return "factKey", "해당 기업에 반영된 메모가 아닙니다. 화면을 새로고침해 주세요."
         if item.fact_key in seen_keys:
             return "factKey", "같은 글이 두 번 있습니다."
         first = rows[0]

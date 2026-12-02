@@ -107,13 +107,18 @@ export function bestGradeOf(items: EvidenceView[]): string | null {
 /** 근거 한 건: "인용" — 출처 이름 ↗ · 출처 등급 B · 확인. 바로 위 근거와 출처가 같으면 "같은 출처"만. */
 function EvidenceQuote({ item, sameSource = false }: { item: EvidenceView; sameSource?: boolean }) {
   return (
-    <li data-testid="evidence-item" style={{ display: 'grid', gap: 2 }}>
-      <blockquote style={{ margin: 0, ...secondary }}>“{item.quote}”</blockquote>
+    <li data-testid="evidence-item" style={{ display: 'grid', gap: 2, minWidth: 0 }}>
+      <blockquote style={{ margin: 0, overflowWrap: 'anywhere', ...secondary }}>
+        “{item.quote}”
+      </blockquote>
       <div
         style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 8, ...secondary }}
       >
         <span aria-hidden="true">—</span>
-        <span data-testid="evidence-source">
+        <span
+          data-testid="evidence-source"
+          style={{ minWidth: 0, maxWidth: '100%', overflowWrap: 'anywhere' }}
+        >
           {sameSource
             ? texts.sameSource
             : splitSourceRef(item.sourceRef).map((part, index) =>

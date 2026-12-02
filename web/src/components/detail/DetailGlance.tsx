@@ -513,7 +513,7 @@ export default function DetailGlance({
     <section
       aria-labelledby="detail-glance-heading"
       data-testid="detail-glance"
-      style={{ display: 'grid', gap: 10 }}
+      style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr)', gap: 10 }}
     >
       <BlockHeading id="detail-glance-heading" title={texts.title} hint={keyTexts.hint} />
       <GlanceGroupList groups={groups} onGoRecord={onGoRecord} />
@@ -523,6 +523,7 @@ export default function DetailGlance({
           data-testid="glance-location"
           style={{
             display: 'grid',
+            gridTemplateColumns: 'minmax(0, 1fr)',
             gap: 6,
             paddingTop: 8,
             borderTop: `1px solid ${colors.borderSecondary}`,
@@ -535,7 +536,9 @@ export default function DetailGlance({
             {address || factoryLine ? (
               // 상자 없이(contents) 둬서 "위치" 이름표 · 주소 · 지도 링크가 한 줄에 이어지고 좁으면 차례로 줄이 바뀐다.
               <span style={{ display: 'contents' }} data-testid="glance-factory-profile">
-                <span>{[address, factoryLine].filter((part) => part).join(' · ')}</span>
+                <span style={{ minWidth: 0, overflowWrap: 'anywhere' }}>
+                  {[address, factoryLine].filter((part) => part).join(' · ')}
+                </span>
                 {factoryLine && header.factoryProfile ? (
                   <span style={secondary}>
                     (

@@ -74,7 +74,7 @@ describe('영업 분석 화면 › 클레임이 있었던 거래처 (#1002)', ()
     vi.unstubAllEnvs();
   });
 
-  it('Given 클레임 4건 · 3곳 When 화면을 열면 Then 구역은 상대 반응 카드 바로 아래 · 기록에서 배우기 위에 있고 반응 창구는 한 번만 불렀다', async () => {
+  it('Given 클레임 4건 · 3곳 When 화면을 열면 Then 구역은 접힌 참고 자료 안에 있고 반응 창구는 한 번만 불렀다', async () => {
     const reactionPaths = installFetch(CLAIM_SAMPLE, CLAIM_SAMPLE);
     renderAt('/sales-analysis');
     const list = await screen.findByTestId('claim-list');
@@ -82,9 +82,14 @@ describe('영업 분석 화면 › 클레임이 있었던 거래처 (#1002)', ()
       /^기간 안 클레임 4건 · 3곳$/,
     );
     const card = screen.getByTestId('reaction-card');
-    const patterns = screen.getByTestId('patterns-layout');
-    expect(card.nextElementSibling).toBe(list);
-    expect(list.compareDocumentPosition(patterns) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    const reference = screen.getByTestId('analysis-reference');
+    const learning = screen.getByTestId('analysis-learning');
+    expect(reference).toContainElement(list);
+    expect(card.compareDocumentPosition(reference) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(list.compareDocumentPosition(learning) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(list).not.toBeVisible();
+    await userEvent.click(within(reference).getByText('참고 자료 보기'));
+    expect(list).toBeVisible();
     // 카드와 구역이 같은 응답을 쓴다(구역 때문에 요청이 하나 더 나가지 않는다).
     expect(reactionPaths).toEqual(['/sales-analysis/reactions']);
   });

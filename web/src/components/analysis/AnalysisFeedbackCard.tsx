@@ -40,9 +40,6 @@ function Claims({ items, testId }: { items: FeedbackClaim[]; testId: string }) {
       {items.map((item, index) => (
         <li key={`${testId}-${index}`}>
           <span>{item.text}</span>
-          <span data-testid="feedback-evidence" style={{ ...secondary, display: 'block' }}>
-            {t.evidence(item.evidence)}
-          </span>
         </li>
       ))}
     </ul>
@@ -94,29 +91,14 @@ function Compared({ feedback }: { feedback: AnalysisFeedback }) {
 
 /** 받은 분석 본문(돌아보기·실패·성공·다음엔·일정 제안·뺀 것·비교·받은 날). #918 지난 분석도 같은 모양으로 보인다. */
 export function FeedbackBody({ feedback }: { feedback: AnalysisFeedback }) {
+  const evidence = [
+    ...(feedback.lookBack ?? []),
+    ...Object.values(feedback.failure).flat(),
+    ...Object.values(feedback.success).flat(),
+    ...feedback.next,
+  ].filter((item) => item.evidence.length > 0);
   return (
     <>
-      {(feedback.lookBack ?? []).length > 0 ? (
-        <section data-testid="feedback-look-back" style={{ display: 'grid', gap: 6 }}>
-          <h3 style={{ margin: 0, fontSize: typography.fontSize }}>{t.lookBackTitle}</h3>
-          {feedback.lookBackFrom ? (
-            <span style={secondary}>{t.lookBackFrom(feedback.lookBackFrom)}</span>
-          ) : null}
-          <Claims items={feedback.lookBack ?? []} testId="feedback-look-back-items" />
-        </section>
-      ) : null}
-      <Part
-        title={t.failureTitle}
-        parts={feedback.failure}
-        labels={t.parts}
-        testId="feedback-failure"
-      />
-      <Part
-        title={t.successTitle}
-        parts={feedback.success}
-        labels={t.successParts}
-        testId="feedback-success"
-      />
       {feedback.next.length > 0 ? (
         <section style={{ display: 'grid', gap: 6 }}>
           <h3 style={{ margin: 0, fontSize: typography.fontSize }}>{t.nextTitle}</h3>
@@ -134,23 +116,69 @@ export function FeedbackBody({ feedback }: { feedback: AnalysisFeedback }) {
           </ul>
         </section>
       ) : null}
-      {feedback.heldBack.length > 0 ? (
-        <section data-testid="feedback-held-back" style={{ display: 'grid', gap: 4 }}>
-          <strong style={{ fontSize: typography.fontSizeSecondary }}>{t.heldBackTitle}</strong>
-          <ul style={{ ...secondary, margin: 0, paddingLeft: 18 }}>
-            {feedback.heldBack.map((item, index) => (
-              <li key={`held-${index}`}>{item}</li>
-            ))}
-          </ul>
-        </section>
-      ) : null}
-      <Compared feedback={feedback} />
-      <p data-testid="feedback-generated" style={{ ...secondary, margin: 0 }}>
-        {t.generated(
-          feedback.generatedAt.slice(0, 10),
-          feedback.costUsd === null ? null : `$${feedback.costUsd.toFixed(4)}`,
-        )}
-      </p>
+      <Part
+        title={t.failureTitle}
+        parts={feedback.failure}
+        labels={t.parts}
+        testId="feedback-failure"
+      />
+      <Part
+        title={t.successTitle}
+        parts={feedback.success}
+        labels={t.successParts}
+        testId="feedback-success"
+      />
+      <details
+        data-testid="feedback-support-toggle"
+        style={{ paddingTop: 10, borderTop: '1px solid ' + colors.borderSecondary }}
+      >
+        <summary style={{ cursor: 'pointer', color: colors.textSecondary }}>
+          {t.supportTitle}
+        </summary>
+        <div style={{ display: 'grid', gap: 12, paddingTop: 10 }}>
+          {evidence.length > 0 ? (
+            <section style={{ display: 'grid', gap: 6 }}>
+              <h3 style={{ margin: 0, fontSize: typography.fontSizeSecondary }}>
+                {t.evidenceTitle}
+              </h3>
+              <ul style={{ margin: 0, paddingLeft: 18, display: 'grid', gap: 8 }}>
+                {evidence.map((item, index) => (
+                  <li key={index} data-testid="feedback-evidence" style={secondary}>
+                    <div>{item.text}</div>
+                    <div>{t.evidence(item.evidence)}</div>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          ) : null}
+          {(feedback.lookBack ?? []).length > 0 ? (
+            <section data-testid="feedback-look-back" style={{ display: 'grid', gap: 6 }}>
+              <h3 style={{ margin: 0, fontSize: typography.fontSize }}>{t.lookBackTitle}</h3>
+              {feedback.lookBackFrom ? (
+                <span style={secondary}>{t.lookBackFrom(feedback.lookBackFrom)}</span>
+              ) : null}
+              <Claims items={feedback.lookBack ?? []} testId="feedback-look-back-items" />
+            </section>
+          ) : null}
+          {feedback.heldBack.length > 0 ? (
+            <section data-testid="feedback-held-back" style={{ display: 'grid', gap: 4 }}>
+              <strong style={{ fontSize: typography.fontSizeSecondary }}>{t.heldBackTitle}</strong>
+              <ul style={{ ...secondary, margin: 0, paddingLeft: 18 }}>
+                {feedback.heldBack.map((item, index) => (
+                  <li key={`held-${index}`}>{item}</li>
+                ))}
+              </ul>
+            </section>
+          ) : null}
+          <Compared feedback={feedback} />
+          <p data-testid="feedback-generated" style={{ ...secondary, margin: 0 }}>
+            {t.generated(
+              feedback.generatedAt.slice(0, 10),
+              feedback.costUsd === null ? null : `$${feedback.costUsd.toFixed(4)}`,
+            )}
+          </p>
+        </div>
+      </details>
     </>
   );
 }
@@ -218,6 +246,7 @@ export default function AnalysisFeedbackCard({ period, reloadKey = 0 }: Analysis
       tabIndex={-1}
       aria-labelledby="analysis-feedback-title"
       data-testid="analysis-feedback"
+      data-feedback-state={feedback ? 'ready' : 'empty'}
       // 바로가기로 내려왔을 때 카드가 화면 맨 위에 딱 붙지 않게 조금 띄운다.
       style={{ ...box, scrollMarginTop: 16 }}
     >

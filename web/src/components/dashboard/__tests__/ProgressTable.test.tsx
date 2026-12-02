@@ -132,10 +132,10 @@ it('기본은 접촉 · 견적·샘플 · 성사 회사를 멈춘 회사 → 다
     // #972: 멈춘 회사는 회사 이름 옆에 "멈춘 회사" 꼬리표가 붙는다(예전에는 노란 줄).
     // #983: 다음 일정 칸은 일정이 없으면 "일정 없음" + [일정 잡기], 있으면 지금 글 + [바꾸기]
     // (예전에는 일정 없는 멈춘 회사가 "⚠ 다음 일정 없음", 그 밖은 "—"였다).
-    ['가상멈춤멈춘 회사', '접촉', '검수 담당', '11/5 대면 · 20일 전', '일정 없음일정 잡기'],
-    ['가상견적', '견적·샘플', '영업 담당', '11/14 메일 · 11일 전', '지난 일정 11/21바꾸기'],
-    ['가상접촉', '접촉', '영업 담당', '11/18 전화 · 7일 전', '11/28 전화바꾸기'],
-    ['가상성사', '성사', '—', '11/24 · 어제', '일정 없음일정 잡기'],
+    ['가상멈춤멈춘 회사', '접촉', '검수 담당', '11/5 대면 · 20일 전', '일정 없음일정 등록'],
+    ['가상견적', '견적·샘플', '영업 담당', '11/14 메일 · 11일 전', '지난 일정 11/21수정'],
+    ['가상접촉', '접촉', '영업 담당', '11/18 전화 · 7일 전', '11/28 전화수정'],
+    ['가상성사', '성사', '—', '11/24 · 어제', '일정 없음일정 등록'],
   ]);
   // 일정 글만 따로: 멈춘 회사의 "일정 없음"과 지난 일정은 주의색 굵게, 멈추지 않은 회사의 "일정 없음"은 보조 글자색.
   const next = screen.getAllByTestId('dashboard-progress-next-text');
@@ -277,7 +277,7 @@ describe('#1011 표는 5줄 높이로 보이고 나머지 줄은 표 안에서 �
     expect(box().style.overflowX).toBe('auto');
     expect(within(box()).getByRole('table').style.minWidth).toBe('560px');
     expect(screen.getByTestId('dashboard-progress-scroll-hint')).toHaveTextContent(
-      /^아래로 넘기면 나머지 3곳이 보입니다$/,
+      /^아래로 스크롤하면 나머지 3곳이 보입니다\.$/,
     );
     // 표 아래 안내는 표 상자 다음에 온다.
     expect(
@@ -297,7 +297,7 @@ describe('#1011 표는 5줄 높이로 보이고 나머지 줄은 표 안에서 �
     expect(screen.queryByRole('button', { name: '접기' })).not.toBeInTheDocument();
     expect(box().style.maxHeight).toBe(`${HEAD + SHOWN * LINE}px`);
     expect(screen.getByTestId('dashboard-progress-scroll-hint')).toHaveTextContent(
-      /^아래로 넘기면 나머지 6곳이 보입니다$/,
+      /^아래로 스크롤하면 나머지 6곳이 보입니다\.$/,
     );
   });
 
@@ -462,7 +462,7 @@ describe('#1011 표는 5줄 높이로 보이고 나머지 줄은 표 안에서 �
     expect(box().style.overflowY).toBe('auto');
     expect(box().style.overflowX).toBe('auto');
     expect(screen.getByTestId('dashboard-progress-scroll-hint')).toHaveTextContent(
-      /^아래로 넘기면 나머지 3곳이 보입니다$/,
+      /^아래로 스크롤하면 나머지 3곳이 보입니다\.$/,
     );
     // 열이 하나 늘어난 만큼 표 최소 폭을 넓힌다(다음 일정 칸 자리를 그대로 두려고). 더 좁으면 표 안에서 옆으로 넘겨 본다.
     expect(within(box()).getByRole('table').style.minWidth).toBe(
@@ -601,7 +601,7 @@ describe('#983 → #992 제목 옆 작은 단계 칸 자리', () => {
     );
     const hint = screen.getByTestId('dashboard-stage-hint');
     expect(hint).toHaveTextContent(
-      /^영업 단계 칸을 누르면 아래 목록이 그 단계 회사만 보입니다 · 숫자 옆 "\+2"는 이번 주에 들어온 곳$/,
+      /^단계를 선택하면 해당 단계의 기업만 보입니다\. · ‘\+2’는 이번 주 이 단계에 진입한 기업 수입니다\.$/,
     );
     const head = screen.getByTestId('dashboard-progress-head');
     expect(head.nextElementSibling).toBe(hint);
@@ -611,7 +611,7 @@ describe('#983 → #992 제목 옆 작은 단계 칸 자리', () => {
     view.unmount();
     renderTable({ stages: <div data-testid="stage-slot">단계 칸</div> });
     expect(screen.getByTestId('dashboard-stage-hint')).toHaveTextContent(
-      /^영업 단계 칸을 누르면 아래 목록이 그 단계 회사만 보입니다$/,
+      /^단계를 선택하면 해당 단계의 기업만 보입니다\.$/,
     );
   });
 
@@ -630,7 +630,7 @@ describe('#983 → #992 제목 옆 작은 단계 칸 자리', () => {
       </MemoryRouter>,
     );
     expect(screen.getByTestId('dashboard-stage-hint')).toHaveTextContent(
-      /^영업 단계 칸을 누르면 아래 목록이 그 단계 회사만 보입니다 · 지금 "접촉" 2곳을 보는 중 모든 단계 보기 · 숫자 옆 "\+2"는 이번 주에 들어온 곳$/,
+      /^단계를 선택하면 해당 단계의 기업만 보입니다\. · 지금 "접촉" 2곳을 보는 중 모든 단계 보기 · ‘\+2’는 이번 주 이 단계에 진입한 기업 수입니다\.$/,
     );
     expect(screen.getByTestId('dashboard-progress-stage')).toHaveTextContent(
       /^지금 "접촉" 2곳을 보는 중 모든 단계 보기$/,
@@ -679,12 +679,12 @@ describe('#983 다음 일정 칸에서 바로 일정 잡기 · 바꾸기', () =>
 
   it('일정이 없는 줄은 [일정 잡기], 있는 줄(지난 일정 포함)은 [바꾸기]이고, 단추 이름에 회사 이름이 실린다', () => {
     renderTable();
-    expect(buttonOf('가상멈춤')).toHaveTextContent(/^일정 잡기$/);
-    expect(buttonOf('가상멈춤')).toHaveAccessibleName('가상멈춤 일정 잡기');
-    expect(buttonOf('가상견적')).toHaveTextContent(/^바꾸기$/);
-    expect(buttonOf('가상견적')).toHaveAccessibleName('가상견적 일정 바꾸기');
-    expect(buttonOf('가상접촉')).toHaveTextContent(/^바꾸기$/);
-    expect(buttonOf('가상성사')).toHaveTextContent(/^일정 잡기$/);
+    expect(buttonOf('가상멈춤')).toHaveTextContent(/^일정 등록$/);
+    expect(buttonOf('가상멈춤')).toHaveAccessibleName('가상멈춤 일정 등록');
+    expect(buttonOf('가상견적')).toHaveTextContent(/^수정$/);
+    expect(buttonOf('가상견적')).toHaveAccessibleName('가상견적 일정 수정');
+    expect(buttonOf('가상접촉')).toHaveTextContent(/^수정$/);
+    expect(buttonOf('가상성사')).toHaveTextContent(/^일정 등록$/);
     // 처음에는 어느 줄도 펴져 있지 않다.
     expect(screen.queryByTestId('schedule-quick-edit')).not.toBeInTheDocument();
     expect(screen.queryByTestId('dashboard-progress-pick-staff')).not.toBeInTheDocument();
@@ -699,7 +699,7 @@ describe('#983 다음 일정 칸에서 바로 일정 잡기 · 바꾸기', () =>
     expect(buttonOf('가상견적')).toHaveAttribute('aria-expanded', 'true');
     // 지난 일정(11/21, 오늘은 11/25)은 "(지남)"이 붙고, 지난 날짜는 날짜 칸에 미리 넣지 않는다.
     expect(within(editor).getByTestId('schedule-quick-current')).toHaveTextContent(
-      '지금 일정: 11/21 견적 회신 (지남) → 저장하면 이 일정으로 바뀌고 달력에도 바로 보입니다',
+      '현재 일정 11/21 견적 회신 (기한 경과) · 저장하면 달력에 반영됩니다.',
     );
     expect(within(editor).getByTestId('schedule-quick-date')).toHaveValue('');
     expect(within(editor).getByTestId('schedule-quick-date')).toHaveAttribute('min', TODAY);
@@ -720,13 +720,13 @@ describe('#983 다음 일정 칸에서 바로 일정 잡기 · 바꾸기', () =>
     expect(within(open).getByTestId('schedule-quick-date')).toHaveValue('2026-11-28');
     expect(within(open).getByTestId('schedule-quick-note')).toHaveValue('전화');
     expect(within(open).getByTestId('schedule-quick-current')).toHaveTextContent(
-      '지금 일정: 11/28 전화 → 저장하면',
+      '현재 일정 11/28 전화 · 저장하면',
     );
     await userEvent.click(within(open).getByTestId('schedule-quick-cancel'));
     expect(screen.queryByTestId('schedule-quick-edit')).not.toBeInTheDocument();
     await userEvent.click(buttonOf('가상멈춤'));
     expect(screen.getByTestId('schedule-quick-current')).toHaveTextContent(
-      '지금 일정 없음 → 저장하면 달력에도 바로 보입니다',
+      '현재 일정 없음 · 저장하면 달력에 반영됩니다.',
     );
     await userEvent.click(buttonOf('가상멈춤'));
     expect(screen.queryByTestId('schedule-quick-edit')).not.toBeInTheDocument();
@@ -735,14 +735,14 @@ describe('#983 다음 일정 칸에서 바로 일정 잡기 · 바꾸기', () =>
   it('보기 전용 · 담당자 미선택이면 단추가 눌리지 않고 표 위에 "먼저 담당자를 고르세요"가 보인다', async () => {
     renderTable({ staffKey: null });
     expect(screen.getByTestId('dashboard-progress-pick-staff')).toHaveTextContent(
-      /^먼저 담당자를 고르세요$/,
+      /^먼저 담당자를 선택해 주세요\.$/,
     );
     const buttons = screen.getAllByTestId('dashboard-progress-schedule-button');
     expect(buttons).toHaveLength(4);
     for (const button of buttons) {
       expect(button).toBeDisabled();
-      expect(button).toHaveAttribute('title', '먼저 담당자를 고르세요');
-      expect(button).toHaveAccessibleDescription('먼저 담당자를 고르세요');
+      expect(button).toHaveAttribute('title', '먼저 담당자를 선택해 주세요.');
+      expect(button).toHaveAccessibleDescription('먼저 담당자를 선택해 주세요.');
     }
     await userEvent.click(buttons[0]);
     expect(screen.queryByTestId('schedule-quick-edit')).not.toBeInTheDocument();

@@ -160,6 +160,7 @@ export default function DetailMiniMap({
         width,
         height,
         maxWidth: '100%',
+        boxSizing: 'border-box',
         flexShrink: 0,
         borderRadius: detailTheme.radius,
         border: `1px solid ${detailTheme.border}`,

@@ -400,7 +400,7 @@ describe('OpportunityListPage 목록 머리 (#361)', () => {
       expect(await screen.findByText(bookmarkList.emptyAllBookmarked(18))).toBeInTheDocument();
       expect(screen.queryByText(states.listEmpty)).not.toBeInTheDocument();
       expect(bookmarkList.emptyAllBookmarked(18)).toBe(
-        '관심 기업으로 옮긴 18곳은 이 목록에서 빠져 있습니다. 위의 [관심 기업도 함께 보기]를 켜면 함께 보입니다.',
+        '관심 기업으로 등록한 18곳은 이 목록에서 제외됩니다. [관심 기업도 함께 보기]를 선택하면 포함됩니다.',
       );
     });
 

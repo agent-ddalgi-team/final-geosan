@@ -104,7 +104,7 @@ def operations(
     if not is_operations_staff(settings, staff_key):
         raise ForbiddenError(
             "운영 관리 화면은 운영 담당만 볼 수 있습니다.",
-            "운영 담당으로 고르거나, 설정 operations.staffKeys에 넣어 달라고 PM에게 요청해 주세요.",
+            "운영 권한이 있는 담당자를 선택해 주세요. 권한이 필요하면 관리자에게 문의해 주세요.",
         )
     now = utcnow()
     return OperationsEnvelope(

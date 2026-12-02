@@ -78,7 +78,7 @@ describe('상세 산업군 칩 (#646)', () => {
       expect(chip).not.toHaveTextContent('✓');
     }
     expect(screen.getByTestId('industry-confirm-button')).toHaveTextContent('확정');
-    expect(screen.getByTestId('industry-edit-button')).toHaveTextContent('고치기');
+    expect(screen.getByTestId('industry-edit-button')).toHaveTextContent('수정');
     expect(screen.queryByTestId('industry-chips-source')).not.toBeInTheDocument();
     expect(screen.getByTestId('industry-chips-hint')).toHaveTextContent(industryChips.hint);
   });
@@ -177,16 +177,16 @@ describe('상세 산업군 칩 (#646)', () => {
     [
       '사례 파일 값',
       { industries: ['기계·설비'], source: 'CASE_FILE' },
-      '다르면 [고치기]로 바꿉니다.',
+      '등록된 산업군이 다르면 [수정]에서 변경해 주세요.',
       false,
     ],
     [
       '담당자 확정',
       { industries: ['기계·설비'], source: 'STAFF' },
-      '다르면 [고치기]로 바꿉니다.',
+      '등록된 산업군이 다르면 [수정]에서 변경해 주세요.',
       false,
     ],
-    ['값 없음', { industries: [], source: null }, '[고치기]로 산업군을 고릅니다.', false],
+    ['값 없음', { industries: [], source: null }, '[수정]에서 산업군을 선택해 주세요.', false],
   ] as const)('안내 글은 상태(%s)에 보이는 단추와 맞는다', (_name, props, hint, hasConfirm) => {
     renderChips({ industries: [...props.industries], source: props.source });
     const text = screen.getByTestId('industry-chips-hint').textContent ?? '';

@@ -52,8 +52,8 @@ it('Given 계정 방식 401 When 접속 화면 Then 두 칸에 안내 글이 있
     }),
   );
   renderGate();
-  const id = await screen.findByPlaceholderText('아이디를 입력하세요');
-  const password = screen.getByPlaceholderText('비밀번호를 입력하세요');
+  const id = await screen.findByPlaceholderText('아이디를 입력해 주세요');
+  const password = screen.getByPlaceholderText('비밀번호를 입력해 주세요');
   const submit = screen.getByRole('button', { name: '접속' });
   expect(submit).toBeDisabled();
   fireEvent.change(id, { target: { value: 'sales-1' } });
@@ -346,17 +346,17 @@ it('Given 첫 로그인(임시 비밀번호) When 이름·새 비밀번호를 �
   expect(await screen.findByTestId('profile-setup')).toBeInTheDocument();
   expect(screen.queryByText('보호된 업무 화면')).not.toBeInTheDocument();
   const save = screen.getByRole('button', { name: '저장하고 시작' });
-  fireEvent.change(screen.getByLabelText('화면에 보일 이름'), { target: { value: ' 영업 김 ' } });
-  fireEvent.change(screen.getByLabelText('받은 임시 비밀번호'), { target: { value: 'temp-pass' } });
+  fireEvent.change(screen.getByLabelText('표시 이름'), { target: { value: ' 영업 김 ' } });
+  fireEvent.change(screen.getByLabelText('임시 비밀번호'), { target: { value: 'temp-pass' } });
   fireEvent.change(screen.getByLabelText('새 비밀번호 (8자 이상)'), {
     target: { value: 'new-pass-1' },
   });
-  fireEvent.change(screen.getByLabelText('새 비밀번호 한 번 더'), {
+  fireEvent.change(screen.getByLabelText('새 비밀번호 확인'), {
     target: { value: 'new-pass-2' },
   });
   expect(screen.getByText('새 비밀번호 두 칸이 다릅니다.')).toBeInTheDocument();
   expect(save).toBeDisabled();
-  fireEvent.change(screen.getByLabelText('새 비밀번호 한 번 더'), {
+  fireEvent.change(screen.getByLabelText('새 비밀번호 확인'), {
     target: { value: 'new-pass-1' },
   });
   fireEvent.click(save);
@@ -381,12 +381,12 @@ it('Given 첫 로그인 When 서버가 이름을 거부 Then 이유를 보이고
   );
   renderGate();
   await screen.findByTestId('profile-setup');
-  fireEvent.change(screen.getByLabelText('화면에 보일 이름'), { target: { value: '김 010' } });
-  fireEvent.change(screen.getByLabelText('받은 임시 비밀번호'), { target: { value: 'temp-pass' } });
+  fireEvent.change(screen.getByLabelText('표시 이름'), { target: { value: '김 010' } });
+  fireEvent.change(screen.getByLabelText('임시 비밀번호'), { target: { value: 'temp-pass' } });
   fireEvent.change(screen.getByLabelText('새 비밀번호 (8자 이상)'), {
     target: { value: 'new-pass-1' },
   });
-  fireEvent.change(screen.getByLabelText('새 비밀번호 한 번 더'), {
+  fireEvent.change(screen.getByLabelText('새 비밀번호 확인'), {
     target: { value: 'new-pass-1' },
   });
   fireEvent.click(screen.getByRole('button', { name: '저장하고 시작' }));

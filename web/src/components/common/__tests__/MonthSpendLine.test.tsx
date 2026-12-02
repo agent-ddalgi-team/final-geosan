@@ -60,7 +60,7 @@ describe('이번 달 AI 사용액 줄 (#549)', () => {
         <HomepageControls oppId="opp-1" onReload={() => {}} />
       </FrameContext.Provider>,
     );
-    expect(screen.getByTestId('homepage-rerun-button')).toHaveAccessibleName('다시 조사 유료');
+    expect(screen.getByTestId('homepage-rerun-button')).toHaveAccessibleName('AI 재조사 유료');
     await waitFor(() =>
       expect(screen.getByTestId('month-spend')).toHaveTextContent('이번 달 AI 사용 $0.74 / $20.00'),
     );
@@ -76,9 +76,9 @@ describe('이번 달 AI 사용액 줄 (#549)', () => {
   // (바뀜 #981, PM 결정 2026-11-28) 예전 기대: 돈이 드는 단추 이름에 💰가 붙는다.
   // 지금: 글에는 💰가 없고, 누르면 돈이 드는 단추에만 글 뒤 "유료" 꼬리표를 붙여 표시한다.
   it('이 줄 옆 단추의 글에는 💰가 남아 있지 않고, 돈이 드는 [다시 조사]는 "유료" 꼬리표로 표시한다', () => {
-    expect(homepageControls.rerunButton).toBe('다시 조사');
+    expect(homepageControls.rerunButton).toBe('AI 재조사');
     // [붙여넣고 조사]는 칸만 여는 단추이고, 비용은 그 안의 [조사]를 누를 때 든다.
-    expect(reviewArea.pasteButton).toBe('붙여넣고 조사');
+    expect(reviewArea.pasteButton).toBe('공개 본문 조사');
     expect(reviewArea.pasteSubmit).toBe('조사');
     mockedMonth.mockResolvedValue({
       data: { month: { usedUsd: 0.74, limitUsd: 20, usedCalls: 12, limitCalls: 1000 } },

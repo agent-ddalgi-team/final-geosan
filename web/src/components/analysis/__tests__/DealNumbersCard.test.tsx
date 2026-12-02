@@ -64,7 +64,7 @@ describe('영업 분석 › 영업기회 · 예상 매출 카드 (#1025)', () =>
       within(card).getByRole('heading', { level: 2, name: '영업기회 · 예상 매출' }),
     ).toBeVisible();
     expect(screen.getByTestId('deal-numbers-hint')).toHaveTextContent(
-      '기록과 담당자가 적은 금액만으로 계산 · AI 없음',
+      '기록과 담당자가 입력한 금액만으로 계산 · AI 없음',
     );
     expect(tile('new')).toHaveTextContent('새 영업기회4건이번 달 · 지난달 2건');
     expect(tile('new')).toHaveAttribute('data-accent', 'true');
@@ -133,12 +133,12 @@ describe('영업 분석 › 영업기회 · 예상 매출 카드 (#1025)', () =>
         .getAllByRole('columnheader')
         .map((head) => head.textContent),
     ).toEqual([
-      '지금 단계',
+      '영업 단계',
       '회사',
-      '금액 적은 곳',
+      '금액 입력 기업 수',
       '예상 매출',
       '예상 이익',
-      '이 단계의 성사율',
+      '단계별 성사율',
       '기대 매출',
       '기대 이익',
     ]);
@@ -224,12 +224,14 @@ describe('영업 분석 › 영업기회 · 예상 매출 카드 (#1025)', () =>
     renderCard();
     await screen.findByTestId('deal-step-table');
     const row = stepRow('방문·샘플');
-    expect(within(row).getByTestId('deal-step-held')).toHaveTextContent('판단 보류 · 표본 6곳');
+    expect(within(row).getByTestId('deal-step-held')).toHaveTextContent(
+      '성사율 산정 보류 · 표본 6곳',
+    );
     expect(within(row).getByTestId('deal-step-ratio')).not.toHaveTextContent('%');
     expect(within(row).getByTestId('deal-step-expected-revenue').textContent).toBe('—');
     expect(within(row).getByTestId('deal-step-expected-profit').textContent).toBe('—');
     expect(screen.getByTestId('deal-held-notice').textContent).toBe(
-      '방문·샘플 2곳(예상 매출 1.7억)은 지난 기록이 10곳보다 적어 성사율을 믿기 어려워 기대 매출에 넣지 않았습니다.',
+      '방문·샘플 2곳(예상 매출 1.7억)은 성사율 표본이 10곳 미만이라 기대 매출에서 제외했습니다.',
     );
   });
 
@@ -260,7 +262,7 @@ describe('영업 분석 › 영업기회 · 예상 매출 카드 (#1025)', () =>
     renderCard();
     const line = await screen.findByTestId('deal-missing');
     expect(line.textContent).toBe(
-      '금액을 안 적은 진행 중 회사 3곳: G정공(가상) · S금속(가상) · H테크(가상)',
+      '예상 금액 미입력 기업 3곳 G정공(가상) · S금속(가상) · H테크(가상)',
     );
     const links = within(line).getAllByTestId('deal-missing-link');
     expect(links.map((link) => link.getAttribute('href'))).toEqual([
@@ -280,7 +282,7 @@ describe('영업 분석 › 영업기회 · 예상 매출 카드 (#1025)', () =>
     given(dealNumbersWith({ pipeline: { ...DEAL_NUMBERS_SAMPLE.pipeline, missing } }));
     renderCard();
     const line = await screen.findByTestId('deal-missing');
-    expect(line).toHaveTextContent(`금액을 안 적은 진행 중 회사 ${MISSING_SHOWN + 3}곳:`);
+    expect(line).toHaveTextContent(`예상 금액 미입력 기업 ${MISSING_SHOWN + 3}곳`);
     expect(within(line).getAllByTestId('deal-missing-link')).toHaveLength(MISSING_SHOWN);
     expect(screen.getByTestId('deal-missing-more')).toHaveTextContent('외 3곳');
   });
@@ -289,7 +291,7 @@ describe('영업 분석 › 영업기회 · 예상 매출 카드 (#1025)', () =>
     given();
     const first = renderCard();
     expect(await screen.findByTestId('deal-on-hold')).toHaveTextContent(
-      '보류 1곳의 예상 매출 8,000만은 합계에 넣지 않았습니다',
+      '보류 상태인 기업 1곳의 예상 매출 8,000만을 합계에서 제외했습니다.',
     );
     first.unmount();
     given(dealNumbersWith({ onHold: { companyCount: 2, filledCount: 0, revenueManwon: 0 } }));
@@ -298,7 +300,7 @@ describe('영업 분석 › 영업기회 · 예상 매출 카드 (#1025)', () =>
     expect(screen.queryByTestId('deal-on-hold')).not.toBeInTheDocument();
   });
 
-  it('달마다 새 영업기회: 막대 여섯 개가 오래된 달부터 놓이고, 그림을 읽어 주는 말에 달마다 건수가 들어 있으며, 이번 달만 진한 색이다', async () => {
+  it('새 영업기회: 막대 여섯 개가 오래된 달부터 놓이고, 그림을 읽어 주는 말에 달마다 건수가 들어 있으며, 이번 달만 진한 색이다', async () => {
     given(
       dealNumbersWith({
         newOpportunities: {
@@ -319,7 +321,7 @@ describe('영업 분석 › 영업기회 · 예상 매출 카드 (#1025)', () =>
     expect(chart).toHaveAttribute('role', 'img');
     expect(chart).toHaveAttribute(
       'aria-label',
-      '달마다 새 영업기회: 6월 1건, 7월 2건, 8월 0건, 9월 3건, 10월 2건, 11월 4건',
+      '새 영업기회: 6월 1건, 7월 2건, 8월 0건, 9월 3건, 10월 2건, 11월 4건',
     );
     const bars = within(chart).getAllByTestId('deal-monthly-bar');
     expect(bars.map((bar) => bar.textContent)).toEqual([
@@ -340,37 +342,22 @@ describe('영업 분석 › 영업기회 · 예상 매출 카드 (#1025)', () =>
     expect(fills[5].style.background).not.toBe(fills[4].style.background);
   });
 
-  it('성사한 곳 상자: 금액이 적혀 있으면 곳 수 · 예상 매출 · 예상 이익과 "추정" 풀이를 보인다', async () => {
+  it('성사 기업 상자: 성사 당시 금액이 있어도 기업 수만 표시한다', async () => {
     given();
     renderCard();
     const box = await screen.findByTestId('deal-won');
-    expect(box.textContent).toBe(
-      '성사한 곳 4곳 · 성사 때 적혀 있던 예상 매출 2.1억 · 예상 이익 4,100만실제로 들어온 매출이 아니라 성사 시점의 추정입니다',
-    );
+    expect(box.textContent).toBe('성사 기업 4곳');
   });
 
-  it('성사한 곳 상자: 금액을 적은 곳이 없으면 곳 수만 보이고 금액 말은 숨긴다', async () => {
+  it('성사 기업 상자: 금액이 저장된 곳이 없어도 기업 수를 표시한다', async () => {
     given(
       dealNumbersWith({
-        won: { companyCount: 4, filledCount: 0, revenueManwon: 0, profitManwon: 0 },
+        won: { companyCount: 2, filledCount: 0, revenueManwon: 0, profitManwon: 0 },
       }),
     );
     renderCard();
     const box = await screen.findByTestId('deal-won');
-    expect(box.textContent).toBe('성사한 곳 4곳');
-    expect(screen.queryByTestId('deal-won-amounts')).not.toBeInTheDocument();
-  });
-
-  it('성사한 곳 상자: 원가를 적은 곳이 없어 예상 이익이 0이면 이익 말만 뺀다', async () => {
-    given(
-      dealNumbersWith({
-        won: { companyCount: 2, filledCount: 2, revenueManwon: 9000, profitManwon: 0 },
-      }),
-    );
-    renderCard();
-    const box = await screen.findByTestId('deal-won');
-    expect(box).toHaveTextContent('성사한 곳 2곳 · 성사 때 적혀 있던 예상 매출 9,000만');
-    expect(box).not.toHaveTextContent('예상 이익');
+    expect(box.textContent).toBe('성사 기업 2곳');
   });
 
   it('"숫자를 내는 방법"은 접혀 있고, 다섯 줄에 서버가 준 기준(수요 확인 · 최근 12개월 · 10곳)이 들어 있다', async () => {
@@ -378,16 +365,16 @@ describe('영업 분석 › 영업기회 · 예상 매출 카드 (#1025)', () =>
     renderCard();
     const method = await screen.findByTestId('deal-method');
     expect(method).not.toHaveAttribute('open');
-    expect(screen.getByTestId('deal-method-toggle')).toHaveTextContent('숫자를 내는 방법');
+    expect(screen.getByTestId('deal-method-toggle')).toHaveTextContent('지표 산정 기준');
     const lines = within(method)
       .getAllByTestId('deal-method-line')
       .map((line) => line.textContent);
     expect(lines).toEqual([
-      '새 영업기회 1건 = 그 달에 "수요 확인" 단계에 처음 들어간 회사 1곳 (연락만 닿은 회사는 세지 않음)',
-      '예상 매출 · 예상 원가 · 단가 = 담당자가 기업 상세에 직접 적은 값. 고칠 때마다 날짜와 함께 한 줄씩 쌓여 지난 값이 남습니다',
-      '예상 이익 = 예상 매출 − 예상 원가 (원가를 안 적은 회사는 빼고 셈)',
-      '성사율 = 최근 12개월에 그 단계까지 갔고 결과가 난(성사 · 거절) 회사 가운데 성사한 비율. 표본이 10곳보다 적으면 "판단 보류"',
-      '기대 매출 · 기대 이익 = 예상 매출 · 예상 이익 × 지금 단계의 성사율',
+      '새 영업기회 1건 = 해당 월에 "수요 확인" 단계에 처음 진입한 기업 1곳입니다. 단순 접촉 기업은 제외합니다.',
+      '예상 매출 · 예상 원가 · 단가 = 담당자가 기업 상세에 입력한 값입니다. 수정할 때마다 변경 날짜와 이전 값이 저장됩니다.',
+      '예상 이익 = 예상 매출 − 예상 원가. 예상 원가 미입력 기업은 집계에서 제외합니다.',
+      '성사율 = 해당 단계까지 도달한 기업 중 최근 12개월 동안 성사 또는 거절이 확정된 기업의 성사 비율입니다. 표본이 10곳 미만이면 성사율 산정을 보류합니다.',
+      '기대 매출 · 기대 이익 = 예상 매출과 예상 이익에 단계별 성사율을 곱합니다.',
     ]);
   });
 
@@ -400,9 +387,9 @@ describe('영업 분석 › 영업기회 · 예상 매출 카드 (#1025)', () =>
     renderCard();
     const method = await screen.findByTestId('deal-method');
     expect(within(method).getAllByTestId('deal-method-line')[3]).toHaveTextContent(
-      '성사율 = 최근 180일에 그 단계까지 갔고 결과가 난(성사 · 거절) 회사 가운데 성사한 비율. 표본이 8곳보다 적으면 "판단 보류"',
+      '성사율 = 해당 단계까지 도달한 기업 중 최근 180일 동안 성사 또는 거절이 확정된 기업의 성사 비율입니다. 표본이 8곳 미만이면 성사율 산정을 보류합니다.',
     );
-    expect(screen.getByTestId('deal-held-notice')).toHaveTextContent('지난 기록이 8곳보다 적어');
+    expect(screen.getByTestId('deal-held-notice')).toHaveTextContent('성사율 표본이 8곳 미만이라');
   });
 
   it('Given 진행 중인 회사도 최근 새 영업기회도 없을 때 Then 숫자 칸 · 표 대신 짧은 안내 한 줄만 보인다', async () => {

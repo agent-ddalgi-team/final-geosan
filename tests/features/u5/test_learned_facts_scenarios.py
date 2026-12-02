@@ -43,7 +43,11 @@ def shown(context):
     after = support.detail(client, opp_id)
     (fact,) = after["records"]["learnedFacts"]
     assert fact == context["saved"][0]
-    assert (fact["answer"], fact["decision"], fact["decidedBy"]) == ("외주 줌", "SHOWN", "park-lee")
+    assert (fact["answer"], fact["decision"], fact["decidedBy"]) == (
+        "외주 처리",
+        "SHOWN",
+        "park-lee",
+    )
     assert fact["keyword"] == "지금 도금 방식"
     assert [fact["recordId"]] == support.contact_record_ids(client, opp_id)
     assert (after["scores"], after["evalId"]) == (before["scores"], before["evalId"])
@@ -63,7 +67,7 @@ def heard_in_house(context):
 def undecided_again(context):
     client, opp_id = context["client"], context["opp_id"]
     (fact,) = support.facts_of(client, opp_id)
-    assert (fact["answer"], fact["day"]) == ("직접 함", "2026-10-27")
+    assert (fact["answer"], fact["day"]) == ("자체 처리", "2026-10-27")
     assert (fact["decision"], fact["decidedAt"], fact["decidedBy"]) == (None, None, None)
     stale = support.decide(client, opp_id, support.one(support.OUTSOURCED))
     assert stale.status_code == 409 and stale.json()["error"]["kind"] == "STALE_VALUE"
@@ -84,11 +88,11 @@ def corrected(context):
     client, opp_id, before = context["client"], context["opp_id"], context["before"]
     after = support.detail(client, opp_id)
     (fact,) = after["records"]["learnedFacts"]
-    assert (fact["answer"], fact["corrected"], fact["decision"]) == ("직접 함", True, "SHOWN")
-    assert (fact["heardAnswerId"], fact["heardAnswer"]) == ("OUTSOURCED", "외주 줌")
+    assert (fact["answer"], fact["corrected"], fact["decision"]) == ("자체 처리", True, "SHOWN")
+    assert (fact["heardAnswerId"], fact["heardAnswer"]) == ("OUTSOURCED", "외주 처리")
     step = after["records"]["salesStep"]
     assert step == before["records"]["salesStep"]
-    assert [item["answer"] for item in step["known"]] == ["외주 줌"]
+    assert [item["answer"] for item in step["known"]] == ["외주 처리"]
     assert step["code"] == "DEMAND_CONFIRMED"
     assert (after["scores"], after["evalId"]) == (before["scores"], before["evalId"])
     assert support.activity(client, opp_id) == context["activity_before"]

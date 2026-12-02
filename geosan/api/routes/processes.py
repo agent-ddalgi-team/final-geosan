@@ -43,7 +43,7 @@ class ProcessesResponse(_ApiModel):
 def _check(codes: list[str], allowed: dict[str, str]) -> None:
     """빈 목록·목록 밖 코드·같은 코드 두 번을 거부한다(성공처럼 넘기지 않는다)."""
     if not codes:
-        message = "공정을 하나 이상 골라 주세요."
+        message = "공정을 하나 이상 선택해 주세요."
         raise InputError(message, fields=[FieldError(path="processCodes", message=message)])
     unknown = [
         FieldError(path=f"processCodes[{index}]", message="거산 공정 목록에 없는 값입니다.")
@@ -51,9 +51,9 @@ def _check(codes: list[str], allowed: dict[str, str]) -> None:
         if code not in allowed
     ]
     if unknown:
-        raise InputError("공정 목록에 없는 값입니다. 화면을 새로 고쳐 주세요.", fields=unknown)
+        raise InputError("공정 목록에 없는 값입니다. 화면을 새로고침해 주세요.", fields=unknown)
     repeated = [
-        FieldError(path=f"processCodes[{index}]", message="이미 고른 공정입니다.")
+        FieldError(path=f"processCodes[{index}]", message="이미 선택한 공정입니다.")
         for index, code in enumerate(codes)
         if code in codes[:index]
     ]
@@ -148,7 +148,7 @@ def save_material(
     catalog = choice_catalog(session)
     materials = catalog.get("MATERIAL", {})
     if body.material not in materials:
-        message = "거산 처리 소재 목록에 없는 값입니다. 화면을 새로 고쳐 주세요."
+        message = "거산 처리 소재 목록에 없는 값입니다. 화면을 새로고침해 주세요."
         raise InputError(message, fields=[FieldError(path="material", message=message)])
     connection = session.connection()
     if not connection.connection.driver_connection.in_transaction:
@@ -159,7 +159,7 @@ def save_material(
         raise NotFoundError("소재를 고칠 회사가 없습니다.")
     names = catalog.get("PROCESS", {})
     if not confirmed_links(session, opp_id):
-        message = "공정을 먼저 골라 주세요."
+        message = "공정을 먼저 선택해 주세요."
         raise InputError(message, fields=[FieldError(path="material", message=message)])
     now = utcnow()
     result = confirm_material(

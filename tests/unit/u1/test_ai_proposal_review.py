@@ -417,7 +417,7 @@ def test_score_proposal_cannot_be_dropped_even_with_a_confirmed_process(proposal
     before = input_values(target)
     response = post(client, target, "II:" + ITEM, checked=False)
     assert response.status_code == 400, response.text
-    assert response.json()["error"]["message"] == "AI 제안은 확정 또는 고치기만 할 수 있습니다."
+    assert response.json()["error"]["message"] == "AI 제안은 확정하거나 수정할 수 있습니다."
     assert input_values(target) == before
     with session_scope() as session:
         assert session.scalars(select(Note).where(Note.opp_id == target)).all() == []

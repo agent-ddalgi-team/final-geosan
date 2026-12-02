@@ -115,8 +115,10 @@ it('Given 운영 담당 / When 운영 관리 / Then 사용액·쓰임새별·날
     '산단공 등록공장현황 파일2025-12-31',
   );
   // #972: "(지남)" 괄호 글 → 날짜 옆 주의 꼬리표 "지남"(뜻은 같고 모양만 바뀜).
-  expect(screen.getByTestId('ops-source-FACTORY_FILE')).toHaveTextContent('2026-06-29 지남');
-  expect(screen.getByTestId('ops-source-overdue')).toHaveTextContent('지남');
+  expect(screen.getByTestId('ops-source-FACTORY_FILE')).toHaveTextContent(
+    '2026-06-29 갱신 권장일 경과',
+  );
+  expect(screen.getByTestId('ops-source-overdue')).toHaveTextContent('갱신 권장일 경과');
   expect(screen.getByTestId('ops-source-WATER_LIST')).toHaveTextContent('—');
   expect(screen.getAllByTestId('ops-blocked-row')[0]).toHaveTextContent('가상 거부');
   expect(screen.queryByRole('button', { name: /갱신|실행/ })).not.toBeInTheDocument();
@@ -179,7 +181,7 @@ describe('새 톤(#972)', () => {
     expect(items[0]).toHaveAttribute('aria-label', '01-02 $1.00');
     expect(items[0]).toHaveTextContent('$1.001/2');
     expect(items[1]).toHaveAttribute('aria-current', 'date');
-    expect(screen.getByTestId('ops-daily')).toHaveTextContent('이번 달 쓴 날 2일');
+    expect(screen.getByTestId('ops-daily')).toHaveTextContent('이번 달 AI 사용일 2일');
   });
 
   it('자료 현황 표 머리는 흐린 글자이고, 지나지 않은 자료에는 "지남" 꼬리표가 없다', async () => {
@@ -190,7 +192,7 @@ describe('새 톤(#972)', () => {
     expect(heads.map((head) => head.textContent)).toEqual([
       '자료',
       '기준일',
-      '넣은 날',
+      '등록일',
       '행 수',
       '다음 갱신 권장',
     ]);

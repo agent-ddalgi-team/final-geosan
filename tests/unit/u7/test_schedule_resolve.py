@@ -1,17 +1,19 @@
-"""#766 대시보드 "지난 일정 — 했나요?": [완료]·[필요 없어요]·[날짜 바꾸기] (PM 결정 2026-11-16).
+"""#766 대시보드 "지난 일정 — 했나요?": [완료]·[일정 취소]·[날짜 바꾸기] (PM 결정 2026-11-16).
 
 실제 임시 DB·API로 본다. 단계·이유는 그대로 두고 일정만 바꾼 새 기록 한 행과 변경 기록 한 줄이
 남고, 대시보드 "놓친 일정"에서 빠지는지 확인한다. 가상 사례만 쓴다(거산 실제 사양 아님).
 """
 
-from datetime import datetime, time, timedelta
+from datetime import date, datetime, time, timedelta
 
 import pytest
 from sqlalchemy import select
 
 from geosan.dashboard.queries import TODAY_SCHEDULE_OVERDUE, build_dashboard
 from geosan.evidence.transfer import KST
+from geosan.opportunity.models import Opportunity
 from geosan.records.models import Note, Outcome
+from geosan.records.program_note import add_program_note
 from geosan.storage.session import session_scope
 from geosan.workflows.flow_evaluate import today_in_seoul
 from tests.unit.u1.test_past_schedule import _with_past_schedule
@@ -71,12 +73,12 @@ def resolve(client, opp_id, action, version, day=None, headers=MINE):
 
 @pytest.mark.parametrize(
     "action,word",
-    [("DONE", "완료로 정리"), ("DROPPED", "필요 없어 지움")],
+    [("DONE", "완료로 정리"), ("DROPPED", "일정 취소")],
 )
 def test_done_or_dropped_clears_the_past_schedule_and_leaves_one_change_line(
     dashboard_env, action, word
 ):
-    """Given 이틀 전 "다시 연락" 일정이 지난 회사(놓친 일정) / When [완료]·[필요 없어요]
+    """Given 이틀 전 "다시 연락" 일정이 지난 회사(놓친 일정) / When [완료]·[일정 취소]
     / Then 단계는 그대로·접촉 없이 일정만 비운 새 기록, 변경 기록 "11/14(금) 일정(다시 연락) — …",
     놓친 일정에서 빠진다."""
     client, opp_id, past = _with_past_schedule(dashboard_env)
@@ -89,6 +91,28 @@ def test_done_or_dropped_clears_the_past_schedule_and_leaves_one_change_line(
     day = today_in_seoul() - timedelta(days=2)
     assert _change_lines(opp_id)[-1] == f"{_label(day)} 일정(다시 연락) — {word}"
     assert opp_id not in _overdue_ids()
+
+
+def test_legacy_schedule_cancellation_uses_the_new_label_in_activity(dashboard_env):
+    """예전에 취소한 일정은 새 문구로 보이고 저장된 이력 원문은 보존된다."""
+    client, opp_id, past = _with_past_schedule(dashboard_env)
+    prefix = f"{_label(date.fromisoformat(past))} 일정(다시 연락) — "
+    legacy = f"{prefix}필요 없어 지움"
+    with session_scope() as session:
+        opportunity = session.get(Opportunity, opp_id)
+        assert opportunity is not None
+        add_program_note(session, opportunity, legacy, staff="park-lee", now=datetime.now(KST))
+        memo = add_program_note(
+            session, opportunity, legacy, staff="park-lee", now=datetime.now(KST)
+        )
+        memo.kind = "MEMO"
+
+    response = client.get(f"/api/v1/opportunities/{opp_id}/activity")
+    assert response.status_code == 200, response.text
+    items = {(row["kind"], row["summary"]) for row in response.json()["data"]}
+    assert ("CHANGE", f"{prefix}일정 취소") in items
+    assert ("NOTE", legacy) in items
+    assert _change_lines(opp_id) == [legacy]
 
 
 def test_moved_keeps_the_note_and_sets_the_new_date(dashboard_env):

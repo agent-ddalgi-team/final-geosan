@@ -25,7 +25,7 @@ describe('ExportButton (#217)', () => {
     const button = screen.getByTestId('list-export-button');
     expect(button).toHaveTextContent('엑셀 내려받기');
     expect(button).toHaveAttribute('title', listExport.hint);
-    expect(listExport.hint).toContain('영업 메모와 대표번호는 담지 않습니다');
+    expect(listExport.hint).toContain('영업 메모와 대표번호는 제외됩니다.');
     expect(mockedGet).not.toHaveBeenCalled();
   });
 

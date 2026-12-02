@@ -101,7 +101,7 @@ def test_invalid_evaluation_creates_neither_record_nor_bookmark(
     response = post(client, opp_id, kind, body_for(kind, eval_id))
     assert response.status_code == 400, response.text
     error = response.json()["error"]
-    assert error["message"] == "이 기회에서 본 평가 ID를 넣어 주세요."
+    assert error["message"] == "이 영업 기회의 평가 ID를 입력해 주세요."
     assert error["fields"][0]["path"] == "evalId"
     with session_scope() as session:
         for model in (Outcome, Note, ReviewOpinion, Bookmark):

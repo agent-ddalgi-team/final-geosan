@@ -120,7 +120,7 @@ describe('다. "담당자가 확인한 것" 묶음 그리기 (#997)', () => {
     // 색만으로 가르지 않는다: 꼬리표 글이 늘 붙는다.
     expect(within(rows[0]).getByTestId('staff-fact-tag')).toHaveTextContent(/^담당자 확인$/);
     expect(
-      within(rows[0]).getByRole('button', { name: '지금 도금 방식 외주 줌 고치기' }),
+      within(rows[0]).getByRole('button', { name: '지금 도금 방식 외주 줌 수정' }),
     ).toBeEnabled();
     expect(
       within(rows[0]).getByRole('button', { name: '지금 도금 방식 외주 줌 내리기' }),
@@ -144,9 +144,9 @@ describe('다. "담당자가 확인한 것" 묶음 그리기 (#997)', () => {
     const row = screen.getByTestId('staff-fact');
     expect(within(row).getByTestId('staff-fact-value')).toHaveTextContent(/^직접 함$/);
     expect(within(row).getByTestId('staff-fact-source')).toHaveTextContent(
-      /^담당자가 고침 · 11\/29 · 검수 담당$/,
+      /^담당자 수정 · 11\/29 · 검수 담당$/,
     );
-    expect(within(row).getByTestId('staff-fact-tag')).toHaveTextContent(/^담당자가 고침$/);
+    expect(within(row).getByTestId('staff-fact-tag')).toHaveTextContent(/^담당자 수정$/);
     expect(within(row).getByTestId('staff-fact-heard')).toHaveTextContent(
       '통화에서는 "외주 줌" (11/7 통화) 기록 보기',
     );
@@ -185,7 +185,7 @@ describe('다. "담당자가 확인한 것" 묶음 그리기 (#997)', () => {
     expect(within(rows[1]).getByTestId('staff-fact-source')).toHaveTextContent(
       /^11\/14 접촉 메모 · 검수 담당$/,
     );
-    expect(within(rows[1]).getByTestId('staff-fact-tag')).toHaveTextContent(/^담당자가 고침$/);
+    expect(within(rows[1]).getByTestId('staff-fact-tag')).toHaveTextContent(/^담당자 수정$/);
     await user.click(within(rows[1]).getByTestId('staff-fact-record-link'));
     expect(onGoRecord).toHaveBeenCalledWith({ recordKind: 'OUTCOME', recordId: 'outcome-1114' });
     expect(within(rows[0]).getByTestId('staff-fact-record-link')).toHaveTextContent('메모 보기');
@@ -223,7 +223,7 @@ describe('다. "담당자가 확인한 것" 묶음 그리기 (#997)', () => {
     expect(screen.getByTestId('staff-facts')).toBeInTheDocument();
     expect(screen.queryByTestId('staff-fact')).not.toBeInTheDocument();
     expect(screen.getByTestId('staff-facts-pending')).toHaveTextContent(
-      '아직 정하지 않은 것 1가지는 위 "한눈에"의 주황 줄에서 정합니다.',
+      '아직 정하지 않은 것 1가지는 위 "기업 개요"의 주황 줄에서 정합니다.',
     );
     expect(screen.queryByRole('button', { name: /올리기/ })).not.toBeInTheDocument();
   });
@@ -318,7 +318,7 @@ describe('마. [고치기] — 답은 다른 보기로 (#997)', () => {
     expect(panel).toHaveTextContent(
       '기업 정보에 보이는 내용만 바뀝니다. 통화 기록의 답과 영업 단계 · 점수는 그대로입니다.',
     );
-    expect(screen.getByTestId('staff-fact-fixing')).toHaveTextContent('고치는 중');
+    expect(screen.getByTestId('staff-fact-fixing')).toHaveTextContent('수정 중');
     expect(screen.getByTestId('staff-fact-fix-save')).toBeDisabled();
     // [취소]는 저장 없이 닫는다.
     await user.click(screen.getByTestId('staff-fact-fix-cancel'));
@@ -388,7 +388,7 @@ describe('마. [고치기] — 답은 다른 보기로 (#997)', () => {
     expect(screen.getByTestId('staff-fact-fix')).toBeDisabled();
     expect(screen.getByTestId('staff-fact-lower')).toBeEnabled();
     expect(screen.getByTestId('staff-facts-fix-blocked')).toHaveTextContent(
-      '질문 목록을 읽지 못해 [고치기]를 쓸 수 없습니다. 화면을 새로 고쳐 주세요.',
+      '질문 목록을 불러오지 못해 답변을 수정할 수 없습니다. 화면을 새로고침해 주세요.',
     );
   });
 
@@ -587,7 +587,7 @@ describe('그 사이 답이 바뀜 · 권한 (#997)', () => {
       await user.click(screen.getByTestId('staff-facts-hidden-toggle'));
       expect(screen.getByTestId('staff-fact-show')).toBeDisabled();
       expect(screen.getByTestId('staff-facts-pick-staff')).toHaveTextContent(
-        '먼저 담당자를 고르세요',
+        '먼저 담당자를 선택해 주세요.',
       );
       // 읽는 것(기록 보기)은 된다.
       expect(screen.getAllByTestId('staff-fact-record-link')).toHaveLength(2);

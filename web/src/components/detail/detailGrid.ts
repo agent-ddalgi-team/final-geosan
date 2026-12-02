@@ -17,6 +17,7 @@ export const detailMainCell: CSSProperties = {
   flex: `${detailLayout.mainGrow} 1 ${detailLayout.mainBasis}px`,
   minWidth: 0,
   display: 'grid',
+  gridTemplateColumns: 'minmax(0, 1fr)',
 };
 
 /** #1024: 재무정보가 있는 회사의 둘째 줄 왼쪽 재무정보 칸. */

@@ -237,38 +237,30 @@ describe('영업 분석 화면 (#608)', () => {
     expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('영업 분석');
     // #845(PM 결정 #821): [분석 받기] 뒤로 "밖으로 안 나감"·"AI는 쓰지 않습니다"는 사실과 달라 쓰지 않는다.
     const note = screen.getByTestId('analysis-internal-note');
-    expect(note).toHaveTextContent('내부 참고 · 고객 제출용 아님');
+    expect(note).toHaveTextContent('내부 검토용');
     // #802(PM 결정 2026-11-20): [AI 분석 받기]는 숫자 표와 회사별 기록을 지워서 보낸다.
-    expect(note).toHaveTextContent('[AI 분석 받기]를 누를 때만 숫자 표와 회사별 기록');
-    expect(note).toHaveTextContent('전화·이메일·사람 이름은 지우고');
+    expect(note).toHaveTextContent('[AI 분석 요청]을 선택할 때만');
+    expect(note).toHaveTextContent('전화번호·이메일·이름을 제거하고 회사명을 가명 처리');
     expect(note).not.toHaveTextContent('밖으로 안 나감');
     expect(note).not.toHaveTextContent('AI는 쓰지 않습니다');
     await screen.findByTestId('analysis-process-table');
   });
 
-  it('숫자 카드 4칸(#972): 그림 위에 응답 합계의 접촉·진행 중·성사·거절 곳 수가 보인다', async () => {
+  it('단계별 도넛은 기업을 한 번만 세고 이전 숫자 카드와 회사별 이력을 표시하지 않는다', async () => {
     installFetch(ANALYSIS);
     renderPage();
-    const cards = await screen.findByTestId('analysis-number-cards');
-    expect(within(cards).getByTestId('number-card-contacted')).toHaveTextContent('접촉3곳');
-    expect(within(cards).getByTestId('number-card-inProgress')).toHaveTextContent(
-      '진행 중1곳수요 확인 단계 1곳',
+    const chart = await screen.findByTestId('analysis-stage-pie');
+    const rows = within(chart).getAllByTestId('analysis-stage-pie-row');
+    const counts = rows.map((row) =>
+      Number(row.querySelector('strong')?.textContent?.replace('곳', '')),
     );
-    expect(within(cards).getByTestId('number-card-won')).toHaveTextContent('성사1곳최근 365일');
-    expect(within(cards).getByTestId('number-card-lost')).toHaveTextContent('거절1곳');
-    // 응답에 없는 값(월별 칸 없음 · 보류 0곳)으로는 보조 글을 만들지 않는다.
-    expect(
-      within(within(cards).getByTestId('number-card-contacted')).queryByTestId('number-card-sub'),
-    ).not.toBeInTheDocument();
-    expect(
-      within(within(cards).getByTestId('number-card-lost')).queryByTestId('number-card-sub'),
-    ).not.toBeInTheDocument();
-    // 담당자 선호 제안 아래 · 그림 위.
-    const charts = screen.getByTestId('analysis-charts');
-    expect(cards.compareDocumentPosition(charts) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(rows).toHaveLength(5);
+    expect(counts.reduce((total, count) => total + count, 0)).toBe(ANALYSIS.companies.length);
+    expect(screen.queryByTestId('analysis-number-cards')).not.toBeInTheDocument();
+    expect(screen.queryByTestId('chart-timeline')).not.toBeInTheDocument();
   });
 
-  it('새 시안 배치(#972): 탭은 선택 단추 모양이고, 숫자 카드 → 그림 → AI 분석 피드백과 기록에서 배우기 → 표 순서다', async () => {
+  it('탭과 별도로 분석 지표와 피드백을 묶고 하단 참고 자료를 접어서 제공한다', async () => {
     installFetch({
       ...ANALYSIS,
       monthly: [
@@ -287,26 +279,32 @@ describe('영업 분석 화면 (#608)', () => {
       color: choiceChip.selected.fg,
     });
     expect(tabs[1]).toHaveStyle({ background: choiceChip.idle.bg, color: choiceChip.idle.fg });
-    // 월별 추세는 깔때기와 같은 줄에 들어간다.
-    const charts = await screen.findByTestId('analysis-charts');
-    expect(within(screen.getByTestId('analysis-lead-cards')).getByTestId('monthly-trend')).toBe(
-      screen.getByTestId('monthly-trend'),
-    );
-    expect(screen.getByTestId('number-card-contacted')).toHaveTextContent('접촉3곳이번 달 3곳');
-    // AI 분석 피드백은 그림 아래, 기록에서 배우기 옆 칸에 그대로 있다.
-    const feedback = await screen.findByTestId('analysis-feedback');
-    expect(screen.getByTestId('patterns-layout')).toContainElement(feedback);
-    const order = [
-      screen.getByTestId('analysis-number-cards'),
-      charts,
-      feedback,
-      screen.getByTestId('analysis-tables'),
-    ];
-    for (let i = 1; i < order.length; i += 1) {
+    const comparison = await screen.findByTestId('analysis-comparison-layout');
+    const dataColumn = within(comparison).getByTestId('analysis-data-column');
+    const feedbackColumn = within(comparison).getByTestId('analysis-feedback-column');
+    expect(dataColumn).toContainElement(screen.getByTestId('analysis-contact-trend'));
+    expect(dataColumn).toContainElement(screen.getByTestId('chart-sales-progress'));
+    expect(dataColumn).toContainElement(screen.getByTestId('chart-lost'));
+    expect(comparison).toContainElement(screen.getByTestId('chart-grid'));
+    expect(feedbackColumn).toContainElement(screen.getByTestId('analysis-feedback'));
+    const trend = within(dataColumn).getByTestId('analysis-contact-trend');
+    expect(within(trend).getByTestId('monthly-trend-won-path')).toBeInTheDocument();
+    expect(within(trend).getByTestId('monthly-trend-lost-path')).toBeInTheDocument();
+    expect(
+      trend.compareDocumentPosition(screen.getByTestId('chart-sales-progress')) &
+        Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+    for (const id of ['analysis-reference', 'analysis-learning', 'analysis-tables']) {
+      const disclosure = screen.getByTestId(id);
+      expect(disclosure).not.toHaveAttribute('open');
       expect(
-        order[i - 1].compareDocumentPosition(order[i]) & Node.DOCUMENT_POSITION_FOLLOWING,
+        comparison.compareDocumentPosition(disclosure) & Node.DOCUMENT_POSITION_FOLLOWING,
       ).toBeTruthy();
     }
+    const reference = screen.getByTestId('analysis-reference');
+    await userEvent.click(within(reference).getByText('참고 자료 보기'));
+    expect(reference).toHaveAttribute('open');
+    expect(within(reference).getByTestId('analysis-basis')).toBeVisible();
   });
 
   it('공정별 표: 공정 줄과 그 아래 산업군 줄에 건수·평균·방법별 연결·거절 이유가 보인다', async () => {
@@ -320,7 +318,7 @@ describe('영업 분석 화면 (#608)', () => {
     const industry = within(table).getByTestId('analysis-industry-row');
     expect(industry).toHaveTextContent('└ 자동차 부품2곳');
     expect(screen.getByTestId('analysis-basis')).toHaveTextContent(
-      '11/13 09:00 기준 · 접촉 기록이 있는 회사 3곳 · 성사·거절은 최근 365일 안의 것만',
+      '11/13 09:00 기준 · 접촉 기록이 있는 회사 3곳 · 성사·거절 집계 기준 최근 365일',
     );
     expect(screen.getByTestId('analysis-count-rule')).toHaveTextContent('표본이 10건보다 적은 줄');
   });
@@ -406,7 +404,7 @@ describe('영업 분석 화면 (#608)', () => {
       renderPage();
       const line = await screen.findByTestId('analysis-proposal-hit');
       expect(line).toHaveTextContent(
-        'AI 제안 적중 — 공정 2/3 (AI가 공정을 제안한 회사 가운데 담당자가 확정한 회사 기준)',
+        'AI 공정 제안 일치율 · 공정 2/3 (제안 기업 중 담당자가 공정을 확정한 기업 기준)',
       );
       expect(line.textContent).not.toContain('%');
       expect(line.textContent).not.toContain('산업');
@@ -419,7 +417,7 @@ describe('영업 분석 화면 (#608)', () => {
       });
       renderPage();
       expect(await screen.findByTestId('analysis-proposal-hit')).toHaveTextContent(
-        'AI 제안 적중 — 공정 12/15 (80%)',
+        'AI 공정 제안 일치율 · 공정 12/15 (80%)',
       );
     });
 
@@ -523,7 +521,7 @@ describe('영업 분석 화면 (#608)', () => {
     installFetch({ ...ANALYSIS, basis: { ...ANALYSIS.basis, olderClosedExcluded: 2 } });
     renderPage();
     expect(await screen.findByTestId('analysis-basis')).toHaveTextContent(
-      '그보다 오래된 성사·거절 2곳은 표에서 빠졌습니다.',
+      '집계 기간 이전에 성사·거절된 기업 2곳은 표에서 제외했습니다.',
     );
   });
 

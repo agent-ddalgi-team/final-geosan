@@ -252,13 +252,13 @@ describe('기업 상세 › 알아낸 것 (#997)', () => {
         correctedAnswerId: 'IN_HOUSE',
       },
     ]);
-    expect(screen.getByTestId('staff-fact-tag')).toHaveTextContent('담당자가 고침');
+    expect(screen.getByTestId('staff-fact-tag')).toHaveTextContent('담당자 수정');
     expect(screen.getByTestId('staff-fact-heard')).toHaveTextContent(
       '통화에서는 "외주 줌" (11/7 통화)',
     );
     expect(
       within(screen.getByTestId('glance-key-learned')).getByTestId('glance-key-line'),
-    ).toHaveTextContent('지금 도금 방식 직접 함 담당자가 고침 · 11/7 통화');
+    ).toHaveTextContent('지금 도금 방식 직접 함 담당자 수정 · 11/7 통화');
   });
 
   it('Given 올린 메모 글 When 묶음에서 [내리기] Then 한눈에 줄과 묶음 줄이 함께 사라지고 그 자리에 "내렸습니다 [되돌리기]"가 남는다', async () => {
@@ -379,7 +379,7 @@ describe('기업 상세 › 알아낸 것 (#997)', () => {
       expect(within(alert).getByTestId('pending-fact-show')).toBeDisabled();
       expect(within(alert).getByTestId('pending-fact-hide')).toBeDisabled();
       expect(within(alert).getByTestId('pending-facts-pick-staff')).toHaveTextContent(
-        '먼저 담당자를 고르세요',
+        '먼저 담당자를 선택해 주세요.',
       );
       const group = screen.getByTestId('staff-facts');
       for (const button of within(group).getAllByTestId('staff-fact-fix')) {

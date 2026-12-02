@@ -529,7 +529,7 @@ describe('OpportunityCard 표 줄 (#972, #981 세 칸)', () => {
       pickReason: '앵커 볼트를 생산하고 원자재가 강재',
       researchState: 'RUNNING',
     });
-    expect(within(cells[2]).getByTestId('card-score')).toHaveTextContent(/^점수 전 · 조사 중$/);
+    expect(within(cells[2]).getByTestId('card-score')).toHaveTextContent(/^평가 전 · 조사 중$/);
     expect(within(cells[1]).getByTestId('card-pick-reason')).toHaveTextContent(
       '앵커 볼트를 생산하고 원자재가 강재',
     );
@@ -577,7 +577,7 @@ describe('OpportunityCard 표 줄 (#972, #981 세 칸)', () => {
     it('Given 관심이 켜져 있고 의견도 영업 단계도 없음 When 거래처 후보 줄 Then 고르기 칸이 띄워지고 "의견을 골라 주세요"가 보인다', () => {
       const { cells } = renderRow(waiting());
       const nudge = within(cells[2]).getByTestId('opinion-nudge');
-      expect(nudge).toHaveTextContent(/^의견을 골라 주세요$/);
+      expect(nudge).toHaveTextContent(/^검토 의견을 선택해 주세요\.$/);
       const select = within(cells[2]).getByTestId('opinion-select');
       expect(select).toHaveAttribute('data-nudge', 'true');
       // 고르기 칸이 알림 글을 설명으로 읽는다(색만으로 알리지 않는다).
@@ -587,7 +587,9 @@ describe('OpportunityCard 표 줄 (#972, #981 세 칸)', () => {
 
     it('Given 관심이 켜져 있고 의견이 없고 영업 단계가 미접촉 When 줄 Then 알림이 보인다(단계 꼬리표는 없다)', () => {
       const { row } = renderRow(waiting({ outcome: stageOf('NOT_EXECUTED') }));
-      expect(within(row).getByTestId('opinion-nudge')).toHaveTextContent(/^의견을 골라 주세요$/);
+      expect(within(row).getByTestId('opinion-nudge')).toHaveTextContent(
+        /^검토 의견을 선택해 주세요\.$/,
+      );
       expect(within(row).getByTestId('opinion-select')).toHaveAttribute('data-nudge', 'true');
       expect(within(row).queryByTestId('card-stage-tag')).not.toBeInTheDocument();
     });
@@ -640,7 +642,7 @@ describe('OpportunityCard 표 줄 (#972, #981 세 칸)', () => {
     it('Given 관심이 켜져 있고 의견도 영업 단계도 없음 When 관심 기업 줄 Then 같은 알림이 보이고, 단계가 접촉이면 관심 기업 줄에서도 알리지 않는다', () => {
       const first = renderRow(waiting(), true, 'bookmark');
       expect(within(first.cells[2]).getByTestId('opinion-nudge')).toHaveTextContent(
-        /^의견을 골라 주세요$/,
+        /^검토 의견을 선택해 주세요\.$/,
       );
       document.body.innerHTML = '';
       const second = renderRow(waiting({ outcome: stageOf('IN_PROGRESS') }), true, 'bookmark');
@@ -675,7 +677,7 @@ describe('OpportunityCard 표 줄 (#972, #981 세 칸)', () => {
     expect(within(row).getByTestId('opinion-pick-staff-text')).toBeInTheDocument();
     const star = within(row).getByTestId('bookmark-button');
     expect(star).toBeDisabled();
-    expect(star).toHaveAttribute('title', '담당자를 고르면 관심으로 담을 수 있습니다');
+    expect(star).toHaveAttribute('title', '관심 기업으로 등록하려면 담당자를 선택해 주세요.');
   });
 });
 
@@ -1138,7 +1140,7 @@ describe('OpportunityCard 관심 기업 줄 (#972)', () => {
       true,
       'bookmark',
     );
-    expect(within(first.cells[2]).getByTestId('card-score')).toHaveTextContent(/^점수 전$/);
+    expect(within(first.cells[2]).getByTestId('card-score')).toHaveTextContent(/^평가 전$/);
     expect(within(first.cells[1]).getByTestId('card-pick-reason')).toHaveTextContent(
       '강재 볼트 생산',
     );

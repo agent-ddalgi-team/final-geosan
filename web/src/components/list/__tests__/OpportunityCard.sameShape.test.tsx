@@ -432,7 +432,7 @@ describe('관심 기업 줄은 거래처 후보 줄과 같은 모양이다 (#100
       const bottom = cells[2].querySelector(':scope > .cand-row__bottom') as HTMLElement;
       const select = within(bottom).getByTestId('opinion-select');
       const nudge = within(bottom).getByTestId('opinion-nudge');
-      expect(nudge).toHaveTextContent(/^의견을 골라 주세요$/);
+      expect(nudge).toHaveTextContent(/^검토 의견을 선택해 주세요\.$/);
       expect(select).toHaveAttribute('data-nudge', 'true');
       expect(select).toHaveAttribute('aria-describedby', nudge.id);
       expect(select).toHaveStyle({ background: opinionNudge.bg });

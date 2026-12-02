@@ -29,7 +29,7 @@ describe('수집 요약 · 실패 사유(#442)', () => {
     expect(failed).toHaveTextContent('오늘 웹 검색 한도에 걸려 일부만 찾았습니다.');
     expect(failed).not.toHaveTextContent(candidateSearch.failed);
     // #825: 지난 일로 읽히게 "찾기 실패 · "가 앞에 붙는다(날짜를 모르면 날짜 없이).
-    expect(failed).toHaveTextContent('찾기 실패 · 오늘 웹 검색 한도에 걸려 일부만 찾았습니다.');
+    expect(failed).toHaveTextContent('발굴 실패 · 오늘 웹 검색 한도에 걸려 일부만 찾았습니다.');
   });
 
   it('#825 끝난 시각이 있으면 날짜를 앞에 붙여 "11/14 찾기 실패 · …"로 보인다(옛 이름 없음)', () => {
@@ -41,9 +41,9 @@ describe('수집 요약 · 실패 사유(#442)', () => {
     });
     const summary = screen.getByTestId('ingest-summary');
     expect(screen.getByTestId('ingest-failed')).toHaveTextContent(
-      '11/14 찾기 실패 · AI 후보 판단을 마치지 못했습니다.',
+      '11/14 발굴 실패 · AI 후보 판단을 마치지 못했습니다.',
     );
-    expect(summary).toHaveTextContent('지난 새 후보 찾기');
+    expect(summary).toHaveTextContent('최근 후보 발굴');
     expect(summary).not.toHaveTextContent('영업 후보 더하기');
   });
 
@@ -69,14 +69,14 @@ describe('수집 요약 · 건너뜀 안내(#442)', () => {
     show({ ...DONE, webSkippedReason: 'DAILY_LIMIT' });
     expect(screen.getByTestId('ingest-skipped')).toHaveTextContent('오늘 웹 검색 한도 도달');
     // 건수 줄은 그대로 보인다.
-    expect(screen.getByTestId('ingest-counts')).toHaveTextContent('훑어본 공장 3,672곳');
+    expect(screen.getByTestId('ingest-counts')).toHaveTextContent('검토한 공장 3,672곳');
   });
 
   it('단지 조회가 하루 한도나 조회 실패로 건너뛰어지면 같은 한 문장을 알린다', () => {
     for (const reason of ['DAILY_LIMIT', 'SOURCE_ERROR'] as const) {
       const { unmount } = show({ ...DONE, complexListSkippedReason: reason });
       expect(screen.getByTestId('ingest-skipped')).toHaveTextContent(
-        '산단공 조회를 다 못 불러옴 · 파일 목록으로 찾음',
+        '산단공 조회 미완료 · 공장 목록 파일로 검색',
       );
       unmount();
     }
@@ -87,7 +87,7 @@ describe('수집 요약 · 건너뜀 안내(#442)', () => {
     const notices = screen.getAllByTestId('ingest-skipped');
     expect(notices).toHaveLength(2);
     expect(notices[0]).toHaveTextContent('오늘 웹 검색 한도 도달');
-    expect(notices[1]).toHaveTextContent('산단공 조회를 다 못 불러옴 · 파일 목록으로 찾음');
+    expect(notices[1]).toHaveTextContent('산단공 조회 미완료 · 공장 목록 파일로 검색');
   });
 
   it('꺼 둔 것(DISABLED)은 안내할 일이 아니라서 보이지 않는다', () => {

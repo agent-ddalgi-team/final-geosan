@@ -139,7 +139,7 @@ def confirm_proposal(
     if prefix != "PL":
         raise NotFoundError("확정할 AI 제안이 없습니다.")
     if step_label is not None:
-        raise InputError("공정 연결 제안은 단계 고치기 없이 확정만 할 수 있습니다.")
+        raise InputError("공정 연결 제안은 확정만 할 수 있습니다.")
     row = session.scalar(
         select(OppProcessLink).where(
             OppProcessLink.opp_id == opportunity.opp_id,
@@ -164,7 +164,7 @@ def dismiss_proposal(
     확정한 공정이 없는 회사의 공정 제안과 점수 제안은 지금처럼 물리칠 수 없다.
     호출자가 재평가와 기록을 같은 트랜잭션에 잇는다.
     """
-    refuse = InputError("AI 제안은 확정 또는 고치기만 할 수 있습니다.")
+    refuse = InputError("AI 제안은 확정하거나 수정할 수 있습니다.")
     prefix, _, code = item_id.partition(":")
     if prefix != "PL":
         raise refuse
@@ -217,11 +217,9 @@ def _confirm_item(session, opportunity, code, step_label, staff, now):
         raise NotFoundError("현재 확정할 AI 점수 제안이 없습니다.")
     if step_label is not None and step_label not in config.match_rate_steps:
         raise InputError(
-            "이 항목에 설정된 단계 이름을 골라 주세요.",
+            "해당 항목에 설정된 단계를 선택해 주세요.",
             fields=[
-                FieldError(
-                    path="stepLabel", message="항목의 단계 선택지 가운데 하나를 골라 주세요."
-                )
+                FieldError(path="stepLabel", message="해당 항목의 단계 중 하나를 선택해 주세요.")
             ],
         )
     step = step_label if step_label is not None else row.match_rate_step

@@ -105,7 +105,7 @@ describe('영업 홈 보관 기한 줄 (#980)', () => {
     };
     renderIn(<TodayChecks rows={[row]} />);
     expect(screen.getByTestId('dashboard-today-count-CONTACT_RETENTION_DUE')).toHaveTextContent(
-      '상대 담당자 연락처 · 지울지 확인 1곳',
+      '상대 담당자 연락처 · 보관 기한 확인 1곳',
     );
     const items = screen.getByTestId('dashboard-today-items-CONTACT_RETENTION_DUE');
     expect(items).toHaveTextContent('가상정밀');

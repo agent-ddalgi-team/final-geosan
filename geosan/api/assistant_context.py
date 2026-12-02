@@ -640,10 +640,91 @@ def _stage_moves(
     return sorted(moves)
 
 
+# #1044 오늘 정리 조회 5에 싣는 회사 수와 회사마다 싣는 고른 답 수. 조회 글이 길어지면 AI 답이
+# 느려지고(첫 요약 시간 초과) 비용이 늘어서 작게 둔다. 영업 규칙 숫자가 아니라 조회 글 크기다.
+DAILY_FOCUS_MAX = 8
+DAILY_FOCUS_ANSWERS = 6
+
+
+def _ago(today: date, day: date) -> str:
+    days = (today - day).days
+    return "오늘" if days == 0 else f"{days}일 전" if days > 0 else f"{-days}일 뒤"
+
+
+def _focus_lines(
+    today: date,
+    selection: _Selection,
+    schedule_ids: Sequence[str],
+    moves: Sequence[tuple[date, str, str, str]],
+    held: Sequence[_Company],
+    skip_questions: frozenset[str] = frozenset(),
+) -> list[str]:
+    """조회 5(#1044): 먼저 볼 회사마다 단계·관심·다음 일정·마지막 접촉과 최근 고른 답.
+
+    고른 값만 싣는다(C4 영업 비서 규칙): 자유 글(메모·일정 할 일 글·사유)은 _Company에 없다.
+    접촉 자체를 묻는 질문(예: 누가 먼저 연락했나요?)은 화면이 기본 답을 미리 고르는 칸이라
+    이유가 되지 않아 뺀다(skip_questions).
+    날짜 옆 "○일 전"은 프로그램이 센 값이라 AI가 날짜 셈을 하지 않아도 된다.
+    """
+    by_id = selection.by_id
+    week_end = today + timedelta(days=SCHEDULE_WINDOW_DAYS)
+
+    def due(opp_id: str):
+        return by_id[opp_id].next_schedule
+
+    order = (
+        [i for i in schedule_ids if due(i) == today]
+        + [i for i in schedule_ids if due(i) and due(i) < today]
+        + [opp_id for _, opp_id, _, _ in moves]
+        + [i for i in schedule_ids if due(i) and today < due(i) <= week_end]
+        + [company.opp_id for company in held]
+    )
+    picked = list(dict.fromkeys(order))[:DAILY_FOCUS_MAX]
+    lines = [
+        "[조회 5. 먼저 볼 회사의 최근 기록] 회사 | 큰 단계 | 세부 단계 | 관심 | 다음 일정 | "
+        "마지막 접촉, 그 아래 최근 고른 답(같은 질문은 마지막 답만)"
+    ]
+    for opp_id in picked:
+        company = by_id[opp_id]
+        if company.contacts:
+            day, method, result = max(company.contacts)
+            outcome = RESULT_LABELS.get(result, "")
+            last = f"{_day_label(day)}({_ago(today, day)}) {METHOD_LABELS[method]} {outcome}"
+            last = f"{last.rstrip()} · 접촉 {len(company.contacts)}회"
+        else:
+            last = _NONE
+        schedule = company.next_schedule
+        lines.append(
+            " | ".join(
+                [
+                    f"■ {company.name}",
+                    STAGE_LABELS.get(company.status, company.status),
+                    _step_label(company, selection.steps),
+                    "관심" if company.bookmarked else "관심 아님",
+                    f"{_day_label(schedule)}({_ago(today, schedule)})" if schedule else _NONE,
+                    last,
+                ]
+            )
+        )
+        latest: dict[str, tuple[date, str]] = {}
+        for day, question, answer in company.answers:
+            if question in skip_questions:
+                continue
+            latest.pop(question, None)  # 같은 질문은 마지막 답만, 순서는 답한 순서
+            latest[question] = (day, answer)
+        recent = list(latest.items())[-DAILY_FOCUS_ANSWERS:]
+        for question, (day, answer) in recent:
+            lines.append(f"  - {_day_label(day)}({_ago(today, day)}) {question} → {answer}")
+    if not picked:
+        lines.append(_NONE)
+    return lines
+
+
 def build_daily_context(
     session: Session, today: date, now: datetime, max_companies: int
 ) -> AssistantContext:
-    """오늘 정리(#743)용 조회 4개: 일정, 이번 주 일정 회사의 같이 들를 곳, 단계 이동, 막힌 회사.
+    """오늘 정리(#743)용 조회 5개: 일정, 이번 주 일정 회사의 같이 들를 곳, 단계 이동, 막힌 회사,
+    (#1044) 먼저 볼 회사의 최근 기록(고른 값만).
 
     대상 회사는 질문에 답하기와 같다. 글에 실린 회사가 하나도 없으면 companies가 비어 있다
     (창구가 보내지 않는다).
@@ -654,9 +735,9 @@ def build_daily_context(
 
     lines = [f"오늘: {_day_label(today)}", ""]
     lines.append(f"[조회 1. 일정] 놓친 일정과 오늘부터 {SCHEDULE_WINDOW_DAYS}일 안의 일정")
-    schedule, opp_ids = _schedule_lines(session, today, selection)
+    schedule, schedule_ids = _schedule_lines(session, today, selection)
     lines += schedule
-    mentioned += opp_ids
+    mentioned += schedule_ids
 
     lines += ["", "[조회 2. 이번 주 일정이 있는 회사의 같이 들를 곳]"]
     until = today + timedelta(days=SCHEDULE_WINDOW_DAYS)
@@ -684,10 +765,19 @@ def build_daily_context(
     held = [company for company in selection.companies if company.status == _ON_HOLD]
     for company in held:
         last = max((day for day, _, _ in company.contacts), default=None)
-        lines.append(f"{company.name} | {last.isoformat() if last else _NONE}")
+        # #1044: 날짜 옆에 프로그램이 센 "○일 전"을 붙인다(AI가 날짜 셈을 하지 않게).
+        when = f"{_day_label(last)}({_ago(today, last)})" if last else _NONE
+        lines.append(f"{company.name} | {when}")
         mentioned.append(company.opp_id)
     if not held:
         lines.append(_NONE)
+
+    # #1044: "왜 이 회사부터"를 판단할 재료. 조회 1~4에 나온 회사 가운데 먼저 볼 순서(오늘 일정 →
+    # 놓친 일정 → 단계 이동 → 이번 주 일정 → 보류)로 DAILY_FOCUS_MAX곳까지, 고른 값만 싣는다.
+    about_contact = frozenset(
+        question.text for question in sales_questions(session).questions if question.about_contact
+    )
+    lines += ["", *_focus_lines(today, selection, schedule_ids, moves, held, about_contact)]
 
     refs = tuple(CompanyRef(opp_id, by_id[opp_id].name) for opp_id in dict.fromkeys(mentioned))
     return AssistantContext(

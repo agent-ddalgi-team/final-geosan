@@ -233,7 +233,7 @@ function ProfileSetup({ onDone }: { onDone: () => void }) {
   return (
     <form onSubmit={submit} data-testid="profile-setup">
       <p>처음 접속했습니다. 기록에 보일 이름과 새 비밀번호를 정해 주세요.</p>
-      <label htmlFor="profile-name">화면에 보일 이름</label>
+      <label htmlFor="profile-name">표시 이름</label>
       <Input
         id="profile-name"
         size="large"
@@ -245,7 +245,7 @@ function ProfileSetup({ onDone }: { onDone: () => void }) {
         required
         autoFocus
       />
-      <label htmlFor="profile-current">받은 임시 비밀번호</label>
+      <label htmlFor="profile-current">임시 비밀번호</label>
       <Input.Password
         id="profile-current"
         size="large"
@@ -265,7 +265,7 @@ function ProfileSetup({ onDone }: { onDone: () => void }) {
         disabled={busy}
         required
       />
-      <label htmlFor="profile-again">새 비밀번호 한 번 더</label>
+      <label htmlFor="profile-again">새 비밀번호 확인</label>
       <Input.Password
         id="profile-again"
         size="large"

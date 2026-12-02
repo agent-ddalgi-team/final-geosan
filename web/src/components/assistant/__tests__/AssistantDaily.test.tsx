@@ -74,3 +74,63 @@ describe('대시보드 › 오늘 확인할 것 › 오늘 정리 (#743)', () =>
     expect(screen.queryByTestId('assistant-daily')).not.toBeInTheDocument();
   });
 });
+
+describe('오늘 정리를 묶음·번호로 보인다 (#1044)', () => {
+  beforeEach(() => mockedDaily.mockReset());
+
+  const structured: DailyBrief = {
+    ...brief,
+    summary: [
+      '# 먼저 할 일',
+      '1. A정밀 — 견적 회신 확인 전화',
+      '   이유: 12/1 견적 발송 뒤 회신 아직(1일 전), 관심 높음',
+      '   첫마디: "보내 드린 견적 검토해 보셨을까요?"',
+      '2. 놓친 일정 2곳 — B금속·A정밀공업 날짜 다시 잡기',
+      '   이유: 기록에 없음',
+      '# 같이 들를 곳',
+      '- 12/3(목) A정밀 + B금속 1.5km',
+    ].join('\n'),
+    sources: [
+      { oppId: 'opp-1', name: 'A정밀' },
+      { oppId: 'opp-2', name: 'B금속' },
+      { oppId: 'opp-3', name: 'A정밀공업' },
+    ],
+  };
+
+  it('묶음 제목·번호·이유·첫마디로 나누고, 글 안의 회사 이름을 상세 링크로 바꾼다', async () => {
+    mockedDaily.mockResolvedValue({ data: structured, meta: {} });
+    renderDaily();
+    const box = await screen.findByTestId('assistant-daily');
+    const sections = within(box).getAllByTestId('assistant-daily-section');
+    expect(sections).toHaveLength(2);
+    expect(within(sections[0]).getByRole('heading')).toHaveTextContent('먼저 할 일');
+    const steps = within(sections[0]).getAllByTestId('assistant-daily-step');
+    expect(steps).toHaveLength(2);
+    expect(steps[0]).toHaveTextContent('견적 회신 확인 전화');
+    expect(within(steps[0]).getByTestId('assistant-daily-reason')).toHaveTextContent(
+      `${texts.dailyReasonLabel} 12/1 견적 발송 뒤 회신 아직(1일 전), 관심 높음`,
+    );
+    expect(within(steps[0]).getByTestId('assistant-daily-opener')).toHaveTextContent(
+      '“보내 드린 견적 검토해 보셨을까요?”',
+    );
+    // 이유만 있고 첫마디가 없는 줄은 첫마디 칸을 그리지 않는다.
+    expect(within(steps[1]).queryByTestId('assistant-daily-opener')).not.toBeInTheDocument();
+    // 긴 이름(A정밀공업)이 짧은 이름(A정밀)으로 잘리지 않는다.
+    const stepLinks = within(steps[1]).getAllByRole('link');
+    expect(stepLinks.map((link) => link.textContent)).toEqual(['B금속', 'A정밀공업']);
+    expect(stepLinks[1]).toHaveAttribute('href', '/opportunities/opp-3');
+    expect(within(sections[1]).getByTestId('assistant-daily-bullet')).toHaveTextContent(
+      '12/3(목) A정밀 + B금속 1.5km',
+    );
+    // 이름이 글 안에서 링크가 되므로 아래 근거 회사 줄은 없다.
+    expect(within(box).queryByTestId('assistant-daily-sources')).not.toBeInTheDocument();
+  });
+
+  it('제목 줄이 없는 옛 글은 지금처럼 글 그대로와 근거 회사 줄로 보인다', async () => {
+    mockedDaily.mockResolvedValue({ data: brief, meta: {} });
+    renderDaily();
+    const box = await screen.findByTestId('assistant-daily');
+    expect(within(box).queryByTestId('assistant-daily-section')).not.toBeInTheDocument();
+    expect(within(box).getByTestId('assistant-daily-sources')).toBeInTheDocument();
+  });
+});

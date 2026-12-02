@@ -253,7 +253,7 @@ describe('ListFilterBar', () => {
       expect(screen.getByTestId('list-search-query')).toHaveTextContent(/^코파스$/);
       // 검색 칸은 검색 중에도 보이고 지금 검색어가 들어 있다.
       expect(screen.getByTestId('list-search-input')).toHaveValue('코파스');
-      expect(screen.getByTestId('list-search-clear')).toHaveTextContent(/^검색 지우기$/);
+      expect(screen.getByTestId('list-search-clear')).toHaveTextContent(/^검색어 지우기$/);
       await user.click(screen.getByTestId('list-search-clear'));
       expect(onClearSearch).toHaveBeenCalledTimes(1);
     });
@@ -296,7 +296,7 @@ describe('ListFilterBar', () => {
       // #798(PM 지시 2026-11-16): "전체 보기"는 정렬 줄에서 [조건 더 보기] 안으로 옮겼다.
       expect(buttons.map((button) => button.textContent)).toEqual([
         '추천 순',
-        '최근 들어온 순',
+        '등록일 최신순',
         '가까운 순',
       ]);
       expect(buttons[0]).toHaveAttribute('aria-pressed', 'true');
